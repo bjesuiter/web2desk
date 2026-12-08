@@ -39,7 +39,7 @@ jobs:
       - uses: ./.github/actions/setup-vite-plus
       - run: bun run lint
       - name: Publish to npm with provenance
-        run: npm publish --workspace app/cli --provenance
+        run: npm publish ./dist/cli --provenance
 
   docker:
     needs: [playwright, build]

@@ -2,10 +2,16 @@ import { cpSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
+const dist = resolve(root, 'dist');
 const cli = resolve(root, 'app/cli');
 const electron = resolve(root, 'app/electron');
+const cliOutput = resolve(dist, 'cli');
+const electronOutput = resolve(dist, 'electron');
+const copyOptions = { recursive: true, verbatimSymlinks: true };
 const buildOutputs = [
   'coverage',
+  'dist',
+  // Clean up output from older checkouts when switching branches.
   'app/cli/app',
   'app/cli/lib',
   'app/cli/shared/lib',
@@ -39,22 +45,30 @@ switch (action) {
     break;
   }
   case 'stage-package-assets':
-    cpSync(resolve(electron, 'src/static'), resolve(electron, 'lib/static'), {
-      recursive: true,
-      verbatimSymlinks: true,
-    });
+    cpSync(
+      resolve(electron, 'src/static'),
+      resolve(electronOutput, 'lib/static'),
+      copyOptions,
+    );
     for (const file of ['preload.js', 'preload.js.map']) {
-      cpSync(resolve(electron, 'dist', file), resolve(electron, 'lib', file));
+      cpSync(
+        resolve(dist, 'intermediate/electron', file),
+        resolve(electronOutput, 'lib', file),
+      );
     }
-    // Keep the installed CLI's Electron template layout.
-    for (const asset of ['lib', 'inject', 'nativefier.json', 'package.json']) {
-      cpSync(resolve(electron, asset), resolve(cli, 'app', asset), {
-        recursive: true,
-        verbatimSymlinks: true,
-      });
+    for (const asset of ['inject', 'nativefier.json', 'package.json']) {
+      cpSync(
+        resolve(electron, asset),
+        resolve(electronOutput, asset),
+        copyOptions,
+      );
+    }
+    cpSync(electronOutput, resolve(cliOutput, 'app'), copyOptions);
+    for (const asset of ['.npmignore', 'icon-scripts', 'package.json']) {
+      cpSync(resolve(cli, asset), resolve(cliOutput, asset), copyOptions);
     }
     for (const file of ['LICENSE.md', 'README.md']) {
-      cpSync(resolve(root, file), resolve(cli, file));
+      cpSync(resolve(root, file), resolve(cliOutput, file));
     }
     break;
   default:

@@ -3,8 +3,8 @@
   "compilerOptions": {
     "composite": true,
     "rootDir": "./src",
-    "outDir": "./lib",
-    "tsBuildInfoFile": "./lib/tsconfig.tsbuildinfo",
+    "outDir": "../../../dist/cli/shared/lib",
+    "tsBuildInfoFile": "../../../dist/intermediate/shared.tsbuildinfo",
     // Keep the shared code compatible with both the CLI and Electron runtimes.
     "target": "es2018",
     "lib": [

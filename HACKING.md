@@ -64,12 +64,14 @@ vp install --frozen-lockfile
 ```
 
 `.node-version` selects Node for `vp env` and GitHub Actions. The root
-`packageManager` field pins Bun. The published CLI in `app/cli/` and the private
+`packageManager` field pins Bun. The CLI sources in `app/cli/` and the private
 Electron template in `app/electron/` share one `bun.lock`. With Node and Bun already
 installed, you can run `bun ci` directly.
 
-The build copies the bundled Electron template to `app/cli/app/` for the
-packager. The CLI and Electron share the options model in `app/cli/shared/`.
+The build produces the Electron template in `dist/electron/` and stages it in
+`dist/cli/app/`. The release publishes `dist/cli/` to npm. TypeScript build
+metadata and the unbundled Electron output go in `dist/intermediate/`.
+The CLI and Electron share the options model in `app/cli/shared/`.
 
 Both install commands build automatically through `prepare`. To rebuild:
 
@@ -80,7 +82,7 @@ bun run build    # or vp run build
 To run the local CLI from a built checkout:
 
 ```bash
-node app/cli/lib/cli.js --your-awesome-new-flag 'https://your-test-site.com'
+node dist/cli/lib/cli.js --your-awesome-new-flag 'https://your-test-site.com'
 ```
 
 Then run your nativefier app _through the command line too_ (to see logs & errors):

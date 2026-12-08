@@ -8,6 +8,8 @@
     "moduleResolution": "Node16",
     "noImplicitAny": true,
     "resolveJsonModule": true,
+    // Resolve shared declarations in dist using the same relative paths as in app.
+    "rootDirs": ["./app", "./dist"],
     "skipLibCheck": true,
     "sourceMap": true,
     "strict": true,

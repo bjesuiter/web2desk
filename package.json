@@ -53,24 +53,24 @@
     "vite": "^8.4.2"
   },
   "jest_COMMENTS": {
-    "testPathIgnorePatterns": "See https://jestjs.io/docs/configuration#testpathignorepatterns-arraystring . We set it to 1. ignore coverage for deps, and 2. be sure we test the compiled JS, which is in `lib`, not `src` or `dist`",
+    "roots": "Run tests from the compiled JavaScript under dist.",
     "watchPathIgnorePatterns": "See https://jestjs.io/docs/configuration#watchpathignorepatterns-arraystring . We set it for `jest --watch` (a.k.a. `bun run test:watch`) to trigger only after `tsc --watch` (a.k.a. `bun run build:watch`) completes its incremental compilation. Else, jest will pick up immediately on changes in `src` when TSC is barely running, hence testing not-recompiled-yet code and being super confusing, as 1. your changes won't be taken during this first run, and 2. the *next* run (e.g. after a second 'Save' in your editor) will actually have the new code :D"
   },
   "jest": {
     "collectCoverage": true,
     "collectCoverageFrom": [
-      "./app/electron/dist/**/*.js",
-      "./app/cli/lib/**/*.js",
-      "./app/cli/shared/lib/**/*.js"
+      "./dist/intermediate/electron/**/*.js",
+      "./dist/cli/lib/**/*.js",
+      "./dist/cli/shared/lib/**/*.js"
     ],
     "coveragePathIgnorePatterns": [
       "[.-]test.js$"
     ],
     "moduleNameMapper": {
-      "^electron$": "<rootDir>/app/electron/dist/mocks/electron.js"
+      "^electron$": "<rootDir>/dist/intermediate/electron/mocks/electron.js"
     },
     "setupFiles": [
-      "./app/cli/lib/jestSetupFiles"
+      "./dist/cli/lib/jestSetupFiles"
     ],
     "testEnvironment": "node",
     "testPathIgnorePatterns": [
@@ -87,8 +87,8 @@
       "<rootDir>/tsconfig-base.json"
     ],
     "roots": [
-      "<rootDir>/app/cli/lib",
-      "<rootDir>/app/electron/dist"
+      "<rootDir>/dist/cli/lib",
+      "<rootDir>/dist/intermediate/electron"
     ]
   }
 }
