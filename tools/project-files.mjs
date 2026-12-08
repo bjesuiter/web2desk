@@ -1,5 +1,14 @@
-import { cpSync, rmSync } from 'node:fs';
-import { resolve } from 'node:path';
+import {
+  cpSync,
+  lstatSync,
+  mkdirSync,
+  readlinkSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  unlinkSync,
+} from 'node:fs';
+import { relative, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = resolve(root, 'dist');
@@ -7,6 +16,7 @@ const cli = resolve(root, 'apps/cli');
 const electron = resolve(root, 'apps/electron');
 const cliOutput = resolve(dist, 'cli');
 const electronOutput = resolve(dist, 'electron');
+const electronIntermediate = resolve(dist, 'intermediate/electron');
 const copyOptions = { recursive: true, verbatimSymlinks: true };
 const buildOutputs = [
   'coverage',
@@ -46,6 +56,35 @@ switch (action) {
     }
     break;
   }
+  case 'link-build-dependencies':
+    // Emitted CLI declarations and local JS resolve from dist. Each output
+    // needs its own workspace's dependencies. npm pack excludes node_modules.
+    for (const [workspace, output] of [
+      [cli, cliOutput],
+      [electron, electronIntermediate],
+    ]) {
+      const dependencies = resolve(workspace, 'node_modules');
+      if (!statSync(dependencies, { throwIfNoEntry: false })?.isDirectory()) {
+        throw new Error(
+          `Missing ${dependencies}. Run bun ci to install dependencies.`,
+        );
+      }
+
+      const link = resolve(output, 'node_modules');
+      mkdirSync(output, { recursive: true });
+      if (lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink()) {
+        if (resolve(output, readlinkSync(link)) === dependencies) continue;
+        unlinkSync(link);
+      }
+
+      // Windows junctions use absolute targets and need no symlink privileges.
+      const target =
+        process.platform === 'win32'
+          ? dependencies
+          : relative(output, dependencies);
+      symlinkSync(target, link, 'junction');
+    }
+    break;
   case 'stage-package-assets':
     cpSync(
       resolve(electron, 'src/static'),
@@ -54,7 +93,7 @@ switch (action) {
     );
     for (const file of ['preload.js', 'preload.js.map']) {
       cpSync(
-        resolve(dist, 'intermediate/electron', file),
+        resolve(electronIntermediate, file),
         resolve(electronOutput, 'lib', file),
       );
     }
@@ -74,5 +113,7 @@ switch (action) {
     }
     break;
   default:
-    throw new Error('Expected clean, clean:full, or stage-package-assets');
+    throw new Error(
+      'Expected clean, clean:full, link-build-dependencies, or stage-package-assets',
+    );
 }

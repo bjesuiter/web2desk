@@ -72,6 +72,10 @@ The build produces the Electron template in `dist/electron/` and stages it in
 `dist/cli/app/`. The release publishes `dist/cli/` to npm. TypeScript build
 metadata and the unbundled Electron output go in `dist/intermediate/`.
 The CLI and Electron share the options model in `apps/cli/shared/`.
+With Bun's isolated linker, `bun run compile` links each unbundled output to
+its workspace's `node_modules` before running TypeScript. These links support
+local CLI and test runs. The npm tarball excludes `node_modules` and npm
+installs the published CLI's dependencies for consumers.
 
 Both install commands build automatically through `prepare`. To rebuild:
 

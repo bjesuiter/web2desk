@@ -12,9 +12,10 @@
   "scripts": {
     "build-app": "vite build apps/electron",
     "build-app-static": "node tools/project-files.mjs stage-package-assets",
-    "build": "bun run clean && tsc --build apps/cli/shared apps/cli/src apps/electron && bun run build-app && bun run build-app-static",
+    "build": "bun run clean && bun run compile && bun run build-app && bun run build-app-static",
+    "compile": "node tools/project-files.mjs link-build-dependencies && tsc --build apps/cli/shared apps/cli/src apps/electron",
     "build:watch": "bun run build && bun run watch:compile",
-    "watch:compile": "tsc --build apps/cli/shared apps/cli/src apps/electron --watch",
+    "watch:compile": "bun run compile --watch",
     "changelog": "./.github/generate-changelog",
     "clean": "node tools/project-files.mjs clean",
     "clean:full": "node tools/project-files.mjs clean:full",
