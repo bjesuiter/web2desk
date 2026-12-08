@@ -3,7 +3,7 @@
 
 # Local environment files
 .env*
-!.env.schema
+!/.env
 
 # ignore compiled lib files
 lib*
