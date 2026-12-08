@@ -7,6 +7,12 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      debug-ci:
+        description: Trace Electron cache and temp file activity on Windows
+        type: boolean
+        default: false
 
 jobs:
   lint:
@@ -33,9 +39,35 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
-      - env:
+      - id: install_windows
+        env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
-        run: bun ci
+          DEBUG: '@electron/get:index,@electron/get:cache'
+          WEB2DESK_DEBUG_CI: ${{ github.event_name == 'workflow_dispatch' && inputs.debug-ci }}
+        shell: pwsh
+        run: ./.github/install-windows.ps1
+      - name: Collect Electron cache diagnostics
+        if: failure() && runner.os == 'Windows' && steps.install_windows.outcome == 'failure'
+        continue-on-error: true
+        timeout-minutes: 1
+        shell: pwsh
+        run: ./.github/electron-cache-diagnostics.ps1
+      - name: Upload Electron cache diagnostics
+        if: failure() && runner.os == 'Windows' && steps.install_windows.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: electron-cache-diagnostics-playwright
+          path: ${{ runner.temp }}/electron-cache-diagnostics.txt
+          retention-days: 7
+      - name: Upload Electron file trace
+        if: failure() && steps.install_windows.outcome == 'failure' && steps.install_windows.outputs.procmon_trace == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: electron-file-trace-playwright
+          path: ${{ runner.temp }}/electron-file-trace.csv
+          retention-days: 7
       - run: bun run test:playwright
         timeout-minutes: 5
         # Useful to debug PlayWright tests failing in CI
@@ -44,6 +76,7 @@ jobs:
 
   tests:
     strategy:
+      fail-fast: false
       matrix:
         platform: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.platform }}
@@ -54,9 +87,40 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
-      - env:
+      - if: runner.os != 'Windows'
+        env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
         run: bun ci
+      - id: install_windows
+        if: runner.os == 'Windows'
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+          DEBUG: '@electron/get:index,@electron/get:cache'
+          WEB2DESK_DEBUG_CI: ${{ github.event_name == 'workflow_dispatch' && inputs.debug-ci }}
+        shell: pwsh
+        run: ./.github/install-windows.ps1
+      - name: Collect Electron cache diagnostics
+        if: failure() && runner.os == 'Windows' && steps.install_windows.outcome == 'failure'
+        continue-on-error: true
+        timeout-minutes: 1
+        shell: pwsh
+        run: ./.github/electron-cache-diagnostics.ps1
+      - name: Upload Electron cache diagnostics
+        if: failure() && runner.os == 'Windows' && steps.install_windows.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: electron-cache-diagnostics-tests-windows
+          path: ${{ runner.temp }}/electron-cache-diagnostics.txt
+          retention-days: 7
+      - name: Upload Electron file trace
+        if: failure() && steps.install_windows.outcome == 'failure' && steps.install_windows.outputs.procmon_trace == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: electron-file-trace-tests-windows
+          path: ${{ runner.temp }}/electron-file-trace.csv
+          retention-days: 7
       - name: Verify build links on Windows
         if: runner.os == 'Windows'
         shell: bash
