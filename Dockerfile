@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 node:lts-alpine
+FROM --platform=linux/amd64 node:24-alpine
 LABEL description="Alpine image to build Nativefier apps"
 
 

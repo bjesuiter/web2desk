@@ -9,17 +9,11 @@
     //   3. tsconfig.json -> {target, lib}
     //   4. .github/workflows/ci.yml -> node-version
     //
-    // Here in tsconfig.json, we want to set the `target` and `lib` keys
-    // to the "best" values for the minimum/required version of node.
-    // TS doesn't offer any easy "preset" for this, so the best we have is to
-    // believe people who know which {syntax, library} parts of current EcmaScript
-    // are supported for our version of Node, and use what they recommend.
-    // For the current Node version, I followed
-    // https://stackoverflow.com/questions/59787574/typescript-tsconfig-settings-for-node-js-12
-    "target": "es2019",
+    // The CLI runs on Node.js 24 or later.
+    "target": "es2022",
     // In `lib` we add `dom`, to tell tsc it's okay to use the URL object (which is in Node >= 7)
     "lib": [
-      "es2020",
+      "es2022",
       "dom"
     ],
   },
