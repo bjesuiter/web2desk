@@ -346,13 +346,12 @@ export function normalizeArgv(argv: readonly string[]): string[] {
       }
       continue;
     }
-    if (name === 'tray' && input === undefined) {
-      if (trayValues.has(next)) {
+    if (name === 'tray') {
+      if (input === undefined && (next === '' || trayValues.has(next))) {
         input = next;
         index += 1;
-      } else {
-        input = 'true';
       }
+      input ||= 'true';
     }
     if (name === 'x' || name === 'y') {
       option = `-${name}`;

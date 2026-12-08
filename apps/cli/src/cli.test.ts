@@ -298,4 +298,15 @@ describe('Web2Desk CLI', () => {
       zoom: 1,
     });
   });
+
+  test.each([['--tray', ''], ['--tray=']].map((argv) => ({ argv })))(
+    'accepts an empty tray value $argv with an explicit destination',
+    async ({ argv }) => {
+      expect(await parse(url, 'output', ...argv)).toMatchObject({
+        targetUrl: url,
+        out: 'output',
+        tray: 'true',
+      });
+    },
+  );
 });
