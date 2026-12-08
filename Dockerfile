@@ -21,7 +21,7 @@ WORKDIR /nativefier
 COPY --chown=node:node . .
 
 # Fix line endings that may have gotten mangled in Windows
-RUN find ./app -type f -print0 | xargs -0 dos2unix
+RUN find ./apps -type f -print0 | xargs -0 dos2unix
 
 # Install, build, and test before caching the Electron distributables.
 RUN bun ci \

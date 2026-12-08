@@ -3,8 +3,8 @@ import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = resolve(root, 'dist');
-const cli = resolve(root, 'app/cli');
-const electron = resolve(root, 'app/electron');
+const cli = resolve(root, 'apps/cli');
+const electron = resolve(root, 'apps/electron');
 const cliOutput = resolve(dist, 'cli');
 const electronOutput = resolve(dist, 'electron');
 const copyOptions = { recursive: true, verbatimSymlinks: true };
@@ -29,6 +29,8 @@ switch (action) {
       action === 'clean:full'
         ? [
             ...buildOutputs,
+            resolve(cli, 'node_modules'),
+            resolve(electron, 'node_modules'),
             'app/cli/node_modules',
             'app/electron/node_modules',
             'node_modules',
