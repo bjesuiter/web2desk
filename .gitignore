@@ -13,8 +13,8 @@ app/cli/README.md
 built-tests
 
 # Keep the Electron injection directory in the checkout.
-app/electron/inject/*
-!app/electron/inject/_placeholder
+apps/electron/inject/*
+!apps/electron/inject/_placeholder
 
 dist
 package-lock.json

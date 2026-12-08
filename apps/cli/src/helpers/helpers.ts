@@ -31,7 +31,7 @@ export function hasWine(): boolean {
 // a new shared helpers, but alas eslint gets real confused
 // about the type signatures and thinks they're all any.
 // TODO: Figure out a way to refactor duplicate code from
-// app/cli/src/helpers/helpers.ts and app/electron/src/helpers/helpers.ts
+// apps/cli/src/helpers/helpers.ts and apps/electron/src/helpers/helpers.ts
 // into the shared module
 
 export function isLinux(): boolean {

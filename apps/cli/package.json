@@ -31,7 +31,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bjesuiter/web2desk.git",
-    "directory": "app/cli"
+    "directory": "apps/cli"
   },
   "bugs": {
     "url": "https://github.com/bjesuiter/web2desk/issues"

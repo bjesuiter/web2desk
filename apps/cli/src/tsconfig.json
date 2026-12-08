@@ -1,8 +1,9 @@
 {
   "extends": "../../../tsconfig-base.json",
   "compilerOptions": {
-    "outDir": "../lib",
+    "outDir": "../../../dist/cli/lib",
     "rootDir": ".",
+    "tsBuildInfoFile": "../../../dist/intermediate/cli.tsbuildinfo",
     // Bumping the minimum required Node version? You must bump:
     //   1. package.json -> engines.node
     //   2. workspace package.json -> devDependencies.@types/node

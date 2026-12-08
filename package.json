@@ -3,24 +3,24 @@
   "private": true,
   "packageManager": "bun@1.4.5",
   "workspaces": [
-    "app/cli",
-    "app/electron"
+    "apps/cli",
+    "apps/electron"
   ],
   "trustedDependencies": [
     "electron"
   ],
   "scripts": {
-    "build-app": "vite build app/electron",
+    "build-app": "vite build apps/electron",
     "build-app-static": "node tools/project-files.mjs stage-package-assets",
-    "build": "bun run clean && tsc --build app/cli/shared app/cli/src app/electron && bun run build-app && bun run build-app-static",
+    "build": "bun run clean && tsc --build apps/cli/shared apps/cli/src apps/electron && bun run build-app && bun run build-app-static",
     "build:watch": "bun run build && bun run watch:compile",
-    "watch:compile": "tsc --build app/cli/shared app/cli/src app/electron --watch",
+    "watch:compile": "tsc --build apps/cli/shared apps/cli/src apps/electron --watch",
     "changelog": "./.github/generate-changelog",
     "clean": "node tools/project-files.mjs clean",
     "clean:full": "node tools/project-files.mjs clean:full",
-    "lint:fix": "vp lint --type-aware app/cli/src app/cli/shared/src app/electron/src app/electron/vite.config.mjs tools/project-files.mjs --fix && bun run lint:format",
-    "lint:format": "vp fmt -c .oxfmtrc.json --write \"app/cli/src/**/*.ts\" \"app/cli/shared/src/**/*.ts\" \"app/electron/src/**/*.{js,ts}\" app/electron/vite.config.mjs tools/project-files.mjs",
-    "lint": "vp lint --type-aware app/cli/src app/cli/shared/src app/electron/src app/electron/vite.config.mjs tools/project-files.mjs && vp fmt -c .oxfmtrc.json --check \"app/cli/src/**/*.ts\" \"app/cli/shared/src/**/*.ts\" \"app/electron/src/**/*.{js,ts}\" app/electron/vite.config.mjs tools/project-files.mjs",
+    "lint:fix": "vp lint --type-aware apps/cli/src apps/cli/shared/src apps/electron/src apps/electron/vite.config.mjs tools/project-files.mjs --fix && bun run lint:format",
+    "lint:format": "vp fmt -c .oxfmtrc.json --write \"apps/cli/src/**/*.ts\" \"apps/cli/shared/src/**/*.ts\" \"apps/electron/src/**/*.{js,ts}\" apps/electron/vite.config.mjs tools/project-files.mjs",
+    "lint": "vp lint --type-aware apps/cli/src apps/cli/shared/src apps/electron/src apps/electron/vite.config.mjs tools/project-files.mjs && vp fmt -c .oxfmtrc.json --check \"apps/cli/src/**/*.ts\" \"apps/cli/shared/src/**/*.ts\" \"apps/electron/src/**/*.{js,ts}\" apps/electron/vite.config.mjs tools/project-files.mjs",
     "list-outdated-deps": "bun outdated --recursive",
     "prepare": "bun run build",
     "test:integration": "jest --testRegex=integration-test",
@@ -51,24 +51,24 @@
     "vite": "^8.4.2"
   },
   "jest_COMMENTS": {
-    "testPathIgnorePatterns": "See https://jestjs.io/docs/configuration#testpathignorepatterns-arraystring . We set it to 1. ignore coverage for deps, and 2. be sure we test the compiled JS, which is in `lib`, not `src` or `dist`",
+    "roots": "Run tests from the compiled JavaScript under dist.",
     "watchPathIgnorePatterns": "See https://jestjs.io/docs/configuration#watchpathignorepatterns-arraystring . We set it for `jest --watch` (a.k.a. `bun run test:watch`) to trigger only after `tsc --watch` (a.k.a. `bun run build:watch`) completes its incremental compilation. Else, jest will pick up immediately on changes in `src` when TSC is barely running, hence testing not-recompiled-yet code and being super confusing, as 1. your changes won't be taken during this first run, and 2. the *next* run (e.g. after a second 'Save' in your editor) will actually have the new code :D"
   },
   "jest": {
     "collectCoverage": true,
     "collectCoverageFrom": [
-      "./app/electron/dist/**/*.js",
-      "./app/cli/lib/**/*.js",
-      "./app/cli/shared/lib/**/*.js"
+      "./dist/intermediate/electron/**/*.js",
+      "./dist/cli/lib/**/*.js",
+      "./dist/cli/shared/lib/**/*.js"
     ],
     "coveragePathIgnorePatterns": [
       "[.-]test.js$"
     ],
     "moduleNameMapper": {
-      "^electron$": "<rootDir>/app/electron/dist/mocks/electron.js"
+      "^electron$": "<rootDir>/dist/intermediate/electron/mocks/electron.js"
     },
     "setupFiles": [
-      "./app/cli/lib/jestSetupFiles"
+      "./dist/cli/lib/jestSetupFiles"
     ],
     "testEnvironment": "node",
     "testPathIgnorePatterns": [
@@ -78,15 +78,15 @@
     "testRegex": "test\\.js",
     "testTimeout": 15000,
     "watchPathIgnorePatterns": [
-      "<rootDir>/app/cli/src/",
-      "<rootDir>/app/electron/src/",
-      "<rootDir>/app/electron/tsconfig.json",
-      "<rootDir>/app/cli/shared/tsconfig.json",
+      "<rootDir>/apps/cli/src/",
+      "<rootDir>/apps/electron/src/",
+      "<rootDir>/apps/electron/tsconfig.json",
+      "<rootDir>/apps/cli/shared/tsconfig.json",
       "<rootDir>/tsconfig-base.json"
     ],
     "roots": [
-      "<rootDir>/app/cli/lib",
-      "<rootDir>/app/electron/dist"
+      "<rootDir>/dist/cli/lib",
+      "<rootDir>/dist/intermediate/electron"
     ]
   }
 }

@@ -50,8 +50,8 @@ if ! [[ $VERSION =~ $SEMVER_REGEX ]]; then
 fi
 
 # 1. Update the version in the package.json
-jq ".version = \"$VERSION\"" app/cli/package.json > app/cli/package.json.tmp
-mv app/cli/package.json.tmp app/cli/package.json
+jq ".version = \"$VERSION\"" apps/cli/package.json > apps/cli/package.json.tmp
+mv apps/cli/package.json.tmp apps/cli/package.json
 bun install --lockfile-only
 
 # 2. Compile new commits from CHANGELOG.md, and open it in your EDITOR for cleanup
@@ -59,7 +59,7 @@ git changelog CHANGELOG.md --tag "$VERSION"
 
 # 3. Commit the changes
 git add CHANGELOG.md
-git add app/cli/package.json bun.lock
+git add apps/cli/package.json bun.lock
 git commit -m "Update changelog for \`v$VERSION\`"
 
 # 4. Create an annotated tag
