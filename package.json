@@ -10,7 +10,7 @@
     "electron"
   ],
   "scripts": {
-    "build-app": "varlock run -- sh -c \"cd app/electron && webpack\"",
+    "build-app": "varlock run -- vite build app/electron",
     "build-app-static": "node tools/project-files.mjs stage-package-assets",
     "build": "varlock run -- sh -c \"bun run clean && tsc --build app/cli/shared app/cli/src app/electron && bun run build-app && bun run build-app-static\"",
     "build:watch": "bun run build && bun run watch:compile",
@@ -18,14 +18,15 @@
     "changelog": "./.github/generate-changelog",
     "clean": "node tools/project-files.mjs clean",
     "clean:full": "node tools/project-files.mjs clean:full",
-    "lint:fix": "vp lint --type-aware app/cli/src app/cli/shared/src app/electron/src app/electron/webpack.config.js tools/project-files.mjs --fix && bun run lint:format",
-    "lint:format": "vp fmt -c .oxfmtrc.json --write \"app/cli/src/**/*.ts\" \"app/cli/shared/src/**/*.ts\" \"app/electron/src/**/*.{js,ts}\" app/electron/webpack.config.js tools/project-files.mjs",
-    "lint": "vp lint --type-aware app/cli/src app/cli/shared/src app/electron/src app/electron/webpack.config.js tools/project-files.mjs && vp fmt -c .oxfmtrc.json --check \"app/cli/src/**/*.ts\" \"app/cli/shared/src/**/*.ts\" \"app/electron/src/**/*.{js,ts}\" app/electron/webpack.config.js tools/project-files.mjs",
+    "lint:fix": "vp lint --type-aware app/cli/src app/cli/shared/src app/electron/src app/electron/vite.config.mjs tools/project-files.mjs --fix && bun run lint:format",
+    "lint:format": "vp fmt -c .oxfmtrc.json --write \"app/cli/src/**/*.ts\" \"app/cli/shared/src/**/*.ts\" \"app/electron/src/**/*.{js,ts}\" app/electron/vite.config.mjs tools/project-files.mjs",
+    "lint": "vp lint --type-aware app/cli/src app/cli/shared/src app/electron/src app/electron/vite.config.mjs tools/project-files.mjs && vp fmt -c .oxfmtrc.json --check \"app/cli/src/**/*.ts\" \"app/cli/shared/src/**/*.ts\" \"app/electron/src/**/*.{js,ts}\" app/electron/vite.config.mjs tools/project-files.mjs",
     "list-outdated-deps": "bun outdated --recursive",
     "prepare": "bun run build",
     "test:integration": "varlock run -- jest --testRegex=integration-test",
     "test:manual": "varlock run -- sh -c \"bun run build && bash .github/manual-test\"",
     "test:playwright": "varlock run -- jest --detectOpenHandles --testRegex=playwright-test",
+    "test:playwright:vm": "bash tools/test-playwright-vm.sh",
     "test:noplaywright": "varlock run -- jest --testPathIgnorePatterns=playwright",
     "test:unit": "varlock run -- jest",
     "test:watch": "varlock run -- sh -c \"echo 'Remember to run bun run build:watch for the test watcher to work!' && jest --watchAll --collectCoverage=false\"",
@@ -48,10 +49,8 @@
     "electron": "^25.7.0",
     "jest": "^29.6.2",
     "playwright": "^1.36.2",
-    "ts-loader": "^9.4.4",
     "typescript": "~5.1.0",
-    "webpack": "^5.88.2",
-    "webpack-cli": "^5.1.4"
+    "vite": "^8.4.2"
   },
   "jest_COMMENTS": {
     "testPathIgnorePatterns": "See https://jestjs.io/docs/configuration#testpathignorepatterns-arraystring . We set it to 1. ignore coverage for deps, and 2. be sure we test the compiled JS, which is in `lib`, not `src` or `dist`",
