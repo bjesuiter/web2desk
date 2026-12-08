@@ -1,50 +1,26 @@
 {
-  "name": "web2desk",
-  "version": "52.0.0",
-  "description": "Wrap web apps natively into desktop apps",
-  "license": "MIT",
-  "author": "Benjamin Jesuiter",
-  "contributors": ["Goh Jia Hao"],
+  "name": "web2desk-workspace",
+  "private": true,
   "packageManager": "bun@1.4.5",
-  "engines_README": "When changing the minimum supported Node version, update engines.node and review @types/node and the TypeScript target and lib. .node-version configures Node for local development and GitHub Actions.",
-  "engines_READMEforEnginesNode": "The minimum Node.js version tracks security releases in the Node 24 LTS line. The minimum npm version matches the version bundled with that Node.js release.",
-  "engines": {
-    "node": ">= 24.22.3",
-    "npm": ">= 11.19.1"
-  },
-  "keywords": [
-    "web2desk",
-    "desktop",
-    "electron",
-    "app",
-    "native",
-    "wrapper"
+  "workspaces": [
+    "app/cli",
+    "app/electron"
   ],
-  "main": "lib/main.js",
-  "typings": "lib/main.d.ts",
-  "bin": {
-    "web2desk": "lib/cli.js",
-    "nativefier": "lib/cli.js"
-  },
-  "homepage": "https://github.com/bjesuiter/web2desk",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/bjesuiter/web2desk.git"
-  },
-  "bugs": {
-    "url": "https://github.com/bjesuiter/web2desk/issues"
-  },
+  "trustedDependencies": [
+    "electron"
+  ],
   "scripts": {
-    "build-app": "varlock run -- sh -c \"cd app && webpack\"",
-    "build-app-static": "node tools/project-files.mjs copy-app-static",
-    "build": "varlock run -- sh -c \"bun run clean && tsc --build shared src app && bun run build-app && bun run build-app-static\"",
-    "build:watch": "varlock run -- sh -c \"bun run clean && tsc --build shared src app --watch\"",
+    "build-app": "varlock run -- sh -c \"cd app/electron && webpack\"",
+    "build-app-static": "node tools/project-files.mjs stage-package-assets",
+    "build": "varlock run -- sh -c \"bun run clean && tsc --build app/cli/shared app/cli/src app/electron && bun run build-app && bun run build-app-static\"",
+    "build:watch": "bun run build && bun run watch:compile",
+    "watch:compile": "varlock run -- tsc --build app/cli/shared app/cli/src app/electron --watch",
     "changelog": "./.github/generate-changelog",
     "clean": "node tools/project-files.mjs clean",
     "clean:full": "node tools/project-files.mjs clean:full",
-    "lint:fix": "vp lint --type-aware src shared/src app/src app/webpack.config.js tools/project-files.mjs --fix && bun run lint:format",
-    "lint:format": "vp fmt -c .oxfmtrc.json --write \"src/**/*.ts\" \"shared/src/**/*.ts\" \"app/src/**/*.{js,ts}\" app/webpack.config.js tools/project-files.mjs",
-    "lint": "vp lint --type-aware src shared/src app/src app/webpack.config.js tools/project-files.mjs && vp fmt -c .oxfmtrc.json --check \"src/**/*.ts\" \"shared/src/**/*.ts\" \"app/src/**/*.{js,ts}\" app/webpack.config.js tools/project-files.mjs",
+    "lint:fix": "vp lint --type-aware app/cli/src app/cli/shared/src app/electron/src app/electron/webpack.config.js tools/project-files.mjs --fix && bun run lint:format",
+    "lint:format": "vp fmt -c .oxfmtrc.json --write \"app/cli/src/**/*.ts\" \"app/cli/shared/src/**/*.ts\" \"app/electron/src/**/*.{js,ts}\" app/electron/webpack.config.js tools/project-files.mjs",
+    "lint": "vp lint --type-aware app/cli/src app/cli/shared/src app/electron/src app/electron/webpack.config.js tools/project-files.mjs && vp fmt -c .oxfmtrc.json --check \"app/cli/src/**/*.ts\" \"app/cli/shared/src/**/*.ts\" \"app/electron/src/**/*.{js,ts}\" app/electron/webpack.config.js tools/project-files.mjs",
     "list-outdated-deps": "bun outdated --recursive",
     "prepare": "bun run build",
     "test:integration": "varlock run -- jest --testRegex=integration-test",
@@ -56,22 +32,8 @@
     "test:watch:unit": "varlock run -- sh -c \"echo 'Remember to run bun run build:watch for the test watcher to work!' && jest --watchAll --collectCoverage=false --testPathIgnorePatterns=integration --testPathIgnorePatterns=playwright\"",
     "test:withlog": "varlock run -- sh -c \"LOGLEVEL=trace bun run test\"",
     "test": "varlock run -- jest",
-    "watch": "bun run --parallel build:watch test:watch",
+    "watch": "bun run build && bun run --parallel watch:compile test:watch",
     "env:check": "varlock load >/dev/null"
-  },
-  "dependencies": {
-    "@electron/asar": "^3.2.4",
-    "axios": "^1.4.0",
-    "electron-packager": "^17.1.1",
-    "fs-extra": "^11.1.1",
-    "gitcloud": "^0.2.4",
-    "hasbin": "^1.2.3",
-    "loglevel": "^1.8.1",
-    "page-icon": "^0.4.0",
-    "sanitize-filename": "^1.6.3",
-    "source-map-support": "^0.5.21",
-    "tmp": "^0.2.1",
-    "yargs": "^17.7.2"
   },
   "devDependencies": {
     "varlock": "^1.9.0",
@@ -98,43 +60,36 @@
   "jest": {
     "collectCoverage": true,
     "collectCoverageFrom": [
-      "./app/dist/**/*.js",
-      "./lib/**/*.js",
-      "./shared/lib/**/*.js"
+      "./app/electron/dist/**/*.js",
+      "./app/cli/lib/**/*.js",
+      "./app/cli/shared/lib/**/*.js"
     ],
     "coveragePathIgnorePatterns": [
       "[.-]test.js$"
     ],
     "moduleNameMapper": {
-      "^electron$": "<rootDir>/app/dist/mocks/electron.js"
+      "^electron$": "<rootDir>/app/electron/dist/mocks/electron.js"
     },
     "setupFiles": [
-      "./lib/jestSetupFiles"
+      "./app/cli/lib/jestSetupFiles"
     ],
     "testEnvironment": "node",
     "testPathIgnorePatterns": [
-      "<rootDir>/app/node_modules.*",
-      "<rootDir>/app/src.*",
-      "<rootDir>/app/lib.*",
-      "<rootDir>/src.*",
-      ".+\\.d\\.ts",
-      ".+\\.js\\.map"
+      "\\.d\\.ts$",
+      "\\.js\\.map$"
     ],
     "testRegex": "test\\.js",
     "testTimeout": 15000,
     "watchPathIgnorePatterns": [
-      "<rootDir>/app/lib.*",
-      "<rootDir>/app/src.*",
-      "<rootDir>/app/tsconfig.json",
-      "<rootDir>/shared/tsconfig.json",
-      "<rootDir>/src.*",
+      "<rootDir>/app/cli/src/",
+      "<rootDir>/app/electron/src/",
+      "<rootDir>/app/electron/tsconfig.json",
+      "<rootDir>/app/cli/shared/tsconfig.json",
       "<rootDir>/tsconfig-base.json"
+    ],
+    "roots": [
+      "<rootDir>/app/cli/lib",
+      "<rootDir>/app/electron/dist"
     ]
-  },
-  "workspaces": [
-    "app"
-  ],
-  "trustedDependencies": [
-    "electron"
-  ]
+  }
 }

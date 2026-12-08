@@ -64,12 +64,12 @@ vp install --frozen-lockfile
 ```
 
 `.node-version` selects Node for `vp env` and GitHub Actions. The root
-`packageManager` field pins Bun. The root CLI and the private Electron
-template in `app/` share one `bun.lock`. With Node and Bun already
+`packageManager` field pins Bun. The published CLI in `app/cli/` and the private
+Electron template in `app/electron/` share one `bun.lock`. With Node and Bun already
 installed, you can run `bun ci` directly.
 
-The Electron template keeps its own `node_modules/` so the packager can copy
-it to a temporary directory.
+The build copies the bundled Electron template to `app/cli/app/` for the
+packager. The CLI and Electron share the options model in `app/cli/shared/`.
 
 Both install commands build automatically through `prepare`. To rebuild:
 
@@ -80,7 +80,7 @@ bun run build    # or vp run build
 To run the local CLI from a built checkout:
 
 ```bash
-node lib/cli.js --your-awesome-new-flag 'https://your-test-site.com'
+node app/cli/lib/cli.js --your-awesome-new-flag 'https://your-test-site.com'
 ```
 
 Then run your nativefier app _through the command line too_ (to see logs & errors):
@@ -137,9 +137,9 @@ When a new major [Electron release](https://github.com/electron/electron/release
    grepping our codebase for every changed API.
    - If called for by the breaking changes, perform the necessary API changes
 3. Bump
-   - `src/constants.ts` / `DEFAULT_ELECTRON_VERSION` & `DEFAULT_CHROME_VERSION`
+   - `app/cli/src/constants.ts` / `DEFAULT_ELECTRON_VERSION` & `DEFAULT_CHROME_VERSION`
    - `package.json / devDeps / electron`
-   - `app / package.json / devDeps / electron`
+   - `app/electron/package.json / devDeps / electron`
 4. On Windows, macOS, Linux, test for regression and crashes:
    1. With `bun run test` and `bun run test:manual`
    2. With extra manual testing

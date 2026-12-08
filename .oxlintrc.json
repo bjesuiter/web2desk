@@ -103,11 +103,11 @@
   },
   "ignorePatterns": [
     "node_modules/**",
-    "app/node_modules/**",
-    "lib/**",
-    "shared/lib/**",
-    "app/lib/**",
-    "app/dist/**",
+    "app/cli/app/**",
+    "app/cli/lib/**",
+    "app/cli/shared/lib/**",
+    "app/electron/lib/**",
+    "app/electron/dist/**",
     "built-tests/**",
     "coverage/**"
   ],
@@ -141,7 +141,7 @@
     },
     {
       "files": [
-        "app/src/static/login.js"
+        "app/electron/src/static/login.js"
       ],
       "env": {
         "browser": true

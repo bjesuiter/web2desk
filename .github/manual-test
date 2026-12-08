@@ -53,7 +53,7 @@ injected_js="$resources_dir/inject.js"
 echo '* { background-color: blue; }' > "$injected_css"
 echo 'alert("hello world from inject");' > "$injected_js"
 
-node ./lib/cli.js 'https://npmjs.com/' \
+node ./app/cli/lib/cli.js 'https://npmjs.com/' \
   --inject "$injected_css" \
   --inject "$injected_js" \
   --name "$name" \
@@ -72,7 +72,7 @@ request_feedback "$tmp_dir"
 printf '\n***** SMOKE TEST 2: Setting up test and building app... *****\n'
 tmp_dir=$(mktemp -d -t nativefier-manual-test-tray-XXXXX)
 name='nativefier-smoke-test-2'
-node ./lib/cli.js 'https://google.com/' \
+node ./app/cli/lib/cli.js 'https://google.com/' \
   --name "$name" \
   --tray \
   "$tmp_dir"
@@ -89,7 +89,7 @@ request_feedback "$tmp_dir"
 printf '\n***** SMOKE TEST 3: Setting up test and building app... *****\n'
 tmp_dir=$(mktemp -d -t nativefier-manual-test-start-in-tray-XXXXX)
 name='nativefier-smoke-test-3'
-node ./lib/cli.js 'https://google.com/' \
+node ./app/cli/lib/cli.js 'https://google.com/' \
   --name "$name" \
   --tray start-in-tray \
   "$tmp_dir"
@@ -107,7 +107,7 @@ request_feedback "$tmp_dir"
 printf '\n***** SMOKE TEST 4: Setting up test and building app... *****\n'
 tmp_dir=$(mktemp -d -t nativefier-manual-test-get-media-devices)
 name='nativefier-smoke-test-4'
-node ./lib/cli.js 'https://meet.jit.si/nativefier-test' \
+node ./app/cli/lib/cli.js 'https://meet.jit.si/nativefier-test' \
   --name "$name" \
   "$tmp_dir"
 

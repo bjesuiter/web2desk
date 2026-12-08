@@ -7,18 +7,17 @@
 
 # ignore compiled lib files
 lib*
-app/lib/*
-app/dist/*
+app/cli/app/
+app/cli/LICENSE.md
+app/cli/README.md
 built-tests
 
-# commit a placeholder to keep the app/lib directory
-app/inject
-!app/inject/_placeholder
-!app/lib/.placeholder
+# Keep the Electron injection directory in the checkout.
+app/electron/inject/*
+!app/electron/inject/_placeholder
 
 dist
 package-lock.json
-app/package-lock.json
 
 # Logs
 logs

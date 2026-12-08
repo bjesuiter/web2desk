@@ -7,15 +7,18 @@
 # Node.js
 
 # ignore compiled lib files
-lib/*
-app/lib/*
+**/lib/
+app/cli/app/
 built-tests
-dist
-app/dist
+**/dist/
 
 # Docs
 docs
 *.md
+!LICENSE.md
+!README.md
+app/cli/LICENSE.md
+app/cli/README.md
 
 # Logs
 logs
@@ -44,8 +47,7 @@ build/Release
 
 # Dependency directory
 # https://docs.npmjs.com/misc/faq#should-i-check-my-node-modules-folder-into-git
-node_modules
-app/node_modules
+**/node_modules/
 
 # IntelliJ project files
 .idea

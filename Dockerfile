@@ -8,7 +8,7 @@ RUN apk update \
     && apk add bash wine imagemagick dos2unix \
     && rm -rf /var/cache/apk/* \
     && mkdir /nativefier && chown node:node /nativefier \
-    && ln -s /nativefier/lib/cli.js /usr/local/bin/nativefier
+    && ln -s /nativefier/app/cli/lib/cli.js /usr/local/bin/nativefier
 
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 
@@ -21,13 +21,13 @@ WORKDIR /nativefier
 COPY --chown=node:node . .
 
 # Fix line endings that may have gotten mangled in Windows
-RUN find ./icon-scripts ./src ./app -type f -print0 | xargs -0 dos2unix
+RUN find ./app -type f -print0 | xargs -0 dos2unix
 
 # Install, build, and test before caching the Electron distributables.
 RUN bun ci \
     && bun run test:noplaywright \
     && rm -rf /tmp/nativefier* ~/.bun/install/cache ~/.cache/electron \
-    && chmod +x lib/cli.js
+    && chmod +x app/cli/lib/cli.js
 
 # Run a {lin,mac,win} build
 # 1. to check installation was sucessful
