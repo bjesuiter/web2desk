@@ -4,7 +4,7 @@ import * as log from 'loglevel';
 
 // Ideally we'd get this list directly from electron-packager, but it's not
 // possible to convert a literal type to an array of strings in current TypeScript
-export const supportedArchs = ['x64', 'armv7l', 'arm64', 'universal'];
+export const supportedArchs = ['x64', 'armv7l', 'arm64', 'universal'] as const;
 export const supportedPlatforms = [
   'darwin',
   'linux',
@@ -13,7 +13,7 @@ export const supportedPlatforms = [
   'osx',
   'win32',
   'windows',
-];
+] as const;
 
 export function inferPlatform(): string {
   const platform = os.platform();
@@ -27,7 +27,7 @@ export function inferPlatform(): string {
 
 export function inferArch(): string {
   const arch = os.arch();
-  if (!supportedArchs.includes(arch)) {
+  if (!supportedArchs.some((supported) => supported === arch)) {
     throw new Error(`Incompatible architecture ${arch} detected`);
   }
   log.debug('Inferred arch', arch);

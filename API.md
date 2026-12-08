@@ -141,6 +141,12 @@ Prints the usage information.
 
 Prints the version of your `nativefier` install.
 
+Both `web2desk` and `nativefier` accept these options. With the Stricli parser,
+unknown options, missing option values, repeated non-boolean options other than
+`--inject`, and extra positional arguments cause an error (exit code 1).
+Pass one file per `--inject` occurrence. Numeric-looking destinations such as
+`001` retain their spelling.
+
 ### App Creation Options
 
 #### [arch]
