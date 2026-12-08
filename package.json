@@ -26,6 +26,7 @@
     "test:integration": "varlock run -- jest --testRegex=integration-test",
     "test:manual": "varlock run -- sh -c \"bun run build && bash .github/manual-test\"",
     "test:playwright": "varlock run -- jest --detectOpenHandles --testRegex=playwright-test",
+    "test:playwright:vm": "bash tools/test-playwright-vm.sh",
     "test:noplaywright": "varlock run -- jest --testPathIgnorePatterns=playwright",
     "test:unit": "varlock run -- jest",
     "test:watch": "varlock run -- sh -c \"echo 'Remember to run bun run build:watch for the test watcher to work!' && jest --watchAll --collectCoverage=false\"",

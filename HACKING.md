@@ -125,6 +125,38 @@ DOM input access.
   3. Here is [a screencast of how the live-reload experience should look like](https://user-images.githubusercontent.com/522085/120407694-abdf3f00-c31b-11eb-9ab5-a531a929adb9.mp4)
 - Alternatively, you can run both test processes in the same terminal by running: `bun run watch`
 
+### Run the Electron tests in a macOS VM
+
+On an Apple Silicon Mac with [Tart](https://tart.run/quick-start/) and
+`bgproc`, run:
+
+```sh
+bun run test:playwright:vm
+```
+
+The runner clones the local `web2desk-playwright-v1` image and boots it without
+opening a window on the host. It copies tracked and unignored worktree files,
+runs `bun ci` and the Electron tests in the guest desktop session, then removes
+the clone. The command returns the test exit status.
+
+To prepare the image on another host, create a Tart macOS guest named
+`web2desk-playwright-v1`. Enable Remote Login and automatic desktop login for
+the guest's `admin` account. Place the ARM64 Node and Bun binaries matching
+`.node-version` and `packageManager` in the guest's `~/.local/bin`.
+
+Generate a dedicated SSH key on the host:
+
+```sh
+vm_state="$HOME/.local/state/web2desk-playwright"
+mkdir -m 700 -p "$vm_state"
+ssh-keygen -t ed25519 -N '' -f "$vm_state/id_ed25519"
+```
+
+Add the resulting `id_ed25519.pub` to the guest's `~/.ssh/authorized_keys`.
+Read the guest's `/etc/ssh/ssh_host_ed25519_key.pub` from its console. In the
+host's `$vm_state/known_hosts`, write a line containing `web2desk-playwright`,
+the key type and the public key. Shut down the guest before running the tests.
+
 ## Maintainers corner
 
 ### Deps: major-upgrading Electron
