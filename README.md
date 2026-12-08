@@ -34,7 +34,7 @@ Whatsapp Web ([HN thread](https://news.ycombinator.com/item?id=10930718)). Nativ
 Install Web2Desk globally with `npm install -g web2desk`. Requirements:
 
 - macOS 10.13+ / Windows / Linux
-- [Node.js](https://nodejs.org/) ≥ 24 and npm ≥ 8.11
+- [Node.js](https://nodejs.org/) ≥ 24.22.3 and npm ≥ 11.19.1
 
 Optional dependencies:
 
