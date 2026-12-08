@@ -25,7 +25,7 @@
   "homepage": "https://github.com/nativefier/nativefier",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nativefier/nativefier.git"
+    "url": "git+https://github.com/bjesuiter/web2desk.git"
   },
   "bugs": {
     "url": "https://github.com/nativefier/nativefier/issues"
