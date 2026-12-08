@@ -75,5 +75,23 @@ git ls-files --cached --others --exclude-standard -z |
   COPYFILE_DISABLE=1 tar -czf - --null -T - |
   "${guest[@]}" 'mkdir ~/web2desk-test && tar -xzf - -C ~/web2desk-test'
 
-# shellcheck disable=SC2016
-"${guest[@]}" 'export PATH="$HOME/.local/bin:$PATH"; cd ~/web2desk-test && bun ci && bun run test:playwright --runInBand --coverage=false' </dev/null
+"${guest[@]}" /bin/bash -s <<'GUEST'
+set -euo pipefail
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+export WEB2DESK_PEEKABOO_SOCKET="$HOME/Library/Application Support/Peekaboo/bridge.sock"
+
+command -v peekaboo >/dev/null || { echo 'Install Peekaboo in the VM as described in HACKING.md.' >&2; exit 1; }
+open -gj -a Peekaboo
+deadline=$((SECONDS + 30))
+until peekaboo permissions status --bridge-socket "$WEB2DESK_PEEKABOO_SOCKET" >/dev/null 2>&1; do
+  if (( SECONDS >= deadline )); then
+    echo 'The Peekaboo Bridge did not become ready in the guest.' >&2
+    exit 1
+  fi
+  sleep 1
+done
+
+cd ~/web2desk-test
+bun ci </dev/null
+bun run test:playwright --runInBand --coverage=false </dev/null
+GUEST

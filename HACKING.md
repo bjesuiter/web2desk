@@ -139,10 +139,18 @@ opening a window on the host. It copies tracked and unignored worktree files,
 runs `bun ci` and the Electron tests in the guest desktop session, then removes
 the clone. The command returns the test exit status.
 
+The VM run includes the native macOS keyboard shortcut tests for zoom and
+history navigation. Peekaboo sends the chords to Electron in the guest desktop
+session. The regular Playwright command skips these two tests.
+
 To prepare the image on another host, create a Tart macOS guest named
 `web2desk-playwright-v1`. Enable Remote Login and automatic desktop login for
 the guest's `admin` account. Place the ARM64 Node and Bun binaries matching
 `.node-version` and `packageManager` in the guest's `~/.local/bin`.
+Install the matching [Peekaboo app and CLI](https://github.com/openclaw/Peekaboo/releases)
+in the guest. The runner uses `Peekaboo.app`, the `peekaboo` CLI on the guest's
+PATH, and the app's default Bridge socket. Grant Accessibility to the app and
+verify that the Bridge reports permission to synthesize events.
 
 Generate a dedicated SSH key on the host:
 

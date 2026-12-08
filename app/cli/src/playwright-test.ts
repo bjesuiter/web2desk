@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -33,16 +35,35 @@ describe('Application launch', () => {
   let appClosed = true;
 
   const appMainJSPath = path.join(__dirname, '..', 'app', 'lib', 'main.js');
-  const DEFAULT_CONFIG: NativefierOptions = {
+  const DEFAULT_CONFIG = {
     targetUrl: 'https://example.com/',
-  };
+  } satisfies NativefierOptions;
   const INTERNAL_LINK_SELECTOR = '#internal-test-link';
   const EXTERNAL_LINK_SELECTOR = '#external-test-link';
 
   const logFileDir = getTempDir('playwright');
 
-  const metaOrAlt = process.platform === 'darwin' ? 'Meta' : 'Alt';
-  const metaOrCtrl = process.platform === 'darwin' ? 'Meta' : 'Control';
+  const peekabooSocket = process.env.WEB2DESK_PEEKABOO_SOCKET ?? '';
+  const nativeShortcutTest =
+    process.platform === 'darwin' && peekabooSocket ? test : test.skip;
+  const runCommand = promisify(execFile);
+
+  // The VM has its own desktop. Target the Electron process in that session.
+  async function pressNativeShortcut(chord: string): Promise<void> {
+    await runCommand(
+      'peekaboo',
+      [
+        'press',
+        chord,
+        '--pid',
+        String(app.process().pid),
+        '--foreground',
+        '--bridge-socket',
+        peekabooSocket,
+      ],
+      { timeout: 10000 },
+    );
+  }
 
   const spawnApp = async (
     playwrightConfig: NativefierOptions = { ...DEFAULT_CONFIG },
@@ -244,73 +265,55 @@ describe('Application launch', () => {
     expect(openExternalUrl).not.toBe(DEFAULT_CONFIG.targetUrl);
   });
 
-  // Currently disabled. Playwright doesn't seem to support app keypress events for menu shortcuts.
-  // Will enable when https://github.com/microsoft/playwright/issues/8004 is resolved.
-  test.skip('keyboard shortcuts: zoom', async () => {
-    const mainWindow = (await spawnApp()) as Page;
-    await mainWindow.waitForLoadState('domcontentloaded');
+  nativeShortcutTest('keyboard shortcuts: zoom', async () => {
+    // Reset must restore the app's configured zoom.
+    const defaultZoom = 1.35;
+    const mainWindow = (await spawnApp({
+      ...DEFAULT_CONFIG,
+      zoom: defaultZoom,
+    })) as Page;
+    await mainWindow.waitForURL(DEFAULT_CONFIG.targetUrl, {
+      waitUntil: 'domcontentloaded',
+    });
 
-    const defaultZoom: number | undefined = await app.evaluate(
-      ({ BrowserWindow }) =>
-        BrowserWindow.getFocusedWindow()?.webContents?.zoomFactor,
+    const initialScale = await mainWindow.evaluate(
+      () => window.devicePixelRatio,
     );
+    const waitForZoom = (zoom: number) =>
+      mainWindow.waitForFunction(
+        ({ initialScale, zoom }) =>
+          Math.abs(window.devicePixelRatio / initialScale - zoom) < 0.01,
+        { initialScale, zoom },
+        { timeout: 5000 },
+      );
 
-    expect(defaultZoom).toBeDefined();
+    await pressNativeShortcut('cmd+=');
+    await waitForZoom(1.45 / defaultZoom);
 
-    await mainWindow.keyboard.press(`${metaOrCtrl}+Equal`);
-    const postZoomIn = await app.evaluate(
-      ({ BrowserWindow }): number | undefined =>
-        BrowserWindow.getFocusedWindow()?.webContents?.zoomFactor,
-    );
+    await pressNativeShortcut('cmd+0');
+    await waitForZoom(1);
 
-    expect(postZoomIn).toBeGreaterThan(defaultZoom as number);
-
-    await mainWindow.keyboard.press(`${metaOrCtrl}+0`);
-    const postZoomReset = await app.evaluate(
-      ({ BrowserWindow }): number | undefined =>
-        BrowserWindow.getFocusedWindow()?.webContents?.zoomFactor,
-    );
-
-    expect(postZoomReset).toEqual(defaultZoom);
-
-    await mainWindow.keyboard.press(`${metaOrCtrl}+Minus`);
-    const postZoomOut: number | undefined = await app.evaluate(
-      ({ BrowserWindow }) =>
-        BrowserWindow.getFocusedWindow()?.webContents?.zoomFactor,
-    );
-
-    expect(postZoomOut).toBeLessThan(defaultZoom as number);
+    await pressNativeShortcut('cmd+-');
+    await waitForZoom(1.25 / defaultZoom);
   });
 
-  // Currently disabled. Playwright doesn't seem to support app keypress events for menu shortcuts.
-  // Will enable when https://github.com/microsoft/playwright/issues/8004 is resolved.
-  test.skip('keyboard shortcuts: back and forward', async () => {
+  nativeShortcutTest('keyboard shortcuts: back and forward', async () => {
     const mainWindow = (await spawnApp()) as Page;
-    await mainWindow.waitForLoadState('domcontentloaded');
+    await mainWindow.waitForURL(DEFAULT_CONFIG.targetUrl, {
+      waitUntil: 'domcontentloaded',
+    });
     await injectTestLinks(mainWindow);
 
-    await Promise.all([
-      mainWindow.click(INTERNAL_LINK_SELECTOR),
-      mainWindow.waitForNavigation({ waitUntil: 'domcontentloaded' }),
-    ]);
+    const internalUrl = new URL('/internal-test', DEFAULT_CONFIG.targetUrl)
+      .href;
+    await mainWindow.locator(INTERNAL_LINK_SELECTOR).click();
+    await mainWindow.waitForURL(internalUrl, { timeout: 5000 });
 
-    // Go back
-    // console.log(`${metaOrAlt}+ArrowLeft`);
-    await mainWindow.keyboard.press(`${metaOrAlt}+ArrowLeft`);
-    await mainWindow.waitForNavigation({ waitUntil: 'domcontentloaded' });
+    await pressNativeShortcut('cmd+left');
+    await mainWindow.waitForURL(DEFAULT_CONFIG.targetUrl, { timeout: 5000 });
 
-    const backUrl = await mainWindow.evaluate(() => window.location.href);
-
-    expect(backUrl).toBe(DEFAULT_CONFIG.targetUrl);
-
-    // Go forward
-    // console.log(`${metaOrAlt}+ArrowRight`);
-    await mainWindow.keyboard.press(`${metaOrAlt}+ArrowRight`);
-    await mainWindow.waitForNavigation({ waitUntil: 'domcontentloaded' });
-
-    const forwardUrl = await mainWindow.evaluate(() => window.location.href);
-
-    expect(forwardUrl).not.toBe(DEFAULT_CONFIG.targetUrl);
+    await pressNativeShortcut('cmd+right');
+    await mainWindow.waitForURL(internalUrl, { timeout: 5000 });
   });
 
   test('no errors thrown in console', async () => {
