@@ -72,6 +72,38 @@ function New-ProcmonConfig($Path) {
     return ,$filter
 }
 
+function Read-ProcmonFilterRules([byte[]]$Bytes) {
+    $stream = [IO.MemoryStream]::new($Bytes)
+    $reader = [IO.BinaryReader]::new($stream)
+    try {
+        if ($reader.ReadByte() -ne 1 -or $reader.ReadUInt32() -ne 4) {
+            throw 'Unexpected ProcMon filter header.'
+        }
+        for ($i = 0; $i -lt 4; $i++) {
+            $column = $reader.ReadUInt32()
+            $relation = $reader.ReadUInt32()
+            $action = $reader.ReadByte()
+            $length = $reader.ReadUInt32()
+            if ($length -lt 2 -or $length % 2 -ne 0 -or $length -gt $stream.Length - $stream.Position - 8) {
+                throw 'Invalid ProcMon filter value length.'
+            }
+            $value = [Text.Encoding]::Unicode.GetString($reader.ReadBytes($length))
+            if (-not $value.EndsWith("`0")) {
+                throw 'ProcMon filter value was not null-terminated.'
+            }
+            # ProcMon can rewrite the numeric representation and reserved field.
+            $null = $reader.ReadUInt32()
+            $null = $reader.ReadUInt32()
+            "$column;${relation};$action;$($value.Substring(0, $value.Length - 1))"
+        }
+        if ($stream.Position -ne $stream.Length) {
+            throw 'Unexpected bytes after the ProcMon filter rules.'
+        }
+    } finally {
+        $reader.Dispose()
+    }
+}
+
 function Start-Procmon([string[]]$Arguments) {
     $startInfo = [Diagnostics.ProcessStartInfo]::new($procmon)
     foreach ($argument in $Arguments) {
@@ -187,10 +219,14 @@ try {
         $phase = 'persisted filter verification'
         $saved = Get-ItemProperty -LiteralPath 'HKCU:\Software\Sysinternals\Process Monitor'
         $dropEnabled = $saved.DestructiveFilter -eq 1
-        $rulesMatch = $saved.FilterRules -is [byte[]] -and
-            [Convert]::ToBase64String($saved.FilterRules) -ceq [Convert]::ToBase64String($expectedFilter)
+        $rulesMatch = $false
+        if ($saved.FilterRules -is [byte[]] -and $saved.FilterRules.Length -eq $expectedFilter.Length) {
+            $expectedRules = @(Read-ProcmonFilterRules $expectedFilter | Sort-Object)
+            $savedRules = @(Read-ProcmonFilterRules $saved.FilterRules | Sort-Object)
+            $rulesMatch = ($expectedRules -join "`n") -ieq ($savedRules -join "`n")
+        }
         if (-not $dropEnabled -or -not $rulesMatch) {
-            Write-Warning "ProcMon persisted filter check failed (drop enabled: $dropEnabled, rule bytes: $($saved.FilterRules.Length), expected: $($expectedFilter.Length), exact match: $rulesMatch)."
+            Write-Warning "ProcMon persisted filter check failed (drop enabled: $dropEnabled, rule bytes: $($saved.FilterRules.Length), expected: $($expectedFilter.Length), rule match: $rulesMatch)."
             throw 'ProcMon did not persist the requested destructive filter.'
         }
 
