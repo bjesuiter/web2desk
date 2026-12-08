@@ -7,7 +7,7 @@ COPY packages/icns-wasm/rust-toolchain.toml packages/icns-wasm/build.mjs ./
 RUN node build.mjs --install-toolchain
 COPY packages/icns-wasm/Cargo.* packages/icns-wasm/index.cjs ./
 COPY packages/icns-wasm/src ./src
-RUN node build.mjs
+RUN WEB2DESK_ICNS_WASM_CACHE_DIR="$PWD/dist" node build.mjs
 
 FROM --platform=linux/amd64 node:24-alpine
 LABEL description="Alpine image to build Nativefier apps"
@@ -35,7 +35,7 @@ COPY --from=icns-wasm --chown=node:node /build/packages/icns-wasm/dist ./package
 RUN find ./apps -type f -print0 | xargs -0 dos2unix
 
 # Install, build, and test before caching the Electron distributables.
-RUN bun ci \
+RUN WEB2DESK_ICNS_WASM_CACHE_DIR="$PWD/packages/icns-wasm/dist" bun ci \
     && bun run test:noplaywright \
     && rm -rf /tmp/nativefier* ~/.bun/install/cache ~/.cache/electron \
     && chmod +x dist/cli/lib/cli.js

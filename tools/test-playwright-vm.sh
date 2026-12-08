@@ -69,16 +69,15 @@ until "${guest[@]}" 'test "$(stat -f %Su /dev/console)" = "$(id -un)" && launchc
 done
 
 echo 'Copying the worktree and running Playwright in the guest...'
-# Send the current source and the matching host-built WASM output.
-{
-  git ls-files --cached --others --exclude-standard -z
-  find "$icns_cache" -type f -print0
-} |
+git ls-files --cached --others --exclude-standard -z |
   while IFS= read -r -d '' path; do
     if [[ -f "$path" || -L "$path" ]]; then printf '%s\0' "$path"; fi
   done |
   COPYFILE_DISABLE=1 tar -czf - --null -T - |
   "${guest[@]}" 'mkdir ~/web2desk-test && tar -xzf - -C ~/web2desk-test'
+
+COPYFILE_DISABLE=1 tar -czf - -C "${icns_cache%/*}" "${icns_cache##*/}" |
+  "${guest[@]}" 'cd ~/web2desk-test/packages/icns-wasm && mkdir -p dist && tar -xzf - -C dist'
 
 "${guest[@]}" /bin/bash -s <<'GUEST'
 set -euo pipefail
@@ -97,6 +96,6 @@ until peekaboo permissions status --bridge-socket "$WEB2DESK_PEEKABOO_SOCKET" >/
 done
 
 cd ~/web2desk-test
-bun ci </dev/null
+WEB2DESK_ICNS_WASM_CACHE_DIR="$PWD/packages/icns-wasm/dist" bun ci </dev/null
 bun run test:playwright --runInBand --coverage=false </dev/null
 GUEST

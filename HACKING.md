@@ -55,20 +55,19 @@ git clone https://github.com/bjesuiter/web2desk.git
 cd web2desk
 ```
 
-Install [rustup](https://rustup.rs/) and the global
-[Vite+ CLI](https://viteplus.dev/guide/global-cli). Set up the development
-environment and install dependencies for the whole workspace:
+Install the global [Vite+ CLI](https://viteplus.dev/guide/global-cli) and run
+`vp env current`. For the first build on a machine, install
+[rustup](https://rustup.rs/) and run `bun run setup:icns-wasm`. Install
+dependencies for the whole workspace:
 
 ```bash
-vp env current
-bun run setup:icns-wasm
 vp install --frozen-lockfile
 ```
 
 `.node-version` selects Node for `vp env` and GitHub Actions. The root
 `packageManager` field pins Bun. The CLI sources in `apps/cli/` and the private
 Electron template in `apps/electron/` share one `bun.lock`. With Node and Bun
-already installed, run `bun run setup:icns-wasm` followed by `bun ci`.
+already installed, you can use `bun ci`.
 
 The build produces the Electron template in `dist/electron/` and stages it in
 `dist/cli/app/`. The release publishes `dist/cli/` to npm. TypeScript build
@@ -80,10 +79,14 @@ local CLI and test runs. The npm tarball excludes `node_modules` and npm
 installs the published CLI's dependencies for consumers.
 
 The private `packages/icns-wasm/` workspace builds the ICNS decoder. The
-setup command uses the workspace's pinned Rust toolchain and installs the matching
-`wasm-bindgen` CLI. The build reuses outputs in `packages/icns-wasm/dist/`
-while the decoder sources and build inputs are unchanged. The npm package
-includes the compiled decoder and runs without Rust.
+setup command uses the workspace's pinned Rust toolchain and installs the
+matching `wasm-bindgen` CLI. All worktrees for the same user share compiled
+outputs by their input hash. The default cache is
+`~/Library/Caches/web2desk/icns-wasm` on macOS, `%LOCALAPPDATA%/web2desk/icns-wasm`
+on Windows, and `${XDG_CACHE_HOME:-~/.cache}/web2desk/icns-wasm` on Linux.
+A cache hit needs no Rust tooling. Set `WEB2DESK_ICNS_WASM_CACHE_DIR` to use
+a different cache, as the Docker build and macOS test guest do. The published
+npm package already includes the compiled decoder.
 
 Both install commands build automatically through `prepare`. To rebuild:
 
