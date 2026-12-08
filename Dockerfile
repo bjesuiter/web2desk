@@ -8,7 +8,7 @@ RUN apk update \
     && apk add bash wine imagemagick dos2unix \
     && rm -rf /var/cache/apk/* \
     && mkdir /nativefier && chown node:node /nativefier \
-    && ln -s /nativefier/dist/cli/lib/cli.js /usr/local/bin/nativefier
+    && ln -s /nativefier/dist/cli/lib/cli.js /usr/local/bin/web2desk
 
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 
@@ -34,14 +34,14 @@ RUN bun ci \
 # 2. to cache electron distributables and avoid downloads at runtime
 # Also delete generated apps so they don't get added to the Docker layer
 # !Important! The `rm -rf` command must be in the same `RUN` command (using an `&&`), to not waste Docker layer space
-RUN nativefier https://github.com/nativefier/nativefier /tmp/nativefier \
-    && nativefier -p osx https://github.com/nativefier/nativefier /tmp/nativefier \
-    && nativefier -p windows https://github.com/nativefier/nativefier /tmp/nativefier \
+RUN web2desk https://github.com/nativefier/nativefier /tmp/nativefier \
+    && web2desk -p osx https://github.com/nativefier/nativefier /tmp/nativefier \
+    && web2desk -p windows https://github.com/nativefier/nativefier /tmp/nativefier \
     && rm -rf /tmp/nativefier
 
 
 RUN echo Generated Electron cache size: $(du -sh ~/.cache/electron) \
     && echo Final image size: $(du -sh / 2>/dev/null)
 
-ENTRYPOINT ["nativefier"]
+ENTRYPOINT ["web2desk"]
 CMD ["--help"]

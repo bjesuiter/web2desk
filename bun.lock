@@ -24,7 +24,6 @@
       "version": "52.0.0",
       "bin": {
         "web2desk": "lib/cli.js",
-        "nativefier": "lib/cli.js",
       },
       "dependencies": {
         "@electron/asar": "^3.2.4",

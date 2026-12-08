@@ -24,8 +24,7 @@
   "main": "lib/main.js",
   "typings": "lib/main.d.ts",
   "bin": {
-    "web2desk": "lib/cli.js",
-    "nativefier": "lib/cli.js"
+    "web2desk": "lib/cli.js"
   },
   "homepage": "https://github.com/bjesuiter/web2desk",
   "repository": {
