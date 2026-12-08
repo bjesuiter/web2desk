@@ -24,6 +24,7 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
+      - run: bun run setup:icns-wasm
       - env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
         run: bun ci
@@ -39,6 +40,7 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
+      - run: bun run setup:icns-wasm
       - id: install_windows
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
@@ -87,6 +89,7 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
+      - run: bun run setup:icns-wasm
       - if: runner.os != 'Windows'
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
@@ -128,4 +131,5 @@ jobs:
           bun run build
           bun run compile
           node dist/cli/lib/cli.js --version
+      - run: bun run --filter @web2desk/icns-wasm test
       - run: bun run test:noplaywright

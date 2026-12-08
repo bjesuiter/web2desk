@@ -1,0 +1,13 @@
+{
+  "name": "@web2desk/icns-wasm",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "setup": "node build.mjs --install-toolchain",
+    "test": "node verify.cjs fixtures ../../dist/cli/lib/icns-wasm/index.cjs"
+  },
+  "devDependencies": {
+    "pngjs": "7.0.0"
+  }
+}

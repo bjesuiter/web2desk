@@ -9,11 +9,13 @@ import {
   unlinkSync,
 } from 'node:fs';
 import { relative, resolve } from 'node:path';
+import { buildIcnsWasm } from '../packages/icns-wasm/build.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = resolve(root, 'dist');
 const cli = resolve(root, 'apps/cli');
 const electron = resolve(root, 'apps/electron');
+const icns = resolve(root, 'packages/icns-wasm');
 const cliOutput = resolve(dist, 'cli');
 const electronOutput = resolve(dist, 'electron');
 const electronIntermediate = resolve(dist, 'intermediate/electron');
@@ -85,7 +87,13 @@ switch (action) {
       symlinkSync(target, link, 'junction');
     }
     break;
-  case 'stage-package-assets':
+  case 'stage-package-assets': {
+    const icnsOutput = resolve(cliOutput, 'lib/icns-wasm');
+    cpSync(buildIcnsWasm(), icnsOutput, copyOptions);
+    cpSync(
+      resolve(icns, 'THIRD-PARTY-NOTICES.txt'),
+      resolve(icnsOutput, 'THIRD-PARTY-NOTICES.txt'),
+    );
     cpSync(
       resolve(electron, 'src/static'),
       resolve(electronOutput, 'lib/static'),
@@ -112,6 +120,7 @@ switch (action) {
       cpSync(resolve(root, file), resolve(cliOutput, file));
     }
     break;
+  }
   default:
     throw new Error(
       'Expected clean, clean:full, link-build-dependencies, or stage-package-assets',
