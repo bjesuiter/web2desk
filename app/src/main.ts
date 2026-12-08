@@ -36,6 +36,7 @@ import {
 import { OutputOptions } from '../../shared/src/options/model';
 
 // Entrypoint for Squirrel, a windows update framework. See https://github.com/nativefier/nativefier/pull/744
+// oxlint-disable-next-line typescript/no-var-requires -- Keep the startup check at this point in app initialization.
 if (require('electron-squirrel-startup')) {
   app.exit();
 }

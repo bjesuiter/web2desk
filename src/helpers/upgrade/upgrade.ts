@@ -53,9 +53,7 @@ function getAppRoot(
       return path.resolve(path.join(appResourcesDir, '..', '..'));
     default:
       throw new Error(
-        `Could not find the app root for platform: ${
-          options.platform ?? 'undefined'
-        }`,
+        `Could not find the app root for platform: ${options.platform ?? 'undefined'}`,
       );
   }
 }
@@ -103,9 +101,7 @@ function getInfoPListOptions(
       'NSHumanReadableCopyright',
     );
     log.debug(
-      `Extracted app copyright from Info.plist: ${
-        newOptions.appCopyright as string
-      }`,
+      `Extracted app copyright from Info.plist: ${newOptions.appCopyright as string}`,
     );
   }
 
@@ -122,9 +118,7 @@ function getInfoPListOptions(
         ? undefined
         : newOptions.darwinDarkModeSupport === false;
     log.debug(
-      `Extracted app version from Info.plist: ${
-        newOptions.appVersion as string
-      }`,
+      `Extracted app version from Info.plist: ${newOptions.appVersion as string}`,
     );
   }
 

@@ -40,7 +40,9 @@ function iconShellHelper(
   const { stdout, stderr, status } = spawnSync(
     shellScriptPath,
     [icoSource, icoDestination],
-    { timeout: 10000 },
+    {
+      timeout: 10000,
+    },
   );
   if (status) {
     throw new Error(

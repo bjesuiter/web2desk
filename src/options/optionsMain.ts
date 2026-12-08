@@ -6,11 +6,11 @@ import * as log from 'loglevel';
 
 // package.json is `require`d to let tsc strip the `src` folder by determining
 // baseUrl=src. A static import would prevent that and cause an ugly extra `src` folder in `lib`
-// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+// oxlint-disable-next-line typescript/no-unsafe-assignment
 const packageJson: {
   name: string;
   version: string;
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  // oxlint-disable-next-line typescript/no-var-requires
 } = require('../../package.json');
 import {
   DEFAULT_ELECTRON_VERSION,
@@ -32,7 +32,6 @@ const SEMVER_VERSION_NUMBER_REGEX = /\d+\.\d+\.\d+[-_\w\d.]*/;
 /**
  * Process and validate raw user arguments
  */
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
   const options: AppOptions = {
     packager: {
@@ -58,8 +57,7 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
       tmpdir: false, // workaround for electron-packager#375
       upgrade: rawOptions.upgrade !== undefined ? true : false,
       upgradeFrom:
-        (rawOptions.upgradeFrom as string) ??
-        ((rawOptions.upgrade as string) || undefined),
+        rawOptions.upgradeFrom ?? ((rawOptions.upgrade as string) || undefined),
       win32metadata: rawOptions.win32metadata ?? {
         ProductName: rawOptions.name,
         InternalName: rawOptions.name,

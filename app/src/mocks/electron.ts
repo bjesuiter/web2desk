@@ -1,5 +1,5 @@
-/* eslint-disable @typescript-eslint/no-extraneous-class */
-/* eslint-disable @typescript-eslint/no-unused-vars */
+/* oxlint-disable typescript/no-extraneous-class */
+/* oxlint-disable eslint/no-unused-vars */
 import { EventEmitter } from 'events';
 
 /*

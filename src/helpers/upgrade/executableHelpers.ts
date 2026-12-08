@@ -134,9 +134,7 @@ export function getOptionsFromExecutable(
         'ProductVersion',
       );
       log.debug(
-        `Extracted app version from executable: ${
-          newOptions.appVersion as string
-        }`,
+        `Extracted app version from executable: ${newOptions.appVersion as string}`,
       );
     }
 
@@ -148,9 +146,7 @@ export function getOptionsFromExecutable(
         newOptions.buildVersion = undefined;
       } else {
         log.debug(
-          `Extracted build version from executable: ${
-            newOptions.buildVersion as string
-          }`,
+          `Extracted build version from executable: ${newOptions.buildVersion as string}`,
         );
       }
     }
@@ -162,9 +158,7 @@ export function getOptionsFromExecutable(
         'LegalCopyright',
       );
       log.debug(
-        `Extracted app copyright from executable: ${
-          newOptions.appCopyright as string
-        }`,
+        `Extracted app copyright from executable: ${newOptions.appCopyright as string}`,
       );
     }
   } else if (looksLikeLinux) {

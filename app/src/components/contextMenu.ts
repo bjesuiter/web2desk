@@ -1,8 +1,4 @@
-import {
-  BrowserWindow,
-  ContextMenuParams,
-  Event as ElectronEvent,
-} from 'electron';
+import { BrowserWindow, ContextMenuParams } from 'electron';
 import contextMenu from 'electron-context-menu';
 
 import { nativeTabsSupported, openExternal } from '../helpers/helpers';
@@ -20,7 +16,6 @@ export function initContextMenu(
 ): void {
   log.debug('initContextMenu');
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   contextMenu({
     prepend: (actions: contextMenu.Actions, params: ContextMenuParams) => {
       log.debug('contextMenu.prepend', { actions, params });
@@ -71,7 +66,7 @@ export function initContextMenu(
               window.emit('new-window-for-tab', {
                 ...new Event('new-window-for-tab'),
                 url: params.linkURL,
-              } as ElectronEvent<{ url: string }>),
+              }),
           });
         }
       }

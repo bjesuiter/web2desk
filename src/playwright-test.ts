@@ -24,7 +24,7 @@ function sleep(milliseconds: number): Promise<void> {
 
 /**
  * Debugging this? Run your playwright tests in debug mode:
- * DEBUG='pw:browser*' npm run test:playwright
+ * DEBUG='pw:browser*' bun run test:playwright
  */
 describe('Application launch', () => {
   jest.setTimeout(60000);
@@ -61,7 +61,6 @@ describe('Application launch', () => {
       Promise.all(consoleMessage.args().map((x) => x.jsonValue()))
         .then((args) => {
           if (consoleMessage.type() in consoleMethods) {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-call
             consoleMethods[consoleMessage.type()]('window.console', args);
           } else {
             log.log('window.console', args);
@@ -89,7 +88,7 @@ describe('Application launch', () => {
             isLinux() && process.env.DISPLAY
               ? JSON.stringify({ DISPLAY: process.env.DISPLAY })
               : undefined,
-        } as NativefierOptions),
+        }),
         USE_LOG_FILE: '1',
         VERBOSE: '1',
       },

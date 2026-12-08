@@ -1,7 +1,6 @@
 /*
 !lib/
 !icon-scripts
-!npm-shrinkwrap.json
 .DS_Store
 src/
 *eslintrc.js
@@ -19,5 +18,4 @@ app/*
 !app/inject/
 !app/nativefier.json
 !app/package.json
-!app/npm-shrinkwrap.json
 .vscode/

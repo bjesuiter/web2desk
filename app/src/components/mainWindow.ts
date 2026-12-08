@@ -284,7 +284,7 @@ function setupSessionInteraction(window: BrowserWindow): void {
 
           // Call func with funcArgs
           // @ts-expect-error accessing a func by string name
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+          // oxlint-disable-next-line typescript/no-unsafe-call
           result.value = window.webContents.session[request.func](
             ...request.funcArgs,
           );

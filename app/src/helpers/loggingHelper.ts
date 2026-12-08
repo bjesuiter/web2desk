@@ -26,7 +26,7 @@ function _logger(
     for (const arg of args) {
       try {
         const lines =
-          // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
+          // oxlint-disable-next-line typescript/restrict-template-expressions
           JSON.stringify(arg, null, 2)?.split('\n') ?? `${arg}`.split('\n');
         for (const line of lines) {
           fs.appendFileSync(
@@ -35,7 +35,7 @@ function _logger(
           );
         }
       } catch {
-        // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
+        // oxlint-disable-next-line typescript/restrict-template-expressions
         fs.appendFileSync(LOG_FILENAME, `${logLevelNames[level]} ${arg}\n`);
       }
     }
@@ -45,22 +45,22 @@ function _logger(
 }
 
 export function debug(...args: unknown[]): void {
-  // eslint-disable-next-line @typescript-eslint/unbound-method
+  // oxlint-disable-next-line typescript/unbound-method
   _logger(loglevel.debug, loglevel.levels.DEBUG, ...args);
 }
 
 export function error(...args: unknown[]): void {
-  // eslint-disable-next-line @typescript-eslint/unbound-method
+  // oxlint-disable-next-line typescript/unbound-method
   _logger(loglevel.error, loglevel.levels.ERROR, ...args);
 }
 
 export function info(...args: unknown[]): void {
-  // eslint-disable-next-line @typescript-eslint/unbound-method
+  // oxlint-disable-next-line typescript/unbound-method
   _logger(loglevel.info, loglevel.levels.INFO, ...args);
 }
 
 export function log(...args: unknown[]): void {
-  // eslint-disable-next-line @typescript-eslint/unbound-method
+  // oxlint-disable-next-line typescript/unbound-method
   _logger(loglevel.info, loglevel.levels.INFO, ...args);
 }
 
@@ -72,11 +72,11 @@ export function setLevel(
 }
 
 export function trace(...args: unknown[]): void {
-  // eslint-disable-next-line @typescript-eslint/unbound-method
+  // oxlint-disable-next-line typescript/unbound-method
   _logger(loglevel.trace, loglevel.levels.TRACE, ...args);
 }
 
 export function warn(...args: unknown[]): void {
-  // eslint-disable-next-line @typescript-eslint/unbound-method
+  // oxlint-disable-next-line typescript/unbound-method
   _logger(loglevel.warn, loglevel.levels.WARN, ...args);
 }

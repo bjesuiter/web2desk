@@ -7,7 +7,7 @@
     //   1. package.json -> engines.node
     //   2. package.json -> devDependencies.@types/node
     //   3. tsconfig.json -> {target, lib}
-    //   4. .github/workflows/ci.yml -> node-version
+    //   4. .node-version (if changing the development and CI Node major)
     //
     // The CLI runs on Node.js 24 or later.
     "target": "es2022",

@@ -1,3 +1,4 @@
+FROM --platform=linux/amd64 oven/bun:1.4.5-alpine AS bun
 FROM --platform=linux/amd64 node:24-alpine
 LABEL description="Alpine image to build Nativefier apps"
 
@@ -6,18 +7,13 @@ LABEL description="Alpine image to build Nativefier apps"
 RUN apk update \
     && apk add bash wine imagemagick dos2unix \
     && rm -rf /var/cache/apk/* \
-    && mkdir /nativefier && chown node:node /nativefier
+    && mkdir /nativefier && chown node:node /nativefier \
+    && ln -s /nativefier/lib/cli.js /usr/local/bin/nativefier
+
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 
 # Use node (1000) as default user not root
 USER node
-
-ENV NPM_PACKAGES="/home/node/npm-packages"
-ENV PATH="$PATH:$NPM_PACKAGES/bin"
-ENV MANPATH="$MANPATH:$NPM_PACKAGES/share/man"
-
-# Setup a global packages location for "node" user so we can npm link
-RUN mkdir $NPM_PACKAGES \
-    && npm config set prefix $NPM_PACKAGES
 
 WORKDIR /nativefier
 
@@ -27,15 +23,11 @@ COPY --chown=node:node . .
 # Fix line endings that may have gotten mangled in Windows
 RUN find ./icon-scripts ./src ./app -type f -print0 | xargs -0 dos2unix
 
-# Link (which will install and build)
-# Run tests (to ensure we don't Docker build & publish broken stuff)
-# Cleanup leftover files in this step to not waste Docker layer space
-# Make sure nativefier is executable
-RUN npm i \
-    && npm link \
-    && npm run test:noplaywright \
-    && rm -rf /tmp/nativefier* ~/.npm/_cacache ~/.cache/electron \
-    && chmod +x $NPM_PACKAGES/bin/nativefier
+# Install, build, and test before caching the Electron distributables.
+RUN bun ci \
+    && bun run test:noplaywright \
+    && rm -rf /tmp/nativefier* ~/.bun/install/cache ~/.cache/electron \
+    && chmod +x lib/cli.js
 
 # Run a {lin,mac,win} build
 # 1. to check installation was sucessful

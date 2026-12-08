@@ -21,10 +21,10 @@ The following commands might be helpful:
 
 ```bash
 # Run specs only
-npm run test
+bun run test
 
 # Run linter only
-npm run lint
+bun run lint
 ```
 
 Thank you so much for your contribution!

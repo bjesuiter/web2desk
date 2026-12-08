@@ -54,7 +54,7 @@ describe('when the icon parameter is not passed', () => {
         ICON_PARAMS_NEEDS_INFER.packager.targetUrl,
         ICON_PARAMS_NEEDS_INFER.packager.platform,
       );
-      expect(log.warn).toHaveBeenCalledTimes(1); // eslint-disable-line @typescript-eslint/unbound-method
+      expect(log.warn).toHaveBeenCalledTimes(1); // oxlint-disable-line typescript/unbound-method
     });
   });
 });

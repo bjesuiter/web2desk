@@ -136,7 +136,6 @@ function getOSRunHelp(platform?: string): string {
   return '';
 }
 
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export async function buildNativefierApp(
   rawOptions: RawOptions,
 ): Promise<string> {
@@ -160,9 +159,7 @@ export async function buildNativefierApp(
     const oldApp = findUpgradeApp(rawOptions.upgradeFrom as string);
     if (!oldApp) {
       throw new Error(
-        `Could not find an old Nativfier app in "${
-          rawOptions.upgradeFrom as string
-        }"`,
+        `Could not find an old Nativfier app in "${rawOptions.upgradeFrom as string}"`,
       );
     }
     rawOptions = useOldAppOptions(rawOptions, oldApp);

@@ -10,7 +10,13 @@ module.exports = {
     rules: [
       {
         test: /\.ts$/,
-        use: 'ts-loader', // https://webpack.js.org/guides/typescript/
+        use: {
+          loader: 'ts-loader',
+          options: {
+            // Webpack compiles the app and shared sources in a single bundle.
+            compilerOptions: { rootDir: '..' },
+          },
+        },
         exclude: /node_modules/,
       },
     ],
@@ -26,11 +32,11 @@ module.exports = {
     electron: 'commonjs electron',
   },
   resolve: {
-    extensions: [ '.ts', '.js' ],
+    extensions: ['.ts', '.js'],
   },
   output: {
     filename: 'main.js',
     path: path.resolve(__dirname, 'lib'),
   },
-  mode: 'none'
+  mode: 'none',
 };

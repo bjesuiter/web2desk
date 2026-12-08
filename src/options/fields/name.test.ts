@@ -105,6 +105,6 @@ describe('handling inferTitle results', () => {
     expect(inferTitle).toHaveBeenCalledWith(
       NAME_PARAMS_NEEDS_INFER.packager.targetUrl,
     );
-    expect(log.warn).toHaveBeenCalledTimes(1); // eslint-disable-line @typescript-eslint/unbound-method
+    expect(log.warn).toHaveBeenCalledTimes(1); // oxlint-disable-line typescript/unbound-method
   });
 });

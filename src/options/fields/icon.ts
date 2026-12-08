@@ -27,7 +27,7 @@ export async function icon(options: IconParams): Promise<string | undefined> {
       options.packager.platform,
     );
   } catch (err: unknown) {
-    // eslint-disable-next-line
+    // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unsafe-assignment, typescript/no-unsafe-member-access
     const errorUrl: string = (err as any)?.config?.url;
     log.warn(
       'Cannot automatically retrieve the app icon:',

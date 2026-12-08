@@ -51,36 +51,36 @@ what you need to know to get started hacking on Nativefier.
 First, clone the project:
 
 ```bash
-git clone https://github.com/nativefier/nativefier.git
-cd nativefier
+git clone https://github.com/bjesuiter/web2desk.git
+cd web2desk
 ```
 
-Install dependencies (for both the CLI and the Electron app):
+With the global [Vite+ CLI](https://viteplus.dev/guide/global-cli), set up the
+development environment and install dependencies for the whole workspace:
 
 ```bash
-npm ci
+vp env current
+vp install --frozen-lockfile
 ```
 
-The above `npm ci` will build automatically (through the `prepare` hook).
-When you need to re-build Nativefier,
+`.node-version` selects Node for `vp env` and GitHub Actions. The root
+`packageManager` field pins Bun. The root CLI and the private Electron
+template in `app/` share one `bun.lock`. With Node and Bun already
+installed, you can run `bun ci` directly.
+
+The Electron template keeps its own `node_modules/` so the packager can copy
+it to a temporary directory.
+
+Both install commands build automatically through `prepare`. To rebuild:
 
 ```bash
-npm run build
+bun run build    # or vp run build
 ```
 
-Set up a symbolic link so that running `nativefier` calls your dev version with your changes:
+To run the local CLI from a built checkout:
 
 ```bash
-npm link
-which nativefier
-# -> Should return a path, e.g. /home/youruser/.node_modules/lib/node_modules/nativefier
-# If not, be sure your `npm_config_prefix` env var is set and in your `PATH`
-```
-
-After doing so, you can run Nativefier with your test parameters:
-
-```bash
-nativefier --your-awesome-new-flag 'https://your-test-site.com'
+node lib/cli.js --your-awesome-new-flag 'https://your-test-site.com'
 ```
 
 Then run your nativefier app _through the command line too_ (to see logs & errors):
@@ -98,23 +98,32 @@ your-test-site-win32-x64/your-test-site.exe
 
 ## Linting & formatting
 
-Nativefier uses [Prettier](https://prettier.io/), which will shout at you for
-not formatting code exactly like it expects. This guarantees a homogenous style,
-but is painful to do manually. Do yourself a favor and install a
-[Prettier plugin for your editor](https://prettier.io/docs/en/editors.html).
+Install the global [Vite+ CLI](https://viteplus.dev/guide/global-cli).
+CI pins its version in `.github/actions/setup-vite-plus/action.yml`.
+
+- `bun run lint` runs Oxlint with tsrs type-aware rules and checks formatting
+  with Oxfmt.
+- `bun run lint:fix` applies safe lint fixes and formats the source.
+- `bun run lint:format` runs only the formatter.
+
+Oxlint carries over the previous recommended and project rules where it
+supports them. Oxfmt handles type annotation spacing. Oxlint has no direct
+equivalent for ESLint's `typedef`, `no-octal`, and `no-dupe-args` rules.
+The static login script keeps the unsafe-assignment rule disabled for its
+DOM input access.
 
 ## Tests
 
-- To run all tests, `npm t`
-- To run only unit tests, `npm run test:unit`
-- To run only integration tests, `npm run test:integration`
+- To run all tests, `bun run test`
+- To run only unit tests, `bun run test:unit`
+- To run only integration tests, `bun run test:integration`
 - Logging is suppressed by default in tests, to avoid polluting Jest output.
-  To get debug logs, `npm run test:withlog` or set the `LOGLEVEL` env. var.
+  To get debug logs, `bun run test:withlog` or set the `LOGLEVEL` env. var.
 - For a good live experience, open two terminal panes/tabs running code/tests watchers:
-  1. Run a TSC watcher: `npm run build:watch`
-  2. Run a Jest unit tests watcher: `npm run test:watch`
+  1. Run a TSC watcher: `bun run build:watch`
+  2. Run a Jest unit tests watcher: `bun run test:watch`
   3. Here is [a screencast of how the live-reload experience should look like](https://user-images.githubusercontent.com/522085/120407694-abdf3f00-c31b-11eb-9ab5-a531a929adb9.mp4)
-- Alternatively, you can run both test processes in the same terminal by running: `npm run watch`
+- Alternatively, you can run both test processes in the same terminal by running: `bun run watch`
 
 ## Maintainers corner
 
@@ -132,7 +141,7 @@ When a new major [Electron release](https://github.com/electron/electron/release
    - `package.json / devDeps / electron`
    - `app / package.json / devDeps / electron`
 4. On Windows, macOS, Linux, test for regression and crashes:
-   1. With `npm test` and `npm run test:manual`
+   1. With `bun run test` and `bun run test:manual`
    2. With extra manual testing
 5. When confident enough, release it in a regression-spelunking-friendly way:
    1. If `master` has unreleased commits, make a patch/minor release with them, but without the major Electron bump.
@@ -155,29 +164,20 @@ The best time to do package upgrades is now / progressively, because:
 
 So: do upgrade CLI & App deps regularly! Our release script will remind you about it.
 
-### Deps lockfile / shrinkwrap
+### Updating dependencies
 
-We do use lockfiles (`npm-shrinkwrap.json` & `app/npm-shrinkwrap.json`), for:
-
-1. Security (avoiding supply chain attacks)
-2. Reproducibility
-3. Performance
-
-It means you might have to update these lockfiles when adding a dependency.
-`npm run relock` will help you with that.
-
-Note: we do use `npm-shrinkwrap.json` rather than `package-lock.json` because
-the latter is tailored to libraries, and is not publishable.
-As [documented](https://docs.npmjs.com/cli/v6/configuring-npm/shrinkwrap-json),
-CLI tools like Nativefier should use shrinkwrap.
+The root `bun.lock` records dependencies for the CLI and the Electron app.
+Run `bun outdated --recursive` to check both packages. Use `bun update` in the
+package you want to update, then commit changes to the lockfile. When updating
+the pinned Bun version, update the Bun image in `Dockerfile` too.
 
 ### Release
 
 While on `master`, with no uncommitted changes, run:
 
 ```bash
-npm run changelog -- $VERSION
-# With no 'v'. For example: npm run changelog -- '42.5.0'
+bun run changelog -- $VERSION
+# With no 'v'. For example: bun run changelog -- '42.5.0'
 ```
 
 Do follow semantic versioning, and give visibility to breaking changes
