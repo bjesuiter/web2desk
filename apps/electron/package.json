@@ -22,8 +22,5 @@
   "devDependencies": {
     "electron": "^25.7.0"
   },
-  "private": true,
-  "installConfig": {
-    "hoistingLimits": "workspaces"
-  }
+  "private": true
 }

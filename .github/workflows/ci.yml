@@ -57,4 +57,11 @@ jobs:
       - env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
         run: bun ci
+      - name: Verify build links on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          bun run build
+          bun run compile
+          node dist/cli/lib/cli.js --version
       - run: bun run test:noplaywright
