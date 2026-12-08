@@ -7,7 +7,7 @@
   "contributors": ["Goh Jia Hao"],
   "packageManager": "bun@1.4.5",
   "engines_README": "When changing the minimum supported Node version, update engines.node and review @types/node and the TypeScript target and lib. .node-version configures Node for local development and GitHub Actions.",
-  "engines_READMEforEnginesNode": "Here in engines.node, we require a version as old as possible, for Nativefier to be easily installable using the stock Node.js shipped by conservative Linux distros. It's a balancing act between this, and our own dependencies requiring more a recent Node; as much as possible, try to keep supporting Debian stable; https://packages.debian.org/search?suite=stable&keywords=nodejs",
+  "engines_READMEforEnginesNode": "The minimum Node.js version tracks security releases in the Node 24 LTS line. The minimum npm version matches the version bundled with that Node.js release.",
   "engines": {
     "node": ">= 24.22.3",
     "npm": ">= 11.19.1"
