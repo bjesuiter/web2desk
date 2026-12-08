@@ -417,7 +417,12 @@ describe('Application launch', () => {
       log.warn('Login window closed while clicking submit; continuing.');
     }
 
-    await mainWindow.waitForLoadState('networkidle');
+    await mainWindow.waitForURL(
+      'https://authenticationtest.com/loginSuccess/',
+      {
+        waitUntil: 'domcontentloaded',
+      },
+    );
 
     const documentText = await mainWindow.evaluate<string>(
       'document.documentElement.innerText',
