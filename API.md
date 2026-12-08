@@ -100,7 +100,7 @@ See [PR #744 - Support packaging nativefier applications into Squirrel-based ins
 ## Command Line
 
 ```bash
-nativefier [options] [targetUrl] [dest]
+web2desk [options] [targetUrl] [dest]
 ```
 
 You must provide:
@@ -122,7 +122,7 @@ or _[New in 46.0.5]_ the `NATIVEFIER_APPS_DIR` environment variable if set.
 
 **Tip:** Add `export NATIVEFIER_APPS_DIR=~/Applications/` to your
 `~/.bashrc` (or `~/.zshrc` or similar) to set the default app destination
-if none is passed. This lets you simply run `nativefier example.com` and
+if none is passed. This lets you simply run `web2desk example.com` and
 have the app automatically built in your Applications folder.
 
 #### Help
@@ -139,7 +139,12 @@ Prints the usage information.
 -v, --version
 ```
 
-Prints the version of your `nativefier` install.
+Prints the installed version of Web2Desk.
+
+Unknown options, missing option values, repeated non-boolean options other than
+`--inject`, and extra positional arguments cause an error (exit code 1).
+Pass one file per `--inject` occurrence. Numeric-looking destinations such as
+`001` retain their spelling.
 
 ### App Creation Options
 
@@ -357,7 +362,7 @@ See [Electron's BrowserWindow API Documentation](https://electronjs.org/docs/api
 Example:
 
 ```bash
-nativefier <your-website> --browserwindow-options '{ "webPreferences": { "defaultFontFamily": { "standard": "Comic Sans MS", "serif": "Comic Sans MS" } } }'
+web2desk <your-website> --browserwindow-options '{ "webPreferences": { "defaultFontFamily": { "standard": "Comic Sans MS", "serif": "Comic Sans MS" } } }'
 ```
 
 #### [disable-context-menu]
@@ -451,7 +456,7 @@ a JSON string of key/value pairs to be set as environment variables before any b
 Example:
 
 ```bash
-nativefier <your-geolocation-enabled-website> --process-envs '{"GOOGLE_API_KEY": "<your-google-api-key>"}'
+web2desk <your-geolocation-enabled-website> --process-envs '{"GOOGLE_API_KEY": "<your-google-api-key>"}'
 ```
 
 #### [show-menu-bar]
@@ -501,7 +506,7 @@ header div:first-child {
 ```
 
 ```sh
-nativefier http://google.com --inject site.css --title-bar-style 'hiddenInset'
+web2desk http://google.com --inject site.css --title-bar-style 'hiddenInset'
 ```
 
 #### [tray]
@@ -561,7 +566,7 @@ _[New in 7.6.0]_ A JSON string of key/value pairs to be set as file download opt
 Example:
 
 ```bash
-nativefier <your-website> --file-download-options '{"saveAs": true}'
+web2desk <your-website> --file-download-options '{"saveAs": true}'
 ```
 
 #### [global-shortcuts]
@@ -678,7 +683,7 @@ _Note about CSS injection:_ to override existing CSS rules, you need to use the 
 Example:
 
 ```bash
-nativefier http://google.com --inject ./some-js-injection.js --inject ./some-css-injection.css ~/Desktop
+web2desk http://google.com --inject ./some-js-injection.js --inject ./some-css-injection.css ~/Desktop
 ```
 
 #### [lang]
@@ -744,7 +749,7 @@ Forbid navigation to URLs not considered "internal" (see '--internal-urls'). Ins
 Example:
 
 ```bash
-nativefier https://google.com --internal-urls ".*?\.google\.*?" --block-external-urls
+web2desk https://google.com --internal-urls ".*?\.google\.*?" --block-external-urls
 ```
 
 Blocks navigation to any URLs except Google and its subdomains.
@@ -767,13 +772,13 @@ once stripped of `www.`. For example, by default,
 Example of `--internal-urls` causing all links to Google to be considered internal:
 
 ```bash
-nativefier https://google.com --internal-urls ".*?\.google\.*?"
+web2desk https://google.com --internal-urls ".*?\.google\.*?"
 ```
 
 To turn off base domain matching, use [`--strict-internal-urls`](#strict-internal-urls).  Or, if you never expect Nativefier to open an "external" page in your OS browser,
 
 ```bash
-nativefier https://google.com --internal-urls ".*?"
+web2desk https://google.com --internal-urls ".*?"
 ```
 
 ##### Internal Login Pages
@@ -824,7 +829,7 @@ _[New in 7.7.1]_ See [Electron proxyRules](https://electronjs.org/docs/api/sessi
 Example:
 
 ```bash
-nativefier https://google.com --proxy-rules http://127.0.0.1:1080
+web2desk https://google.com --proxy-rules http://127.0.0.1:1080
 ```
 
 ### Auth Options
@@ -960,7 +965,7 @@ Enables crash reporting and set the URL to submit crash reports to
 Example:
 
 ```bash
-nativefier http://google.com --crash-reporter https://electron-crash-reporter.appspot.com/PROJECT_ID/create/
+web2desk http://google.com --crash-reporter https://electron-crash-reporter.appspot.com/PROJECT_ID/create/
 ```
 
 #### [verbose]
@@ -990,7 +995,7 @@ a JSON string of key/value pairs of application metadata (ProductName, InternalN
 Example:
 
 ```bash
-nativefier <your-geolocation-enabled-website> --win32metadata '{"ProductName": "Your Product Name", "InternalName", "Your Internal Name", "FileDescription": "Your File Description"}'
+web2desk <your-geolocation-enabled-website> --win32metadata '{"ProductName": "Your Product Name", "InternalName", "Your Internal Name", "FileDescription": "Your File Description"}'
 ```
 
 ### Flash Options (DEPRECATED)

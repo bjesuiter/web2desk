@@ -4,7 +4,7 @@
 
 Please include the following in your new issue:
 
-- Version of Nativefier (run `$ nativefier --version`)
+- Version of Nativefier (run `$ web2desk --version`)
 - Version of Node.js (run `$ node --version`)
 - Command line parameters
 - OS and architecture you are running Nativefier from

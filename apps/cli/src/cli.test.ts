@@ -1,326 +1,312 @@
-import 'source-map-support/register';
+import { Writable } from 'node:stream';
 
-import { initArgs, parseArgs } from './cli';
-import { parseJson } from './utils/parseUtils';
+import type { RawOptions } from '../shared/lib/options/model';
+import { runCli } from './cli';
 
-describe('initArgs + parseArgs', () => {
-  let mockExit: jest.SpyInstance;
+const url = 'https://example.com';
 
-  beforeEach(() => {
-    mockExit = jest.spyOn(process, 'exit').mockImplementation();
-  });
-
-  afterEach(() => {
-    mockExit.mockRestore();
-  });
-
-  test('--help forces exit', () => {
-    // Mock console.log to not pollute the log with the yargs help text
-    const mockLog = jest.spyOn(console, 'log').mockImplementation();
-    initArgs(['https://www.google.com', '--help']);
-    expect(mockExit).toHaveBeenCalledTimes(1);
-    expect(mockLog).toBeCalled();
-    mockLog.mockRestore();
-  });
-
-  test('--version forces exit', () => {
-    // Mock console.log to not pollute the log with the yargs help text
-    const mockLog = jest.spyOn(console, 'log').mockImplementation();
-    initArgs(['https://www.google.com', '--version']);
-    expect(mockExit).toHaveBeenCalledTimes(1);
-    expect(mockLog).toBeCalled();
-    mockLog.mockRestore();
-  });
-
-  // Positional options
-
-  test('first positional becomes targetUrl', () => {
-    const args = parseArgs(initArgs(['https://google.com']));
-    expect(args.targetUrl).toBe('https://google.com');
-    expect(args.upgrade).toBeUndefined();
-  });
-
-  test('second positional becomes out', () => {
-    const args = parseArgs(initArgs(['https://google.com', 'tmp']));
-    expect(args.out).toBe('tmp');
-    expect(args.targetUrl).toBe('https://google.com');
-    expect(args.upgrade).toBeUndefined();
-  });
-
-  // App Creation Options
-  test('upgrade arg', () => {
-    const args = parseArgs(initArgs(['--upgrade', 'pathToUpgrade']));
-    expect(args.upgrade).toBe('pathToUpgrade');
-    expect(args.targetUrl).toBeUndefined();
-  });
-
-  test('upgrade arg with out dir', () => {
-    const args = parseArgs(initArgs(['tmp', '--upgrade', 'pathToUpgrade']));
-    expect(args.upgrade).toBe('pathToUpgrade');
-    expect(args.out).toBe('tmp');
-    expect(args.targetUrl).toBeUndefined();
-  });
-
-  test('upgrade arg with targetUrl', () => {
-    expect(() =>
-      parseArgs(
-        initArgs(['https://www.google.com', '--upgrade', 'path/to/upgrade']),
-      ),
-    ).toThrow();
-  });
-
-  test('multi-inject', () => {
-    const args = parseArgs(
-      initArgs([
-        'https://google.com',
-        '--inject',
-        'test.js',
-        '--inject',
-        'test2.js',
-        '--inject',
-        'test.css',
-        '--inject',
-        'test2.css',
-      ]),
-    );
-    expect(args.inject).toEqual([
-      'test.js',
-      'test2.js',
-      'test.css',
-      'test2.css',
-    ]);
-  });
-
-  test.each([
-    { arg: 'app-copyright', shortArg: '', value: '(c) Nativefier' },
-    { arg: 'app-version', shortArg: '', value: '2.0.0' },
-    { arg: 'background-color', shortArg: '', value: '#FFAA88' },
-    { arg: 'basic-auth-username', shortArg: '', value: 'user' },
-    { arg: 'basic-auth-password', shortArg: '', value: 'p@ssw0rd' },
-    { arg: 'bookmarks-menu', shortArg: '', value: 'bookmarks.json' },
-    {
-      arg: 'browserwindow-options',
-      shortArg: '',
-      value: '{"test": 456}',
-      isJsonString: true,
+async function invoke(...argv: string[]) {
+  let stdout = '';
+  let stderr = '';
+  const build = jest
+    .fn<Promise<void>, [RawOptions]>()
+    .mockResolvedValue(undefined);
+  const exitCode = await runCli(argv, {
+    process: {
+      stdout: new Writable({
+        write(chunk: Buffer, _encoding, done) {
+          stdout += chunk.toString();
+          done();
+        },
+      }),
+      stderr: new Writable({
+        write(chunk: Buffer, _encoding, done) {
+          stderr += chunk.toString();
+          done();
+        },
+      }),
     },
-    { arg: 'build-version', shortArg: '', value: '3.0.0' },
-    {
-      arg: 'crash-reporter',
-      shortArg: '',
-      value: 'https://crash-reporter.com',
-    },
-    { arg: 'electron-version', shortArg: 'e', value: '1.0.0' },
-    {
-      arg: 'file-download-options',
-      shortArg: '',
-      value: '{"test": 789}',
-      isJsonString: true,
-    },
-    { arg: 'flash-path', shortArg: '', value: 'pathToFlash' },
-    { arg: 'global-shortcuts', shortArg: '', value: 'shortcuts.json' },
-    { arg: 'icon', shortArg: 'i', value: 'icon.png' },
-    { arg: 'internal-urls', shortArg: '', value: '.*' },
-    { arg: 'lang', shortArg: '', value: 'fr' },
-    { arg: 'name', shortArg: 'n', value: 'Google' },
-    {
-      arg: 'process-envs',
-      shortArg: '',
-      value: '{"test": 123}',
-      isJsonString: true,
-    },
-    { arg: 'proxy-rules', shortArg: '', value: 'RULE: PROXY' },
-    { arg: 'tray', shortArg: '', value: 'true' },
-    { arg: 'user-agent', shortArg: 'u', value: 'FIREFOX' },
-    {
-      arg: 'win32metadata',
-      shortArg: '',
-      value: '{"ProductName": "Google"}',
-      isJsonString: true,
-    },
-  ])('test string arg %s', ({ arg, shortArg, value, isJsonString }) => {
-    const args = parseArgs(
-      initArgs(['https://google.com', `--${arg}`, value]),
-    ) as unknown as Record<string, string>;
-    if (!isJsonString) {
-      expect(args[arg]).toBe(value);
-    } else {
-      expect(args[arg]).toEqual(parseJson(value));
-    }
-
-    if (shortArg) {
-      const argsShort = parseArgs(
-        initArgs(['https://google.com', `-${shortArg}`, value]),
-      ) as unknown as Record<string, string>;
-      if (!isJsonString) {
-        expect(argsShort[arg]).toBe(value);
-      } else {
-        expect(argsShort[arg]).toEqual(parseJson(value));
-      }
-    }
+    build,
   });
+  return { exitCode, stdout, stderr, build };
+}
 
-  test.each([
-    { arg: 'arch', shortArg: 'a', value: 'x64', badValue: '486' },
-    { arg: 'platform', shortArg: 'p', value: 'mac', badValue: 'os2' },
-    {
-      arg: 'title-bar-style',
-      shortArg: '',
-      value: 'hidden',
-      badValue: 'cool',
-    },
-  ])('limited choice arg %s', ({ arg, shortArg, value, badValue }) => {
-    const args = parseArgs(
-      initArgs(['https://google.com', `--${arg}`, value]),
-    ) as unknown as Record<string, string>;
-    expect(args[arg]).toBe(value);
+async function parse(...argv: string[]): Promise<RawOptions> {
+  const { build, exitCode, stderr } = await invoke(...argv);
+  if (exitCode !== 0 || !build.mock.calls[0]) {
+    throw new Error(stderr || 'CLI did not invoke the build');
+  }
+  expect(build).toHaveBeenCalledTimes(1);
+  return build.mock.calls[0][0];
+}
 
-    // Mock console.error to not pollute the log with the yargs help text
-    const mockError = jest.spyOn(console, 'error').mockImplementation();
-    initArgs(['https://google.com', `--${arg}`, badValue]);
-    expect(mockExit).toHaveBeenCalledTimes(1);
-    expect(mockError).toBeCalled();
-    mockExit.mockClear();
-    mockError.mockClear();
-
-    if (shortArg) {
-      const argsShort = parseArgs(
-        initArgs(['https://google.com', `-${shortArg}`, value]),
-      ) as unknown as Record<string, string>;
-      expect(argsShort[arg]).toBe(value);
-
-      initArgs(['https://google.com', `-${shortArg}`, badValue]);
-      expect(mockExit).toHaveBeenCalledTimes(1);
-      expect(mockError).toBeCalled();
-    }
-    mockError.mockRestore();
-  });
-
-  test.each([
-    { arg: 'always-on-top', shortArg: '' },
-    { arg: 'block-external-urls', shortArg: '' },
-    { arg: 'bounce', shortArg: '' },
-    { arg: 'clear-cache', shortArg: '' },
-    { arg: 'conceal', shortArg: 'c' },
-    { arg: 'counter', shortArg: '' },
-    { arg: 'darwin-dark-mode-support', shortArg: '' },
-    { arg: 'disable-context-menu', shortArg: '' },
-    { arg: 'disable-dev-tools', shortArg: '' },
-    { arg: 'disable-gpu', shortArg: '' },
-    { arg: 'disable-old-build-warning-yesiknowitisinsecure', shortArg: '' },
-    { arg: 'enable-es3-apis', shortArg: '' },
-    { arg: 'fast-quit', shortArg: 'f' },
-    { arg: 'flash', shortArg: '' },
-    { arg: 'full-screen', shortArg: '' },
-    { arg: 'hide-window-frame', shortArg: '' },
-    { arg: 'honest', shortArg: '' },
-    { arg: 'ignore-certificate', shortArg: '' },
-    { arg: 'ignore-gpu-blacklist', shortArg: '' },
-    { arg: 'insecure', shortArg: '' },
-    { arg: 'maximize', shortArg: '' },
-    { arg: 'portable', shortArg: '' },
-    { arg: 'show-menu-bar', shortArg: 'm' },
-    { arg: 'single-instance', shortArg: '' },
-    { arg: 'strict-internal-urls', shortArg: '' },
-    { arg: 'verbose', shortArg: '' },
-    { arg: 'widevine', shortArg: '' },
-  ])('test boolean arg %s', ({ arg, shortArg }) => {
-    const defaultArgs = parseArgs(
-      initArgs(['https://google.com']),
-    ) as unknown as Record<string, boolean>;
-    expect(defaultArgs[arg]).toBe(false);
-
-    const args = parseArgs(
-      initArgs(['https://google.com', `--${arg}`]),
-    ) as unknown as Record<string, boolean>;
-    expect(args[arg]).toBe(true);
-    if (shortArg) {
-      const argsShort = parseArgs(
-        initArgs(['https://google.com', `-${shortArg}`]),
-      ) as unknown as Record<string, boolean>;
-      expect(argsShort[arg]).toBe(true);
-    }
-  });
-
-  test.each([{ arg: 'no-overwrite', shortArg: '' }])(
-    'test inversible boolean arg %s',
-    ({ arg, shortArg }) => {
-      const inverse = arg.startsWith('no-') ? arg.substr(3) : `no-${arg}`;
-
-      const defaultArgs = parseArgs(
-        initArgs(['https://google.com']),
-      ) as unknown as Record<string, boolean>;
-      expect(defaultArgs[arg]).toBe(false);
-      expect(defaultArgs[inverse]).toBe(true);
-
-      const args = parseArgs(
-        initArgs(['https://google.com', `--${arg}`]),
-      ) as unknown as Record<string, boolean>;
-      expect(args[arg]).toBe(true);
-      expect(args[inverse]).toBe(false);
-
-      if (shortArg) {
-        const argsShort = parseArgs(
-          initArgs(['https://google.com', `-${shortArg}`]),
-        ) as unknown as Record<string, boolean>;
-        expect(argsShort[arg]).toBe(true);
-        expect(argsShort[inverse]).toBe(true);
-      }
+describe('Web2Desk CLI', () => {
+  test.each(['--help', '-h'])(
+    '%s shows help and exits successfully',
+    async (flag) => {
+      const result = await invoke(url, flag);
+      expect(result.exitCode).toBe(0);
+      expect(result.stderr).toBe('');
+      expect(result.stdout).toContain('web2desk <targetUrl> [outputDirectory]');
+      expect(result.stdout).toContain('web2desk --upgrade <pathToExistingApp>');
+      expect(result.stdout).toContain('--no-overwrite');
+      expect(result.stdout).not.toContain('--flash');
+      expect(result.build).not.toHaveBeenCalled();
     },
   );
 
-  test.each([
-    { arg: 'disk-cache-size', shortArg: '', value: 100 },
-    { arg: 'height', shortArg: '', value: 200 },
-    { arg: 'max-height', shortArg: '', value: 300 },
-    { arg: 'max-width', shortArg: '', value: 400 },
-    { arg: 'min-height', shortArg: '', value: 500 },
-    { arg: 'min-width', shortArg: '', value: 600 },
-    { arg: 'width', shortArg: '', value: 700 },
-    { arg: 'x', shortArg: '', value: 800 },
-    { arg: 'y', shortArg: '', value: 900 },
-  ])('test numeric arg %s', ({ arg, shortArg, value }) => {
-    const args = parseArgs(
-      initArgs(['https://google.com', `--${arg}`, `${value}`]),
-    ) as unknown as Record<string, number>;
-    expect(args[arg]).toBe(value);
+  test.each(['--version', '-v'])('%s prints only the version', async (flag) => {
+    const result = await invoke(url, flag);
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toMatch(/^\d+\.\d+\.\d+[^\n]*\n$/);
+    expect(result.stderr).toBe('');
+    expect(result.build).not.toHaveBeenCalled();
+  });
 
-    const badArgs = parseArgs(
-      initArgs(['https://google.com', `--${arg}`, 'abcd']),
-    ) as unknown as Record<string, number>;
-    expect(badArgs[arg]).toBeNaN();
+  test('reads URL and destination as strings and accepts interleaved options', async () => {
+    expect(await parse('-n', 'A site', url, '--conceal', '001')).toMatchObject({
+      targetUrl: url,
+      out: '001',
+      conceal: true,
+      name: 'A site',
+    });
+  });
 
-    if (shortArg) {
-      const shortArgs = parseArgs(
-        initArgs(['https://google.com', `-${shortArg}`, `${value}`]),
-      ) as unknown as Record<string, number>;
-      expect(shortArgs[arg]).toBe(value);
+  test('treats options after -- as positional arguments', async () => {
+    expect(await parse(url, '--', '--help')).toMatchObject({
+      targetUrl: url,
+      out: '--help',
+    });
+  });
 
-      const badShortArgs = parseArgs(
-        initArgs(['https://google.com', `-${shortArg}`, 'abcd']),
-      ) as unknown as Record<string, number>;
-      expect(badShortArgs[arg]).toBeNaN();
+  test('upgrades with an optional destination on either side of the flag', async () => {
+    expect(await parse('--upgrade', 'App.app')).toMatchObject({
+      upgrade: 'App.app',
+    });
+    for (const argv of [
+      ['tmp', '--upgrade', 'App.app'],
+      ['--upgrade', 'App.app', 'tmp'],
+    ]) {
+      const options = await parse(...argv);
+      expect(options).toMatchObject({ out: 'tmp', upgrade: 'App.app' });
+      expect(options.targetUrl).toBeUndefined();
     }
   });
 
   test.each([
-    { arg: 'tray', value: 'true' },
-    { arg: 'tray', value: 'false' },
-    { arg: 'tray', value: 'start-in-tray' },
-    { arg: 'tray', value: '' },
-  ])('test tray valyue %s', ({ arg, value }) => {
-    const args = parseArgs(
-      initArgs(['https://google.com', `--${arg}`, `${value}`]),
-    ) as unknown as Record<string, number>;
-    if (value !== '') {
-      expect(args[arg]).toBe(value);
-    } else {
-      expect(args[arg]).toBe('true');
-    }
+    { argv: [], message: 'either a targetUrl or the --upgrade option' },
+    { argv: [url, '--upgrade', 'App.app'], message: 'not both' },
+    { argv: [url, 'tmp', '--upgrade', 'App.app'], message: 'not both' },
+    { argv: [url, '-p', 'os2'], message: 'os2' },
+    { argv: [url, '--arch', '486'], message: '486' },
+    { argv: [url, '--title-bar-style', 'cool'], message: 'cool' },
+    { argv: [url, '--tray=invalid'], message: 'invalid' },
+    {
+      argv: [url, '--browserwindow-options', '{broken'],
+      message: '--browserwindow-options',
+    },
+    { argv: [url, '--process-envs', '{broken'], message: '--process-envs' },
+    { argv: [url, '--platfrm', 'linux'], message: '--platfrm' },
+    { argv: [url, '--n'], message: 'Invalid argument' },
+    { argv: [url, '-cm'], message: 'Invalid argument' },
+    { argv: [url, '--upgrade'], message: '--upgrade' },
+    { argv: [url, 'tmp', 'extra'], message: 'Too many arguments' },
+  ])('reports parse errors for $argv', async ({ argv, message }) => {
+    const result = await invoke(...argv);
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain(message);
+    expect(result.build).not.toHaveBeenCalled();
   });
 
-  test('test tray value defaults to false', () => {
-    const args = parseArgs(initArgs(['https://google.com']));
-    expect(args.tray).toBe('false');
+  test.each([
+    ['-a', 'arm64', 'arch', 'arm64'],
+    ['-e', '25.9.8', 'electronVersion', '25.9.8'],
+    ['-i', 'icons/../icon.png', 'icon', 'icon.png'],
+    ['-n', 'Google', 'name', 'Google'],
+    ['-p', 'mac', 'platform', 'mac'],
+    ['-u', 'FIREFOX', 'userAgent', 'FIREFOX'],
+    ['--app-copyright', '(c) Nativefier', 'appCopyright', '(c) Nativefier'],
+    ['--app-version', '2.0.0', 'appVersion', '2.0.0'],
+    ['--background-color', '#FFAA88', 'backgroundColor', '#FFAA88'],
+    ['--basic-auth-username', 'user', 'basicAuthUsername', 'user'],
+    ['--basic-auth-password', '123', 'basicAuthPassword', '123'],
+    ['--bookmarks-menu', 'bookmarks.json', 'bookmarksMenu', 'bookmarks.json'],
+    ['--build-version', '3.0.0', 'buildVersion', '3.0.0'],
+    ['--crash-reporter', url, 'crashReporter', url],
+    ['--flash-path', 'pathToFlash', 'flashPath', 'pathToFlash'],
+    [
+      '--global-shortcuts',
+      'shortcuts.json',
+      'globalShortcuts',
+      'shortcuts.json',
+    ],
+    ['--internal-urls', '.*', 'internalUrls', '.*'],
+    ['--lang', 'fr', 'lang', 'fr'],
+    ['--proxy-rules', 'RULE: PROXY', 'proxyRules', 'RULE: PROXY'],
+    ['--title-bar-style', 'hiddenInset', 'titleBarStyle', 'hiddenInset'],
+  ])('%s passes a value to the build', async (flag, value, key, expected) => {
+    expect(await parse(url, flag, value)).toHaveProperty(key, expected);
   });
+
+  test('parses JSON options and preserves the process-envs JSON string', async () => {
+    const envs = '{ "TIER": "test" }';
+    expect(
+      await parse(
+        url,
+        '--browserwindow-options={\n  "test": 456\n}',
+        '--fileDownloadOptions',
+        '{"test":789}',
+        '--process-envs',
+        envs,
+        '--win32metadata',
+        '{"ProductName":"Web app"}',
+      ),
+    ).toMatchObject({
+      browserwindowOptions: { test: 456 },
+      fileDownloadOptions: { test: 789 },
+      processEnvs: envs,
+      win32metadata: { ProductName: 'Web app' },
+    });
+  });
+
+  test('keeps repeated injections in order and leaves the destination positional', async () => {
+    expect(
+      await parse(url, '--inject=test.js', '--inject', 'test.css', 'out'),
+    ).toMatchObject({
+      inject: ['test.js', 'test.css'],
+      out: 'out',
+    });
+  });
+
+  test('preserves empty strings and equals signs in option values', async () => {
+    expect(
+      await parse(url, '--name=', '--basic-auth-password=--secret=x=y'),
+    ).toMatchObject({
+      name: '',
+      basicAuthPassword: '--secret=x=y',
+    });
+  });
+
+  test.each([
+    ['--always-on-top', 'alwaysOnTop'],
+    ['--block-external-urls', 'blockExternalUrls'],
+    ['--bounce', 'bounce'],
+    ['--clear-cache', 'clearCache'],
+    ['-c', 'conceal'],
+    ['--counter', 'counter'],
+    ['--darwin-dark-mode-support', 'darwinDarkModeSupport'],
+    ['--disable-context-menu', 'disableContextMenu'],
+    ['--disable-dev-tools', 'disableDevTools'],
+    ['--disable-gpu', 'disableGpu'],
+    [
+      '--disable-old-build-warning-yesiknowitisinsecure',
+      'disableOldBuildWarningYesiknowitisinsecure',
+    ],
+    ['--enable-es3-apis', 'enableEs3Apis'],
+    ['-f', 'fastQuit'],
+    ['--flash', 'flash'],
+    ['--full-screen', 'fullScreen'],
+    ['--hide-window-frame', 'hideWindowFrame'],
+    ['--honest', 'userAgentHonest'],
+    ['--ignore-certificate', 'ignoreCertificate'],
+    ['--ignore-gpu-blacklist', 'ignoreGpuBlacklist'],
+    ['--insecure', 'insecure'],
+    ['--maximize', 'maximize'],
+    ['--portable', 'portable'],
+    ['-m', 'showMenuBar'],
+    ['--single-instance', 'singleInstance'],
+    ['--strict-internal-urls', 'strictInternalUrls'],
+    ['--verbose', 'verbose'],
+    ['--quiet', 'quiet'],
+    ['--widevine', 'widevine'],
+  ])('%s enables a switch that defaults to false', async (flag, key) => {
+    expect(await parse(url)).toHaveProperty(key, false);
+    expect(await parse(url, flag)).toHaveProperty(key, true);
+  });
+
+  test('keeps negated, explicit boolean and overwrite forms', async () => {
+    expect(await parse(url)).toMatchObject({ overwrite: true });
+    expect(
+      await parse(
+        url,
+        '--no-overwrite',
+        '--no-maximize',
+        '-f=false',
+        '--portable',
+        'false',
+      ),
+    ).toMatchObject({
+      overwrite: false,
+      maximize: false,
+      fastQuit: false,
+      portable: false,
+    });
+    expect(await parse(url, '--no-overwrite=false')).toMatchObject({
+      overwrite: true,
+    });
+    expect(await parse(url, '--overwrite=false')).toMatchObject({
+      overwrite: false,
+    });
+  });
+
+  test('uses the last boolean switch even when aliases and negations differ', async () => {
+    expect(
+      await parse(
+        url,
+        '--no-overwrite',
+        '--overwrite',
+        '-m',
+        '--no-show-menu-bar',
+      ),
+    ).toMatchObject({ overwrite: true, showMenuBar: false });
+    expect(await parse(url, '--overwrite', '--no-overwrite')).toMatchObject({
+      overwrite: false,
+    });
+  });
+
+  test.each([
+    ['--disk-cache-size', 'diskCacheSize'],
+    ['--height', 'height'],
+    ['--max-height', 'maxHeight'],
+    ['--max-width', 'maxWidth'],
+    ['--min-height', 'minHeight'],
+    ['--min-width', 'minWidth'],
+    ['--width', 'width'],
+    ['--x', 'x'],
+    ['--y', 'y'],
+    ['--zoom', 'zoom'],
+  ])('%s accepts numeric values', async (flag, key) => {
+    expect(await parse(url, flag, '123')).toHaveProperty(key, 123);
+    expect(await parse(url, flag, 'abcd')).toHaveProperty(key, NaN);
+  });
+
+  test('accepts signed coordinates in short and long forms', async () => {
+    expect(await parse(url, '-x-4', '--y=-9')).toMatchObject({ x: -4, y: -9 });
+  });
+
+  test.each([
+    { argv: [], value: 'false' },
+    { argv: ['--tray'], value: 'true' },
+    { argv: ['--tray', 'true'], value: 'true' },
+    { argv: ['--tray', 'false'], value: 'false' },
+    { argv: ['--tray=start-in-tray'], value: 'start-in-tray' },
+  ])('parses the optional tray value $argv', async ({ argv, value }) => {
+    expect(await parse(...argv, url)).toMatchObject({
+      tray: value,
+      targetUrl: url,
+      zoom: 1,
+    });
+  });
+
+  test.each([['--tray', ''], ['--tray=']].map((argv) => ({ argv })))(
+    'accepts an empty tray value $argv with an explicit destination',
+    async ({ argv }) => {
+      expect(await parse(url, 'output', ...argv)).toMatchObject({
+        targetUrl: url,
+        out: 'output',
+        tray: 'true',
+      });
+    },
+  );
 });

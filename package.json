@@ -44,7 +44,6 @@
     "@types/node": "24.19.4",
     "@types/page-icon": "^0.3.4",
     "@types/tmp": "^0.2.3",
-    "@types/yargs": "^17.0.24",
     "electron": "^25.7.0",
     "jest": "^29.6.2",
     "playwright": "^1.36.2",

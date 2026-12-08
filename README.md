@@ -51,7 +51,7 @@ Optional dependencies:
   - ... or build it yourself: `docker build -t local/nativefier .`
     (in this case, replace `nativefier/` in the below examples with `local/`)
 
-  By default, `nativefier --help` will be executed.
+  By default, the container prints the CLI help.
   To build e.g. a Gmail app into `~/nativefier-apps`,
 
   ```bash
