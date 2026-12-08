@@ -1,76 +1,54 @@
 #!/usr/bin/env bash
 
-# Updates the changelog and version in the package.json
-# Will also create a commit with these changes locally
-#
-# Usage:
-# ./.github/generate-changelog -- "7.0.0"
-#
-# Prerequisites:
-# - On master branch
-# - No uncommitted changes
-#
-# Dependencies:
-# - git-extras: https://github.com/tj/git-extras/blob/master/Installation.md
-# - jq: https://stedolan.github.io/jq/download/
-
+# Prepare a release from pending Changesets and create its commit and tag.
 set -eo pipefail
 
-echo 'HEY YOU. Before you release, here is a report of outdated dependencies.'
-echo ' - Red upgrades fulfill semver and do *not* need any action'
-echo ' - Yellow upgrades *do* need looking at changelogs for breaking changes, and updating package.json'
-echo
+if [[ $# != 0 ]]; then
+  echo 'Usage: bun run changelog (Changesets calculates the version)' >&2
+  exit 1
+fi
+
+if [[ $(git branch --show-current) != 'main' ]]; then
+  echo 'ERROR: not on main' >&2
+  exit 1
+fi
+
+if [[ -n $(git status --porcelain) ]]; then
+  echo 'ERROR: there are uncommitted changes' >&2
+  exit 1
+fi
+
+echo 'Check whether any dependencies need updates before releasing.'
 bun outdated --recursive || true
-echo
-echo 'Okay with this, or care to do/plan a few upgrades?'
-echo 'Press any key to continue, or Ctrl+C to abort'
+echo 'Press Enter to continue, or Ctrl+C to abort.'
 read -r
 
-echo 'HEY YOU, again. Did you run the quick pre-release smoke test? ( bun run test:manual )'
-echo 'Press any key to continue, or Ctrl+C to abort'
+echo 'Did you run the pre-release smoke test (bun run test:manual)?'
+echo 'Press Enter to continue, or Ctrl+C to abort.'
 read -r
 
-# Checks if we are on the master branch
-BRANCH=$(git rev-parse --abbrev-ref HEAD)
-if [[ "$BRANCH" != 'master' ]]; then
-  echo 'ERROR: not on master branch' >&2
-  exit 1;
+previous_version=$(node -p "require('./apps/cli/package.json').version")
+bun run changeset version
+version=$(node -p "require('./apps/cli/package.json').version")
+if [[ "$version" == "$previous_version" ]]; then
+  echo 'ERROR: the pending changesets did not change the Web2Desk version' >&2
+  exit 1
 fi
-
-# Checks if there are uncommitted changes
-git diff-index --quiet HEAD -- || (echo 'ERROR: there are uncommitted changes' >&2 && exit 1)
-
-VERSION="$1"
-
-# Validates the $VERSION
-SEMVER_REGEX='^([0-9]+\.){2}([0-9]+)$'
-if ! [[ $VERSION =~ $SEMVER_REGEX ]]; then
- echo "ERROR: Version '$VERSION' is invalid " >&2
- exit 1
+if git show-ref --verify --quiet "refs/tags/v$version"; then
+  echo "ERROR: tag v$version already exists" >&2
+  exit 1
 fi
+bun install --lockfile-only --ignore-scripts
 
-# 1. Update the version in the package.json
-jq ".version = \"$VERSION\"" apps/cli/package.json > apps/cli/package.json.tmp
-mv apps/cli/package.json.tmp apps/cli/package.json
-bun install --lockfile-only
+git --no-pager diff -- .changeset CHANGELOG.md apps/cli/package.json bun.lock
+echo "Press Enter to commit and tag v$version, or Ctrl+C to stop with the changes available for review."
+read -r
 
-# 2. Compile new commits from CHANGELOG.md, and open it in your EDITOR for cleanup
-git changelog CHANGELOG.md --tag "$VERSION"
+git add -A -- .changeset CHANGELOG.md apps/cli/package.json bun.lock
+git commit -m "Update changelog for \`v$version\`"
+git tag -a "v$version" -m "v$version"
 
-# 3. Commit the changes
-git add CHANGELOG.md
-git add apps/cli/package.json bun.lock
-git commit -m "Update changelog for \`v$VERSION\`"
-
-# 4. Create an annotated tag
-git tag -a "v$VERSION" -m "v$VERSION"
-
-# 5. List remaining work
-echo
-echo 'Please verify commit & tag look fine in Git, then:'
-echo ' 1. Push:  git push --follow-tags origin master'
-echo ' 2. Create a GitHub Release at https://github.com/nativefier/nativefier/releases ,'
-echo "    using created tag v$VERSION and with title \"Nativefier v$VERSION\" (yes, with a \"v\")."
-echo
-echo 'GitHub Action "publish" will react on the new release, and publish it to npm.'
-echo 'The new version will be visible on npm within a few minutes/hours.'
+echo 'Please verify the commit and tag, then:'
+echo ' 1. Push: git push --follow-tags origin main'
+echo " 2. Create a GitHub Release at https://github.com/bjesuiter/web2desk/releases using tag v$version and the generated notes."
+echo 'The publish workflow will publish the staged Web2Desk package to npm.'

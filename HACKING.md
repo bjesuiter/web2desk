@@ -190,8 +190,8 @@ When a new major [Electron release](https://github.com/electron/electron/release
    1. With `bun run test` and `bun run test:manual`
    2. With extra manual testing
 5. When confident enough, release it in a regression-spelunking-friendly way:
-   1. If `master` has unreleased commits, make a patch/minor release with them, but without the major Electron bump.
-   2. Commit your Electron major bump and release it as a major new Nativefier version. Help users identify the breaking change by using a bold **[BREAKING]** marker in `CHANGELOG.md` and in the GitHub release.
+   1. If `main` has unreleased commits, make a patch/minor release with them, but without the major Electron bump.
+   2. Add a major changeset for the Electron bump. Use a bold **[BREAKING]** marker in the changeset summary to highlight it in the release notes.
 
 ### Deps updates
 
@@ -217,17 +217,32 @@ Run `bun outdated --recursive` to check both packages. Use `bun update` in the
 package you want to update, then commit changes to the lockfile. When updating
 the pinned Bun version, update the Bun image in `Dockerfile` too.
 
+### Changesets
+
+For changes that should appear in the next Web2Desk release, run
+`bun run changeset add` from the repository root. Select `web2desk`, choose
+`patch` for fixes, `minor` for new features, or `major` for breaking changes,
+and write a user-facing summary. Commit the new `.changeset/*.md` file with
+your change. The Electron workspace is bundled with Web2Desk, so use
+`web2desk` for user-facing Electron changes too. See the [Changesets guide](https://changesets.dev/guide/writing-changesets).
+
 ### Release
 
-While on `master`, with no uncommitted changes, run:
+After running the manual smoke test, start with a clean checkout of `main`:
 
 ```bash
-bun run changelog -- $VERSION
-# With no 'v'. For example: bun run changelog -- '42.5.0'
+bun run changelog
 ```
 
-Do follow semantic versioning, and give visibility to breaking changes
-in release notes by prefixing their line with **[BREAKING]**.
+The release script runs `bun run changeset version` to consume the pending
+changesets, bump `apps/cli/package.json`, and write the new entry to the root
+`CHANGELOG.md`. The repository's Changesets command handles the package-local
+changelog path. Review the diff before confirming the release commit and
+`v<version>` tag.
+
+Push the commit and tag, then create the [GitHub Release](https://github.com/bjesuiter/web2desk/releases)
+from that tag using the generated notes. The publish workflow builds and
+publishes the staged package in `dist/cli/`.
 
 ### Triage
 
