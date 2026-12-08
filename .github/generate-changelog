@@ -20,17 +20,13 @@ echo 'HEY YOU. Before you release, here is a report of outdated dependencies.'
 echo ' - Red upgrades fulfill semver and do *not* need any action'
 echo ' - Yellow upgrades *do* need looking at changelogs for breaking changes, and updating package.json'
 echo
-echo 'CLI:'
-npm out || true
-echo
-echo 'App:'
-cd app; npm out || true; cd ..
+bun outdated --recursive || true
 echo
 echo 'Okay with this, or care to do/plan a few upgrades?'
 echo 'Press any key to continue, or Ctrl+C to abort'
 read -r
 
-echo 'HEY YOU, again. Did you run the quick pre-release smoke test? ( npm run test:manual )'
+echo 'HEY YOU, again. Did you run the quick pre-release smoke test? ( bun run test:manual )'
 echo 'Press any key to continue, or Ctrl+C to abort'
 read -r
 
@@ -54,15 +50,16 @@ if ! [[ $VERSION =~ $SEMVER_REGEX ]]; then
 fi
 
 # 1. Update the version in the package.json
-cat package.json | jq ".version = \"$VERSION\"" > package.json.tmp
-mv package.json.tmp package.json  # workaround for in-place jq editing
+jq ".version = \"$VERSION\"" app/cli/package.json > app/cli/package.json.tmp
+mv app/cli/package.json.tmp app/cli/package.json
+bun install --lockfile-only
 
 # 2. Compile new commits from CHANGELOG.md, and open it in your EDITOR for cleanup
 git changelog CHANGELOG.md --tag "$VERSION"
 
 # 3. Commit the changes
 git add CHANGELOG.md
-git add package.json
+git add app/cli/package.json bun.lock
 git commit -m "Update changelog for \`v$VERSION\`"
 
 # 4. Create an annotated tag

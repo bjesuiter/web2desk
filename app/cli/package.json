@@ -1,0 +1,55 @@
+{
+  "name": "web2desk",
+  "version": "52.0.0",
+  "description": "Wrap web apps natively into desktop apps",
+  "license": "MIT",
+  "author": "Benjamin Jesuiter",
+  "contributors": [
+    "Goh Jia Hao"
+  ],
+  "engines_README": "When changing the minimum supported Node version, update engines.node and review the workspace root @types/node and the CLI TypeScript target and lib. .node-version configures Node for local development and GitHub Actions.",
+  "engines_READMEforEnginesNode": "The minimum Node.js version tracks security releases in the Node 24 LTS line. The minimum npm version matches the version bundled with that Node.js release.",
+  "engines": {
+    "node": ">= 24.22.3",
+    "npm": ">= 11.19.1"
+  },
+  "keywords": [
+    "web2desk",
+    "desktop",
+    "electron",
+    "app",
+    "native",
+    "wrapper"
+  ],
+  "main": "lib/main.js",
+  "typings": "lib/main.d.ts",
+  "bin": {
+    "web2desk": "lib/cli.js",
+    "nativefier": "lib/cli.js"
+  },
+  "homepage": "https://github.com/bjesuiter/web2desk",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bjesuiter/web2desk.git",
+    "directory": "app/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/bjesuiter/web2desk/issues"
+  },
+  "dependencies": {
+    "@electron/asar": "^3.2.4",
+    "@electron/get": "^2.0.0",
+    "axios": "^1.4.0",
+    "debug": "^4.4.3",
+    "electron-packager": "^17.1.1",
+    "fs-extra": "^11.1.1",
+    "gitcloud": "^0.2.4",
+    "hasbin": "^1.2.3",
+    "loglevel": "^1.8.1",
+    "page-icon": "^0.4.0",
+    "sanitize-filename": "^1.6.3",
+    "source-map-support": "^0.5.21",
+    "tmp": "^0.2.1",
+    "yargs": "^17.7.2"
+  }
+}

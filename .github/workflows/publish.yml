@@ -14,13 +14,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '24' # Align the version of Node here with ci.yml.
-          cache: 'npm'
-          cache-dependency-path: |
-            npm-shrinkwrap.json
-            app/npm-shrinkwrap.json
-      - run: npm ci --no-fund # Will also (via `prepare` hook): 1. install ./app, 2. build
-      - run: npm run test:playwright
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@v2
+      - run: bun ci
+      - run: bun run test:playwright
         timeout-minutes: 5
 
   build:
@@ -33,14 +30,16 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '24' # Align the version of Node here with ci.yml.
+          node-version-file: .node-version
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
-      - run: npm ci --no-fund # Will also (via `prepare` hook): 1. install ./app, 2. build
-      - run: npm run test:noplaywright
-      - run: npm run lint
+      - uses: oven-sh/setup-bun@v2
+      - run: bun ci
+      - run: bun run test:noplaywright
+      - uses: ./.github/actions/setup-vite-plus
+      - run: bun run lint
       - name: Publish to npm with provenance
-        run: npm publish --provenance
+        run: npm publish --workspace app/cli --provenance
 
   docker:
     needs: [playwright, build]
