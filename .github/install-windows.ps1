@@ -84,9 +84,11 @@ function Invoke-Procmon([string[]]$Arguments, [int]$TimeoutSeconds) {
     $process = Start-Procmon $Arguments
     try {
         if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+            Write-Warning "ProcMon $($Arguments[0]) timed out."
             throw "ProcMon $($Arguments[0]) timed out."
         }
         if ($process.ExitCode -ne 0) {
+            Write-Warning "ProcMon $($Arguments[0]) exited with code $($process.ExitCode)."
             throw "ProcMon $($Arguments[0]) failed."
         }
     } finally {
@@ -101,6 +103,7 @@ function Invoke-Procmon([string[]]$Arguments, [int]$TimeoutSeconds) {
 function Stop-Procmon($Instance) {
     try {
         if ($Instance.HasExited) {
+            Write-Warning "ProcMon exited before termination with code $($Instance.ExitCode)."
             throw 'ProcMon exited before termination.'
         }
         Invoke-Procmon @('/Terminate', '/Quiet') 15
@@ -170,17 +173,22 @@ try {
         # First load the exact PMC with capture disabled. ProcMon persists its configuration
         # on exit. Verify the saved settings before allowing any capture, so the persisted
         # defaults are also filtered if the subsequent launch cannot reload the file.
-        $phase = 'filter verification'
+        $phase = 'filter preflight startup'
         $options = @('/AcceptEula', '/Quiet', '/Minimized', '/LoadConfig', $config)
         $preflight = Start-Procmon ($options + @('/NoConnect', '/PagingFile'))
         try {
+            $phase = 'filter preflight readiness'
             Invoke-Procmon @('/WaitForIdle') 15
         } finally {
             Stop-Procmon $preflight
         }
+        $phase = 'persisted filter verification'
         $saved = Get-ItemProperty -LiteralPath 'HKCU:\Software\Sysinternals\Process Monitor'
-        if ($saved.DestructiveFilter -ne 1 -or -not $saved.FilterRules -or
-            [Convert]::ToBase64String($saved.FilterRules) -cne [Convert]::ToBase64String($expectedFilter)) {
+        $dropEnabled = $saved.DestructiveFilter -eq 1
+        $rulesMatch = $saved.FilterRules -is [byte[]] -and
+            [Convert]::ToBase64String($saved.FilterRules) -ceq [Convert]::ToBase64String($expectedFilter)
+        if (-not $dropEnabled -or -not $rulesMatch) {
+            Write-Warning "ProcMon persisted filter check failed (drop enabled: $dropEnabled, rule bytes: $($saved.FilterRules.Length), expected: $($expectedFilter.Length), exact match: $rulesMatch)."
             throw 'ProcMon did not persist the requested destructive filter.'
         }
 
