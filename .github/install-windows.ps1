@@ -107,8 +107,14 @@ function Stop-Procmon($Instance) {
             throw 'ProcMon exited before termination.'
         }
         Invoke-Procmon @('/Terminate', '/Quiet') 15
-        if (-not $Instance.WaitForExit(15000) -or $Instance.ExitCode -ne 0) {
-            throw 'ProcMon did not exit cleanly after termination.'
+        if (-not $Instance.WaitForExit(15000)) {
+            throw 'ProcMon did not exit after its termination command.'
+        }
+        Write-Host "ProcMon recorder exited with code $($Instance.ExitCode) after /Terminate."
+        # A completed recorder can report 1. Verify the persisted filter or reopen
+        # the backing file below before treating the termination as successful.
+        if ($Instance.ExitCode -notin @(0, 1)) {
+            throw 'ProcMon returned an unexpected recorder exit code.'
         }
     } finally {
         if (-not $Instance.HasExited) {
@@ -119,8 +125,8 @@ function Stop-Procmon($Instance) {
     }
 }
 
-function Export-ElectronTrace($InputPath, $OutputPath) {
-    $rows = Import-Csv -LiteralPath $InputPath | ForEach-Object {
+function Read-ElectronTrace($InputPath) {
+    Import-Csv -LiteralPath $InputPath | ForEach-Object {
         $path = [regex]::Match($_.Path, '(?i)\\electron-download-|\\electron\\cache(?:\\|$)')
         if (-not $path.Success -or -not $_.'Process Name' -or -not $_.Operation -or -not $_.Result) {
             throw 'Unexpected ProcMon CSV row.'
@@ -133,10 +139,6 @@ function Export-ElectronTrace($InputPath, $OutputPath) {
             Result = $_.Result
             Path = $_.Path.Substring($path.Index)
         }
-    }
-    if ($rows) {
-        $rows | Export-Csv -LiteralPath $OutputPath
-        Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'procmon_trace=true'
     }
 }
 
@@ -217,11 +219,14 @@ try {
     try {
         if ($capture) {
             Stop-Procmon $capture
-            Write-Host 'ProcMon capture stopped and the backing file was flushed.'
-            if ($bunExit -ne 0) {
-                # Export all retained records so the path check also detects a capture filter failure.
-                Invoke-Procmon ($options + @('/NoConnect', '/OpenLog', $pml, '/SaveAs', $csv)) 30
-                Export-ElectronTrace $csv $trace
+            # Reopen the backing file to verify finalization. Check all retained
+            # records so the path check also detects a capture filter failure.
+            Invoke-Procmon ($options + @('/NoConnect', '/OpenLog', $pml, '/SaveAs', $csv)) 30
+            $rows = @(Read-ElectronTrace $csv)
+            Write-Host "ProcMon capture stopped and the backing file reopened ($($rows.Count) Electron file events)."
+            if ($bunExit -ne 0 -and $rows.Count -gt 0) {
+                $rows | Export-Csv -LiteralPath $trace
+                Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'procmon_trace=true'
             }
         }
     } catch {
