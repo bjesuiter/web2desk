@@ -1041,13 +1041,13 @@ In addition to CLI flags, Nativefier offers a programmatic Node.js API.
 
 ```bash
 # install and save to package.json
-npm install --save nativefier
+npm install --save web2desk
 ```
 
 In your `.js` file:
 
 ```javascript
-var nativefier = require('nativefier').default;
+var nativefier = require('web2desk').default;
 
 // possible options, defaults unless specified otherwise
 var options = {

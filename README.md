@@ -31,7 +31,7 @@ Whatsapp Web ([HN thread](https://news.ycombinator.com/item?id=10930718)). Nativ
 
 ## Installation
 
-Install Nativefier globally with `npm install -g nativefier` . Requirements:
+Install Web2Desk globally with `npm install -g web2desk`. Requirements:
 
 - macOS 10.13+ / Windows / Linux
 - [Node.js](https://nodejs.org/) ≥ 24 and npm ≥ 8.11
