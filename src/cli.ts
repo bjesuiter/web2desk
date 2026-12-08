@@ -33,7 +33,7 @@ type YargsArgvSync<T> = {
 export function initArgs(argv: string[]): yargs.Argv<RawOptions> {
   const sanitizedArgs = sanitizeArgs(argv);
   const args = yargs(sanitizedArgs)
-    .scriptName('nativefier')
+    .scriptName('web2desk')
     .usage(
       '$0 <targetUrl> [outputDirectory] [other options]\nor\n$0 --upgrade <pathToExistingApp> [other options]',
     )

@@ -1,4 +1,5 @@
-Note: Nativefier is unmaintained, please see https://github.com/nativefier/nativefier/issues/1577.
+Web2Desk is a fork of Nativefier, originally created by Goh Jia Hao.
+[The original project is unmaintained](https://github.com/nativefier/nativefier/issues/1577).
 
 # Nativefier
 
@@ -7,7 +8,7 @@ Note: Nativefier is unmaintained, please see https://github.com/nativefier/nativ
 You want to make a native-looking wrapper for WhatsApp Web (or any web page).
 
 ```bash
-nativefier 'web.whatsapp.com'
+web2desk 'web.whatsapp.com'
 ```
 
 ![Walkthrough animation](.github/nativefier-walkthrough.gif)
@@ -27,7 +28,7 @@ Whatsapp Web ([HN thread](https://news.ycombinator.com/item?id=10930718)). Nativ
 
 - Automatically retrieval of app icon / name
 - Injection of custom JS & CSS
-- Many more, see the [API docs](API.md) or `nativefier --help`
+- Many more, see the [API docs](API.md) or `web2desk --help`
 
 ## Installation
 
@@ -76,12 +77,12 @@ Optional dependencies:
 
 ## Usage
 
-To create an app for medium.com, simply `nativefier 'medium.com'`
+To create an app for medium.com, run `web2desk 'medium.com'`.
 
 Nativefier will try to determine the app name, and well as other options that you
-can override. For example, to override the name, `nativefier --name 'My Medium App' 'medium.com'`
+can override. For example, to override the name, run `web2desk --name 'My Medium App' 'medium.com'`.
 
-**Read the [API docs](API.md) or run `nativefier --help`**
+**Read the [API docs](API.md) or run `web2desk --help`**
 to learn about command-line flags and configure your app.
 
 ## Troubleshooting
