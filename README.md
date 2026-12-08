@@ -34,7 +34,7 @@ Whatsapp Web ([HN thread](https://news.ycombinator.com/item?id=10930718)). Nativ
 Install Nativefier globally with `npm install -g nativefier` . Requirements:
 
 - macOS 10.13+ / Windows / Linux
-- [Node.js](https://nodejs.org/) ≥ 16.9 and npm ≥ 7.10
+- [Node.js](https://nodejs.org/) ≥ 24 and npm ≥ 8.11
 
 Optional dependencies:
 

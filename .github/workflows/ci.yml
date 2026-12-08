@@ -4,11 +4,9 @@ on:
   push:
     branches:
       - main
-      - master # temporary during branch migration
   pull_request:
     branches:
       - main
-      - master # temporary during branch migration
 
 # - Bumping the *minimum* required Node version? You must bump:
 #   1. package.json -> engines.node
@@ -20,11 +18,11 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Use Node.js 20
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - name: Use Node.js 24
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
           cache-dependency-path: |
             npm-shrinkwrap.json
@@ -37,11 +35,11 @@ jobs:
   playwright:
     runs-on: windows-latest # Doesn't work on headless ubuntu, and is slow on mac
     steps:
-      - uses: actions/checkout@v4
-      - name: Use Node.js 20
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - name: Use Node.js 24
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
           cache-dependency-path: |
             npm-shrinkwrap.json
@@ -59,13 +57,13 @@ jobs:
     strategy:
       matrix:
         node-version:
-          - '20'
+          - '24'
         platform: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'

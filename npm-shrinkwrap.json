@@ -32,7 +32,7 @@
         "@types/hasbin": "^1.2.0",
         "@types/jest": "^29.5.4",
         "@types/ncp": "^2.0.5",
-        "@types/node": "20.5.6",
+        "@types/node": "24.19.4",
         "@types/page-icon": "^0.3.4",
         "@types/tmp": "^0.2.3",
         "@types/yargs": "^17.0.24",
@@ -54,7 +54,7 @@
         "webpack-cli": "^5.1.4"
       },
       "engines": {
-        "node": ">= 20.0.0",
+        "node": ">= 24.0.0",
         "npm": ">= 8.11.0"
       }
     },
@@ -2140,9 +2140,18 @@
       }
     },
     "node_modules/@types/node": {
-      "version": "20.5.6",
-      "resolved": "https://registry.npmjs.org/@types/node/-/node-20.5.6.tgz",
-      "integrity": "sha512-Gi5wRGPbbyOTX+4Y2iULQ27oUPrefaB0PxGQJnfyWN3kvEDGM3mIB5M/gQLmitZf7A9FmLeaqxD3L1CXpm3VKQ==",
+      "version": "24.19.4",
+      "resolved": "https://registry.npmjs.org/@types/node/-/node-24.19.4.tgz",
+      "integrity": "sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==",
+      "license": "MIT",
+      "dependencies": {
+        "undici-types": ">=7.24.0 <7.24.7"
+      }
+    },
+    "node_modules/@types/node/node_modules/undici-types": {
+      "version": "7.24.6",
+      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-7.24.6.tgz",
+      "integrity": "sha512-WRNW+sJgj5OBN4/0JpHFqtqzhpbnV0GuB+OozA9gCL7a993SmU+1JBZCzLNxYsbMfIeDL+lTsphD5jN5N+n0zg==",
       "license": "MIT"
     },
     "node_modules/@types/page-icon": {

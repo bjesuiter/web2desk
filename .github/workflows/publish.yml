@@ -4,15 +4,17 @@ on:
     types:
       - created
 
+permissions:
+  contents: read
+
 jobs:
   playwright:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4 # Setup .npmrc file to publish to npm
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '20' # Align the version of Node here with ci.yml.
-          registry-url: 'https://registry.npmjs.org'
+          node-version: '24' # Align the version of Node here with ci.yml.
           cache: 'npm'
           cache-dependency-path: |
             npm-shrinkwrap.json
@@ -24,32 +26,31 @@ jobs:
   build:
     needs: playwright
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4 # Setup .npmrc file to publish to npm
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '20' # Align the version of Node here with ci.yml.
+          node-version: '24' # Align the version of Node here with ci.yml.
           registry-url: 'https://registry.npmjs.org'
-          cache: 'npm'
-          cache-dependency-path: |
-            npm-shrinkwrap.json
-            app/npm-shrinkwrap.json
+          package-manager-cache: false
       - run: npm ci --no-fund # Will also (via `prepare` hook): 1. install ./app, 2. build
       - run: npm run test:noplaywright
       - run: npm run lint
-      - run: npm publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish to npm with provenance
+        run: npm publish --provenance
 
   docker:
     needs: [playwright, build]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build Docker image
         run: docker build . --file Dockerfile --tag "nativefier/nativefier:latest"
       - name: Login to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
