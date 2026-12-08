@@ -16,6 +16,7 @@
     "compile": "node tools/project-files.mjs link-build-dependencies && tsc --build apps/cli/shared apps/cli/src apps/electron",
     "build:watch": "bun run build && bun run watch:compile",
     "watch:compile": "bun run compile --watch",
+    "changeset": "node tools/changeset.mjs",
     "changelog": "./.github/generate-changelog",
     "clean": "node tools/project-files.mjs clean",
     "clean:full": "node tools/project-files.mjs clean:full",
@@ -37,6 +38,7 @@
     "watch": "bun run build && bun run --parallel watch:compile test:watch"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.1.0",
     "@types/debug": "^4.1.8",
     "@types/fs-extra": "^11.0.1",
     "@types/hasbin": "^1.2.0",
