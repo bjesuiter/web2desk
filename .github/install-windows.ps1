@@ -2,6 +2,7 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
 if ($env:WEB2DESK_DEBUG_CI -ne 'true') {
+    Write-Host 'ProcMon tracing is disabled.'
     & bun ci
     exit $LASTEXITCODE
 }
@@ -189,6 +190,7 @@ try {
         if ($capture.HasExited -or -not (Test-Path -LiteralPath $pml -PathType Leaf)) {
             throw 'ProcMon did not start writing its backing file.'
         }
+        Write-Host 'ProcMon capture started with the verified Electron file filters.'
     } catch {
         Write-Warning "Electron file trace skipped during ProcMon $phase ($($_.Exception.GetType().Name))."
         if ($capture) {
@@ -207,6 +209,7 @@ try {
     try {
         if ($capture) {
             Stop-Procmon $capture
+            Write-Host 'ProcMon capture stopped and the backing file was flushed.'
             if ($bunExit -ne 0) {
                 # Export all retained records so the path check also detects a capture filter failure.
                 Invoke-Procmon ($options + @('/NoConnect', '/OpenLog', $pml, '/SaveAs', $csv)) 30
