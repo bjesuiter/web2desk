@@ -5,7 +5,11 @@ import electronPackager from 'electron-packager';
 import * as fs from 'fs-extra';
 import * as log from 'loglevel';
 
-import { convertIconIfNecessary } from './buildIcon';
+import {
+  convertIconIfNecessary,
+  isMacTarget,
+  prepareMacTrayIcon,
+} from './buildIcon';
 import {
   getTempDir,
   hasWine,
@@ -33,29 +37,16 @@ const OPTIONS_REQUIRING_WINDOWS_FOR_WINDOWS_BUILD = [
 async function copyIconsIfNecessary(
   options: AppOptions,
   appPath: string,
+  trayIcon: Buffer | undefined,
 ): Promise<void> {
-  log.debug('Copying icons if necessary');
-  if (!options.packager.icon) {
-    log.debug('No icon specified in options; aborting');
+  if (isMacTarget(options)) {
+    if (trayIcon) await fs.writeFile(path.join(appPath, 'icon.png'), trayIcon);
     return;
   }
 
-  if (
-    options.packager.platform === 'darwin' ||
-    options.packager.platform === 'mas'
-  ) {
-    if (options.nativefier.tray !== 'false') {
-      //tray icon needs to be .png
-      log.debug('Copying icon for tray application');
-      const trayIconFileName = `tray-icon.png`;
-      const destIconPath = path.join(appPath, 'icon.png');
-      await fs.copy(
-        `${path.dirname(options.packager.icon)}/${trayIconFileName}`,
-        destIconPath,
-      );
-    } else {
-      log.debug('No copying necessary on macOS; aborting');
-    }
+  log.debug('Copying icons if necessary');
+  if (!options.packager.icon) {
+    log.debug('No icon specified in options; aborting');
     return;
   }
 
@@ -189,14 +180,16 @@ export async function buildNativefierApp(
     }
   }
 
+  log.info('\nConverting icons...');
+  convertIconIfNecessary(options);
+  const trayIcon = await prepareMacTrayIcon(options);
+
   log.info('\nPreparing Electron app...');
   const tmpPath = getTempDir('app', 0o755);
   await prepareElectronApp(options.packager.dir, tmpPath, options);
 
-  log.info('\nConverting icons...');
   options.packager.dir = tmpPath;
-  convertIconIfNecessary(options);
-  await copyIconsIfNecessary(options, tmpPath);
+  await copyIconsIfNecessary(options, tmpPath, trayIcon);
 
   options.packager.quiet = !rawOptions.verbose;
 

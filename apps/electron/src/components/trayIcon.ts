@@ -15,17 +15,9 @@ export function createTrayIcon(
     if (!iconPath) {
       throw new Error('Icon path not found found to use with tray option.');
     }
-    const nimage = nativeImage.createFromPath(iconPath);
-    const appIcon = new Tray(nativeImage.createEmpty());
-
-    if (isOSX()) {
-      //sets the icon to the height of the tray.
-      appIcon.setImage(
-        nimage.resize({ height: appIcon.getBounds().height - 2 }),
-      );
-    } else {
-      appIcon.setImage(nimage);
-    }
+    const image = nativeImage.createFromPath(iconPath);
+    // An empty macOS tray item can report zero height before it has an image.
+    const appIcon = new Tray(isOSX() ? image.resize({ height: 18 }) : image);
 
     const onClick = (): void => {
       log.debug('onClick');

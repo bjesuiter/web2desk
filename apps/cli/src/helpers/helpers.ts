@@ -72,9 +72,14 @@ export function downloadFile(
   fileUrl: string,
 ): Promise<DownloadResult | undefined> {
   log.debug(`Downloading ${fileUrl}`);
+  const ext = path.extname(fileUrl);
   return axios
     .get<Buffer>(fileUrl, {
       responseType: 'arraybuffer',
+      ...(ext.toLowerCase() === '.icns' && {
+        maxContentLength: 16 * 1024 * 1024,
+        signal: AbortSignal.timeout(10_000),
+      }),
     })
     .then((response) => {
       if (!response.data) {
@@ -82,7 +87,7 @@ export function downloadFile(
       }
       return {
         data: response.data,
-        ext: path.extname(fileUrl),
+        ext,
       };
     });
 }

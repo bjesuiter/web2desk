@@ -4,25 +4,27 @@
   "packageManager": "bun@1.4.5",
   "workspaces": [
     "apps/cli",
-    "apps/electron"
+    "apps/electron",
+    "packages/icns-wasm"
   ],
   "trustedDependencies": [
     "electron"
   ],
   "scripts": {
+    "setup:icns-wasm": "bun run --filter @web2desk/icns-wasm setup",
     "build-app": "vite build apps/electron",
-    "build-app-static": "node tools/project-files.mjs stage-package-assets",
-    "build": "bun run clean && bun run compile && bun run build-app && bun run build-app-static",
-    "compile": "node tools/project-files.mjs link-build-dependencies && tsc --build apps/cli/shared apps/cli/src apps/electron",
+    "build-app-static": "bun tools/project-files.ts stage-package-assets",
+    "build": "bun tools/project-files.ts clean:build && bun run compile && bun run build-app && bun run build-app-static",
+    "compile": "bun tools/project-files.ts link-build-dependencies && tsc --build apps/cli/shared apps/cli/src apps/electron",
     "build:watch": "bun run build && bun run watch:compile",
     "watch:compile": "bun run compile --watch",
     "changeset": "node tools/changeset.mjs",
     "changelog": "./.github/generate-changelog",
-    "clean": "node tools/project-files.mjs clean",
-    "clean:full": "node tools/project-files.mjs clean:full",
-    "lint:fix": "vp lint --type-aware apps/cli/src apps/cli/shared/src apps/electron/src apps/electron/vite.config.mjs tools/project-files.mjs --fix && bun run lint:format",
-    "lint:format": "vp fmt -c .oxfmtrc.json --write \"apps/cli/src/**/*.ts\" \"apps/cli/shared/src/**/*.ts\" \"apps/electron/src/**/*.{js,ts}\" apps/electron/vite.config.mjs tools/project-files.mjs",
-    "lint": "vp lint --type-aware apps/cli/src apps/cli/shared/src apps/electron/src apps/electron/vite.config.mjs tools/project-files.mjs && vp fmt -c .oxfmtrc.json --check \"apps/cli/src/**/*.ts\" \"apps/cli/shared/src/**/*.ts\" \"apps/electron/src/**/*.{js,ts}\" apps/electron/vite.config.mjs tools/project-files.mjs",
+    "clean": "bun tools/project-files.ts clean",
+    "clean:full": "bun tools/project-files.ts clean:full",
+    "lint:fix": "vp lint --type-aware apps/cli/src apps/cli/shared/src apps/electron/src apps/electron/vite.config.mjs tools/project-files.ts --fix && bun run lint:format",
+    "lint:format": "vp fmt -c .oxfmtrc.json --write \"apps/cli/src/**/*.ts\" \"apps/cli/shared/src/**/*.ts\" \"apps/electron/src/**/*.{js,ts}\" apps/electron/vite.config.mjs tools/project-files.ts",
+    "lint": "vp lint --type-aware apps/cli/src apps/cli/shared/src apps/electron/src apps/electron/vite.config.mjs tools/project-files.ts && vp fmt -c .oxfmtrc.json --check \"apps/cli/src/**/*.ts\" \"apps/cli/shared/src/**/*.ts\" \"apps/electron/src/**/*.{js,ts}\" apps/electron/vite.config.mjs tools/project-files.ts",
     "list-outdated-deps": "bun outdated --recursive",
     "prepare": "bun run build",
     "test:integration": "vitest run --project integration",

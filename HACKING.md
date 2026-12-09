@@ -55,18 +55,20 @@ git clone https://github.com/bjesuiter/web2desk.git
 cd web2desk
 ```
 
-With the global [Vite+ CLI](https://viteplus.dev/guide/global-cli), set up the
-development environment and install dependencies for the whole workspace:
+Install [rustup](https://rustup.rs/) and the global
+[Vite+ CLI](https://viteplus.dev/guide/global-cli). Set up the development
+environment and install dependencies for the whole workspace:
 
 ```bash
 vp env current
+bun run setup:icns-wasm
 vp install --frozen-lockfile
 ```
 
 `.node-version` selects Node for `vp env` and GitHub Actions. The root
 `packageManager` field pins Bun. The CLI sources in `apps/cli/` and the private
-Electron template in `apps/electron/` share one `bun.lock`. With Node and Bun already
-installed, you can run `bun ci` directly.
+Electron template in `apps/electron/` share one `bun.lock`. With Node and Bun
+already installed, run `bun run setup:icns-wasm` followed by `bun ci`.
 
 The build produces the Electron template in `dist/electron/` and stages it in
 `dist/cli/app/`. The release publishes `dist/cli/` to npm. TypeScript build
@@ -76,6 +78,13 @@ With Bun's isolated linker, `bun run compile` links each unbundled output to
 its workspace's `node_modules` before running TypeScript. These links support
 local CLI and test runs. The npm tarball excludes `node_modules` and npm
 installs the published CLI's dependencies for consumers.
+
+The private `packages/icns-wasm/` workspace builds the ICNS decoder. The
+setup command uses the workspace's pinned Rust toolchain and installs the
+matching `wasm-bindgen` CLI. Each worktree builds the decoder on its first
+build and reuses the outputs in the repository root's `dist/icns-wasm/`
+while the build inputs are unchanged. Run `bun run clean` to remove those
+outputs. The npm package includes the compiled decoder and runs without Rust.
 
 Both install commands build automatically through `prepare`. To rebuild:
 
@@ -147,9 +156,10 @@ bun run test:playwright:vm
 ```
 
 The runner clones the local `web2desk-playwright-v1` image and boots it without
-opening a window on the host. It copies tracked and unignored worktree files,
-runs `bun ci` and the Electron tests in the guest desktop session, then removes
-the clone. The command returns the test exit status.
+opening a window on the host. It copies the worktree sources and the host-built
+ICNS WASM files into the guest, runs `bun ci` and the Electron tests in the
+guest desktop session, then removes the clone. The command returns the test
+exit status.
 
 The VM run includes the native macOS keyboard shortcut tests for zoom and
 history navigation. Peekaboo sends the chords to Electron in the guest desktop

@@ -2,25 +2,31 @@ import {
   cpSync,
   lstatSync,
   mkdirSync,
+  readdirSync,
   readlinkSync,
   rmSync,
   statSync,
   symlinkSync,
   unlinkSync,
+  type CopySyncOptions,
 } from 'node:fs';
 import { relative, resolve } from 'node:path';
+import { buildIcnsWasm, icnsWasmOutput } from '../packages/icns-wasm/build.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = resolve(root, 'dist');
 const cli = resolve(root, 'apps/cli');
 const electron = resolve(root, 'apps/electron');
+const icns = resolve(root, 'packages/icns-wasm');
 const cliOutput = resolve(dist, 'cli');
 const electronOutput = resolve(dist, 'electron');
 const electronIntermediate = resolve(dist, 'intermediate/electron');
-const copyOptions = { recursive: true, verbatimSymlinks: true };
-const buildOutputs = [
+const copyOptions: CopySyncOptions = {
+  recursive: true,
+  verbatimSymlinks: true,
+};
+const buildOutputs: readonly string[] = [
   'coverage',
-  'dist',
   // Clean up output from older checkouts when switching branches.
   'app/cli/app',
   'app/cli/lib',
@@ -30,22 +36,34 @@ const buildOutputs = [
   'app/electron/lib',
   'app/electron/dist',
 ];
-const action = process.argv[2];
+const action: string | undefined = process.argv[2];
 
 switch (action) {
+  case 'clean:build':
   case 'clean':
   case 'clean:full': {
-    const paths =
-      action === 'clean:full'
-        ? [
-            ...buildOutputs,
-            resolve(cli, 'node_modules'),
-            resolve(electron, 'node_modules'),
-            'app/cli/node_modules',
-            'app/electron/node_modules',
-            'node_modules',
-          ]
-        : buildOutputs;
+    const paths = [...buildOutputs];
+    if (
+      action === 'clean:build' &&
+      lstatSync(dist, { throwIfNoEntry: false })?.isDirectory()
+    ) {
+      paths.push(
+        ...readdirSync(dist)
+          .map((entry) => resolve(dist, entry))
+          .filter((entry) => entry !== icnsWasmOutput),
+      );
+    } else {
+      paths.push(dist);
+    }
+    if (action === 'clean:full') {
+      paths.push(
+        resolve(cli, 'node_modules'),
+        resolve(electron, 'node_modules'),
+        'app/cli/node_modules',
+        'app/electron/node_modules',
+        'node_modules',
+      );
+    }
 
     for (const path of paths) {
       rmSync(resolve(root, path), {
@@ -56,13 +74,14 @@ switch (action) {
     }
     break;
   }
-  case 'link-build-dependencies':
+  case 'link-build-dependencies': {
     // Emitted CLI declarations and local JS resolve from dist. Each output
     // needs its own workspace's dependencies. npm pack excludes node_modules.
-    for (const [workspace, output] of [
+    const links: readonly [workspace: string, output: string][] = [
       [cli, cliOutput],
       [electron, electronIntermediate],
-    ]) {
+    ];
+    for (const [workspace, output] of links) {
       const dependencies = resolve(workspace, 'node_modules');
       if (!statSync(dependencies, { throwIfNoEntry: false })?.isDirectory()) {
         throw new Error(
@@ -85,7 +104,14 @@ switch (action) {
       symlinkSync(target, link, 'junction');
     }
     break;
-  case 'stage-package-assets':
+  }
+  case 'stage-package-assets': {
+    const icnsOutput = resolve(cliOutput, 'lib/icns-wasm');
+    cpSync(buildIcnsWasm(), icnsOutput, copyOptions);
+    cpSync(
+      resolve(icns, 'THIRD-PARTY-NOTICES.txt'),
+      resolve(icnsOutput, 'THIRD-PARTY-NOTICES.txt'),
+    );
     cpSync(
       resolve(electron, 'src/static'),
       resolve(electronOutput, 'lib/static'),
@@ -112,8 +138,9 @@ switch (action) {
       cpSync(resolve(root, file), resolve(cliOutput, file));
     }
     break;
+  }
   default:
     throw new Error(
-      'Expected clean, clean:full, link-build-dependencies, or stage-package-assets',
+      'Expected clean, clean:build, clean:full, link-build-dependencies, or stage-package-assets',
     );
 }

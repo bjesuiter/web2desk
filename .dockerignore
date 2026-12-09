@@ -56,3 +56,6 @@ out
 gen
 
 .vscode
+
+# Local Rust build outputs
+packages/icns-wasm/target/
