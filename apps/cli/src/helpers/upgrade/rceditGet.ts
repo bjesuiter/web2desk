@@ -9,13 +9,8 @@ export function getVersionString(
   executablePath: string,
   versionString: string,
 ): string | undefined {
-  let rcedit = path.resolve(
-    __dirname,
-    '..',
-    '..',
-    '..',
-    'node_modules',
-    'rcedit',
+  let rcedit = path.join(
+    path.dirname(require.resolve('rcedit/package.json')),
     'bin',
     process.arch === 'x64' ? 'rcedit-x64.exe' : 'rcedit.exe',
   );
@@ -23,6 +18,7 @@ export function getVersionString(
 
   const spawnOptions = {
     env: { ...process.env },
+    encoding: 'utf8' as const,
   };
 
   // Use Wine on non-Windows platforms except for WSL, which doesn't need it
@@ -34,8 +30,7 @@ export function getVersionString(
   }
   try {
     const child = spawnSync(rcedit, args, spawnOptions);
-    const result = child.output?.toString().split(',wine: ')[0];
-    return result.startsWith(',') ? result.substr(1) : result;
+    return child.status === 0 ? child.stdout.trimEnd() || undefined : undefined;
   } catch {
     return undefined;
   }
