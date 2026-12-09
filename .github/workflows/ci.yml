@@ -24,12 +24,11 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
-      - run: bun run setup:icns-wasm
+      - uses: ./.github/actions/setup-vite-plus
       - env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
-        run: bun ci
-      - uses: ./.github/actions/setup-vite-plus
-      - run: bun run lint
+        run: vp install --frozen-lockfile
+      - run: vp run lint
 
   playwright:
     runs-on: windows-latest # Doesn't work on headless ubuntu, and is slow on mac
@@ -40,7 +39,7 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
-      - run: bun run setup:icns-wasm
+      - uses: ./.github/actions/setup-vite-plus
       - id: install_windows
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
@@ -70,7 +69,9 @@ jobs:
           name: electron-file-trace-playwright
           path: ${{ runner.temp }}/electron-file-trace.csv
           retention-days: 7
-      - run: bun run test:playwright
+      - run: vp run setup:icns-wasm
+      - run: vp run build
+      - run: vp run --ignore-depends-on test:playwright
         timeout-minutes: 5
         # Useful to debug PlayWright tests failing in CI
         # env:
@@ -89,11 +90,11 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
-      - run: bun run setup:icns-wasm
+      - uses: ./.github/actions/setup-vite-plus
       - if: runner.os != 'Windows'
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
-        run: bun ci
+        run: vp install --frozen-lockfile
       - id: install_windows
         if: runner.os == 'Windows'
         env:
@@ -124,13 +125,15 @@ jobs:
           name: electron-file-trace-tests-windows
           path: ${{ runner.temp }}/electron-file-trace.csv
           retention-days: 7
+      - run: vp run setup:icns-wasm
+      - name: Build Web2Desk
+        run: vp run build
       - name: Verify build links on Windows
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          bun run build
-          bun run compile
+          vp run compile
           node dist/cli/lib/cli.js --version
-      - run: bun run --filter @web2desk/icns-wasm test
+      - run: vp run -F @web2desk/icns-wasm test
       - name: Run Vitest suite
-        run: bun run test
+        run: vp run --ignore-depends-on test

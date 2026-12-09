@@ -18,8 +18,6 @@ RUN apk add --no-cache wine \
     && mkdir /web2desk && chown node:node /web2desk \
     && ln -s /web2desk/dist/cli/lib/cli.js /usr/local/bin/web2desk
 
-COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
-
 # Use node (1000) as default user not root
 USER node
 
@@ -30,11 +28,12 @@ COPY --chown=node:node . .
 COPY --from=icns-wasm --chown=node:node /build/dist/icns-wasm ./dist/icns-wasm
 
 # Install, build, and test before caching the Electron distributables.
-RUN mkdir /tmp/web2desk-tests \
+RUN --mount=type=bind,from=bun,source=/usr/local/bin/bun,target=/usr/local/bin/bun \
+    mkdir /tmp/web2desk-tests \
     && export TMPDIR=/tmp/web2desk-tests \
-    && bun ci \
-    && bun run test:noplaywright \
-    && rm -rf /tmp/web2desk-tests ~/.bun/install/cache ~/.cache/electron \
+    && npm_config_cache=/tmp/web2desk-vp npm exec --yes --package=vite-plus@1.8.0 -- vp install --frozen-lockfile \
+    && ./node_modules/.bin/vp run --no-cache test \
+    && rm -rf /tmp/web2desk-tests /tmp/web2desk-vp ~/.bun/install/cache ~/.cache/electron \
     && chmod +x dist/cli/lib/cli.js
 
 # Verify icon conversion for all three targets and keep the Electron downloads cached.

@@ -20,9 +20,8 @@ export default defineConfig({
   build: {
     // Keep the JavaScript target in sync with the Electron TypeScript build.
     target: 'es2018',
-    outDir: '../../dist/electron/lib',
-    // The staging script also puts preload and static files here.
-    emptyOutDir: false,
+    outDir: '../../dist/intermediate/electron-bundle',
+    emptyOutDir: true,
     minify: false,
     sourcemap: true,
     lib: {
