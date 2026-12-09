@@ -93,5 +93,5 @@ done
 
 cd ~/web2desk-test
 bun ci </dev/null
-bun run test:playwright --runInBand --coverage=false </dev/null
+bun run test:playwright </dev/null
 GUEST

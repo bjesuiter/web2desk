@@ -3,9 +3,9 @@ import { getLatestFirefoxVersion } from '../../infer/browsers/inferFirefoxVersio
 import { getLatestSafariVersion } from '../../infer/browsers/inferSafariVersion';
 import { userAgent } from './userAgent';
 
-jest.mock('./../../infer/browsers/inferChromeVersion');
-jest.mock('./../../infer/browsers/inferFirefoxVersion');
-jest.mock('./../../infer/browsers/inferSafariVersion');
+vi.mock('./../../infer/browsers/inferChromeVersion');
+vi.mock('./../../infer/browsers/inferFirefoxVersion');
+vi.mock('./../../infer/browsers/inferSafariVersion');
 
 test('when a userAgent parameter is passed', async () => {
   const params = {
@@ -24,7 +24,7 @@ test('no userAgent parameter is passed', async () => {
 });
 
 test('edge userAgent parameter is passed', async () => {
-  (getChromeVersionForElectronVersion as jest.Mock).mockImplementationOnce(() =>
+  vi.mocked(getChromeVersionForElectronVersion).mockImplementationOnce(() =>
     Promise.resolve('99.0.0'),
   );
   const params = {
@@ -39,7 +39,7 @@ test('edge userAgent parameter is passed', async () => {
 });
 
 test('firefox userAgent parameter is passed', async () => {
-  (getLatestFirefoxVersion as jest.Mock).mockImplementationOnce(() =>
+  vi.mocked(getLatestFirefoxVersion).mockImplementationOnce(() =>
     Promise.resolve('100.0.0'),
   );
   const params = {
@@ -54,7 +54,7 @@ test('firefox userAgent parameter is passed', async () => {
 });
 
 test('safari userAgent parameter is passed', async () => {
-  (getLatestSafariVersion as jest.Mock).mockImplementationOnce(() =>
+  vi.mocked(getLatestSafariVersion).mockImplementationOnce(() =>
     Promise.resolve({
       majorVersion: 101,
       version: '101.0.0',
@@ -73,7 +73,7 @@ test('safari userAgent parameter is passed', async () => {
 });
 
 test('short userAgent parameter is passed with an electronVersion', async () => {
-  (getChromeVersionForElectronVersion as jest.Mock).mockImplementationOnce(() =>
+  vi.mocked(getChromeVersionForElectronVersion).mockImplementationOnce(() =>
     Promise.resolve('102.0.0'),
   );
 

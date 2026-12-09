@@ -3,8 +3,8 @@ import * as log from 'loglevel';
 import { icon } from './icon';
 import { inferIcon } from '../../infer/inferIcon';
 
-jest.mock('./../../infer/inferIcon');
-jest.mock('loglevel');
+vi.mock('./../../infer/inferIcon');
+vi.mock('loglevel', () => ({ debug: vi.fn(), warn: vi.fn() }));
 
 const mockedResult = 'icon path';
 const ICON_PARAMS_PROVIDED = {
@@ -30,7 +30,7 @@ describe('when the icon parameter is passed', () => {
 
 describe('when the icon parameter is not passed', () => {
   test('it should call inferIcon', async () => {
-    (inferIcon as jest.Mock).mockImplementationOnce(() =>
+    vi.mocked(inferIcon).mockImplementationOnce(() =>
       Promise.resolve(mockedResult),
     );
     const result = await icon(ICON_PARAMS_NEEDS_INFER);
@@ -44,7 +44,7 @@ describe('when the icon parameter is not passed', () => {
 
   describe('when inferIcon resolves with an error', () => {
     test('it should handle the error', async () => {
-      (inferIcon as jest.Mock).mockImplementationOnce(() =>
+      vi.mocked(inferIcon).mockImplementationOnce(() =>
         Promise.reject(new Error('some error')),
       );
       const result = await icon(ICON_PARAMS_NEEDS_INFER);

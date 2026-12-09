@@ -1,9 +1,10 @@
 import { getOptions, normalizePlatform } from './optionsMain';
+import type { MockInstance } from 'vitest';
 import * as asyncConfig from './asyncConfig';
 import { inferPlatform } from '../infer/inferOs';
 import { AppOptions, RawOptions } from '../../shared/lib/options/model';
 
-let asyncConfigMock: jest.SpyInstance;
+let asyncConfigMock: MockInstance<typeof asyncConfig.asyncConfig>;
 const mockedAsyncConfig: AppOptions = {
   nativefier: {
     accessibilityPrompt: false,
@@ -70,7 +71,7 @@ const mockedAsyncConfig: AppOptions = {
 };
 
 beforeAll(() => {
-  asyncConfigMock = jest
+  asyncConfigMock = vi
     .spyOn(asyncConfig, 'asyncConfig')
     .mockResolvedValue(mockedAsyncConfig);
 });

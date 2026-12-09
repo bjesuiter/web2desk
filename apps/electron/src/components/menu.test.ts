@@ -1,32 +1,33 @@
 import { BrowserWindow, MenuItemConstructorOptions } from 'electron';
+import type { MockInstance } from 'vitest';
 
-jest.mock('../helpers/helpers');
+vi.mock('../helpers/helpers');
 import { isOSX } from '../helpers/helpers';
 import { generateMenu } from './menu';
 
 describe('generateMenu', () => {
   let window: BrowserWindow;
-  const mockIsOSX: jest.SpyInstance = isOSX as jest.Mock;
-  let mockIsFullScreen: jest.SpyInstance;
-  let mockIsFullScreenable: jest.SpyInstance;
-  let mockIsSimpleFullScreen: jest.SpyInstance;
-  let mockSetFullScreen: jest.SpyInstance;
-  let mockSetSimpleFullScreen: jest.SpyInstance;
+  const mockIsOSX = vi.mocked(isOSX);
+  let mockIsFullScreen: MockInstance<BrowserWindow['isFullScreen']>;
+  let mockIsFullScreenable: MockInstance<BrowserWindow['isFullScreenable']>;
+  let mockIsSimpleFullScreen: MockInstance<BrowserWindow['isSimpleFullScreen']>;
+  let mockSetFullScreen: MockInstance<BrowserWindow['setFullScreen']>;
+  let mockSetSimpleFullScreen: MockInstance<
+    BrowserWindow['setSimpleFullScreen']
+  >;
 
   beforeEach(() => {
     window = new BrowserWindow();
     mockIsOSX.mockReset();
-    mockIsFullScreen = jest
-      .spyOn(window, 'isFullScreen')
-      .mockReturnValue(false);
-    mockIsFullScreenable = jest
+    mockIsFullScreen = vi.spyOn(window, 'isFullScreen').mockReturnValue(false);
+    mockIsFullScreenable = vi
       .spyOn(window, 'isFullScreenable')
       .mockReturnValue(true);
-    mockIsSimpleFullScreen = jest
+    mockIsSimpleFullScreen = vi
       .spyOn(window, 'isSimpleFullScreen')
       .mockReturnValue(false);
-    mockSetFullScreen = jest.spyOn(window, 'setFullScreen');
-    mockSetSimpleFullScreen = jest.spyOn(window, 'setSimpleFullScreen');
+    mockSetFullScreen = vi.spyOn(window, 'setFullScreen');
+    mockSetSimpleFullScreen = vi.spyOn(window, 'setSimpleFullScreen');
   });
 
   afterAll(() => {

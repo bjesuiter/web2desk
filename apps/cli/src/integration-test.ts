@@ -17,6 +17,12 @@ import {
 } from '../shared/lib/options/model';
 import { parseJson } from './utils/parseUtils';
 
+vi.mock(import('./constants.js'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  // The CLI source is tested directly, but packages the staged Electron app.
+  PLACEHOLDER_APP_DIR: path.resolve(__dirname, '../../../dist/cli/app'),
+}));
+
 const TEST_TARGET_URL = 'https://www.w3.org/';
 const TEST_EXPECTED_NAME = 'W3C';
 
@@ -115,9 +121,7 @@ async function checkApp(
   }
 }
 
-describe('Nativefier', () => {
-  jest.setTimeout(300000);
-
+describe('Nativefier', { timeout: 300000 }, () => {
   test.each(['darwin', 'linux'])(
     'builds a Nativefier app for platform %s',
     async (platform) => {
@@ -164,9 +168,7 @@ function generateShortcutsFile(dir: string): string {
   return filename;
 }
 
-describe('Nativefier upgrade', () => {
-  jest.setTimeout(300000);
-
+describe('Nativefier upgrade', { timeout: 300000 }, () => {
   test.each([
     { platform: 'darwin', arch: 'x64' },
     { platform: 'linux', arch: 'arm64', userAgent: 'FIREFOX 60' },

@@ -5,9 +5,9 @@ import { DEFAULT_APP_NAME } from '../../constants';
 import { inferTitle } from '../../infer/inferTitle';
 import { sanitizeFilename } from '../../utils/sanitizeFilename';
 
-jest.mock('./../../infer/inferTitle');
-jest.mock('./../../utils/sanitizeFilename');
-jest.mock('loglevel');
+vi.mock('./../../infer/inferTitle');
+vi.mock('./../../utils/sanitizeFilename');
+vi.mock('loglevel', () => ({ debug: vi.fn(), warn: vi.fn() }));
 
 const inferTitleMockedResult = 'mock name';
 const NAME_PARAMS_PROVIDED = {
@@ -24,7 +24,7 @@ const NAME_PARAMS_NEEDS_INFER = {
   },
 };
 beforeAll(() => {
-  (sanitizeFilename as jest.Mock).mockImplementation(
+  vi.mocked(sanitizeFilename).mockImplementation(
     (_, filename: string) => filename,
   );
 });
@@ -49,7 +49,7 @@ describe('well formed name parameters', () => {
 
 describe('bad name parameters', () => {
   beforeEach(() => {
-    (inferTitle as jest.Mock).mockResolvedValue(inferTitleMockedResult);
+    vi.mocked(inferTitle).mockResolvedValue(inferTitleMockedResult);
   });
 
   const params = { packager: { targetUrl: 'some url', platform: 'whatever' } };
@@ -88,7 +88,7 @@ describe('handling inferTitle results', () => {
   });
 
   test('it should return the default app name when the returned pageTitle is falsey', async () => {
-    (inferTitle as jest.Mock).mockResolvedValue(null);
+    vi.mocked(inferTitle).mockResolvedValue('');
     const result = await name(NAME_PARAMS_NEEDS_INFER);
 
     expect(result).toEqual(DEFAULT_APP_NAME);
@@ -98,7 +98,7 @@ describe('handling inferTitle results', () => {
   });
 
   test('it should return the default app name when inferTitle rejects', async () => {
-    (inferTitle as jest.Mock).mockRejectedValue('some error');
+    vi.mocked(inferTitle).mockRejectedValue('some error');
     const result = await name(NAME_PARAMS_NEEDS_INFER);
 
     expect(result).toEqual(DEFAULT_APP_NAME);

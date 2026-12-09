@@ -120,16 +120,22 @@ DOM input access.
 
 ## Tests
 
-- To run all tests, `bun run test`
-- To run only unit tests, `bun run test:unit`
-- To run only integration tests, `bun run test:integration`
-- Logging is suppressed by default in tests, to avoid polluting Jest output.
-  To get debug logs, `bun run test:withlog` or set the `LOGLEVEL` env. var.
-- For a good live experience, open two terminal panes/tabs running code/tests watchers:
-  1. Run a TSC watcher: `bun run build:watch`
-  2. Run a Jest unit tests watcher: `bun run test:watch`
-  3. Here is [a screencast of how the live-reload experience should look like](https://user-images.githubusercontent.com/522085/120407694-abdf3f00-c31b-11eb-9ab5-a531a929adb9.mp4)
-- Alternatively, you can run both test processes in the same terminal by running: `bun run watch`
+- `bun run test` runs the full Vitest suite of unit and integration tests with coverage. CI uses the same command.
+- `bun run test:unit` runs only the unit tests. `bun run test:integration` runs only the packaging and browser version tests.
+- `bun run test:playwright` runs the separate Playwright Electron suite.
+- `bun ci` builds the staged Electron app used by the integration and Playwright suites. Run `bun run build` to refresh it when changing Electron code or other packaged assets.
+- `bun run test:watch` watches unit and integration tests. `bun run test:watch:unit` watches just the unit tests. Vitest loads their TypeScript sources directly.
+- `bun run test:withlog` enables trace logging. Set `LOGLEVEL` to choose another level.
+
+For incremental local runs, use `bun run test:since-last-run`. It uses Vitest's
+experimental `--since-last-run` flag. The first run records the files each test
+suite loads in Vitest's local cache. Later runs use file modification times to
+select affected suites and rerun any suites that failed last time. Use
+`bun run test:since-last-run --clearCache` to reset the records. Run `bun run test`
+before submitting a change for full coverage, including effects from packaged
+assets or other files read outside Vitest's module loader.
+
+See the [Vitest guide to affected tests](https://vitest.dev/guide/recipes/affected-tests).
 
 ### Run the Electron tests in a macOS VM
 

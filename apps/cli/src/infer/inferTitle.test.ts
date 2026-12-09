@@ -3,7 +3,7 @@ import axios, { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { inferTitle } from './inferTitle';
 
 test('it returns the correct title', async () => {
-  const axiosGetMock = jest.spyOn(axios, 'get');
+  const axiosGetMock = vi.spyOn(axios, 'get');
   const mockedResponse: AxiosResponse<string> = {
     data: `
       <HTML>

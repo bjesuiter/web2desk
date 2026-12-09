@@ -8,8 +8,8 @@ const url = 'https://example.com';
 async function invoke(...argv: string[]) {
   let stdout = '';
   let stderr = '';
-  const build = jest
-    .fn<Promise<void>, [RawOptions]>()
+  const build = vi
+    .fn<(_options: RawOptions) => Promise<void>>()
     .mockResolvedValue(undefined);
   const exitCode = await runCli(argv, {
     process: {
