@@ -39,7 +39,7 @@
     "@types/page-icon": "^0.3.4",
     "@types/tmp": "^0.2.3",
     "@vitest/coverage-v8": "5.1.2",
-    "electron": "27.3.11",
+    "electron": "28.3.3",
     "playwright": "^1.36.2",
     "typescript": "~5.9.3",
     "vite": "^8.4.2",
