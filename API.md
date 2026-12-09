@@ -182,7 +182,12 @@ Specifies if the source code within the nativefied app should be packaged into a
 -e, --electron-version <value>
 ```
 
-Electron version without the `v`, see https://github.com/atom/electron/releases.
+Electron version without the `v`. The default, Electron 27.3.11, requires
+macOS 10.15 (Catalina) or later on Intel and macOS 11 or later on Apple
+Silicon to run a generated app. You can select an older Electron release
+explicitly when its target build is available. See the
+[Electron releases](https://github.com/electron/electron/releases)
+and [Electron 27 breaking changes](https://www.electronjs.org/docs/latest/breaking-changes/#breaking-api-changes-270).
 
 #### [icon]
 
@@ -356,6 +361,10 @@ Example of such a JSON file:
 
 _[New in 7.7.0]_ A JSON string that will be sent directly into Electron BrowserWindow options.
 See [Electron's BrowserWindow API Documentation](https://electronjs.org/docs/api/browser-window#new-browserwindowoptions) for the complete list of options.
+
+On macOS, Electron 27 removed the `appearance-based`, `light`, `dark`,
+`medium-light`, and `ultra-dark` vibrancy values. Choose a vibrancy value
+supported by your selected Electron release.
 
 Example:
 
@@ -940,7 +949,8 @@ _[New in 7.5.0]_ (macOS and Windows only) The build version of the application. 
 --darwin-dark-mode-support
 ```
 
-(macOS only) Enables Dark Mode support on macOS 10.14+.
+(macOS only) Enables Dark Mode support on macOS versions supported by the
+selected Electron runtime. Dark Mode first appeared in macOS 10.14.
 
 #### [fast-quit]
 
