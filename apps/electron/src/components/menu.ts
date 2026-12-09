@@ -5,7 +5,6 @@ import {
   BrowserWindow,
   clipboard,
   Menu,
-  MenuItem,
   MenuItemConstructorOptions,
 } from 'electron';
 
@@ -128,19 +127,15 @@ export function generateMenu(
       },
       {
         label: 'Clear App Data',
-        click: (
-          item: MenuItem,
-          focusedWindow: BrowserWindow | undefined,
-        ): void => {
+        click: (item, focusedWindow): void => {
           log.debug('Clear App Data.click', {
             item,
             focusedWindow,
             mainWindow,
           });
-          if (!focusedWindow) {
-            focusedWindow = mainWindow;
-          }
-          clearAppData(focusedWindow).catch((err) =>
+          const target =
+            focusedWindow instanceof BrowserWindow ? focusedWindow : mainWindow;
+          clearAppData(target).catch((err) =>
             log.error('clearAppData ERROR', err),
           );
         },
@@ -187,25 +182,18 @@ export function generateMenu(
         accelerator: isOSX() ? 'Ctrl+Cmd+F' : 'F11',
         enabled: mainWindow.isFullScreenable() || isOSX(),
         visible: mainWindow.isFullScreenable() || isOSX(),
-        click: (
-          item: MenuItem,
-          focusedWindow: BrowserWindow | undefined,
-        ): void => {
+        click: (item, focusedWindow): void => {
           log.debug('Toggle Full Screen.click()', {
             item,
             focusedWindow,
             isFullScreen: focusedWindow?.isFullScreen(),
             isFullScreenable: focusedWindow?.isFullScreenable(),
           });
-          if (!focusedWindow) {
-            focusedWindow = mainWindow;
-          }
-          if (focusedWindow.isFullScreenable()) {
-            focusedWindow.setFullScreen(!focusedWindow.isFullScreen());
+          const target = focusedWindow ?? mainWindow;
+          if (target.isFullScreenable()) {
+            target.setFullScreen(!target.isFullScreen());
           } else if (isOSX()) {
-            focusedWindow.setSimpleFullScreen(
-              !focusedWindow.isSimpleFullScreen(),
-            );
+            target.setSimpleFullScreen(!target.isSimpleFullScreen());
           }
         },
       },
@@ -256,12 +244,11 @@ export function generateMenu(
       {
         label: 'Toggle Developer Tools',
         accelerator: isOSX() ? 'Alt+Cmd+I' : 'Ctrl+Shift+I',
-        click: (item: MenuItem, focusedWindow: BrowserWindow | undefined) => {
+        click: (item, focusedWindow) => {
           log.debug('Toggle Developer Tools.click()', { item, focusedWindow });
-          if (!focusedWindow) {
-            focusedWindow = mainWindow;
-          }
-          focusedWindow.webContents.toggleDevTools();
+          const target =
+            focusedWindow instanceof BrowserWindow ? focusedWindow : mainWindow;
+          target.webContents.toggleDevTools();
         },
       },
     );
