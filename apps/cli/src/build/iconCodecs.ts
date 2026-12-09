@@ -79,6 +79,78 @@ function assertStaticWebp(bytes: Buffer): void {
   }
 }
 
+function icoImageSize(
+  image: Buffer,
+): { area: number; depth: number } | undefined {
+  if (
+    image.length >= 24 &&
+    image.subarray(0, 8).equals(PNG_SIGNATURE) &&
+    image.toString('latin1', 12, 16) === 'IHDR'
+  ) {
+    return { area: image.readUInt32BE(16) * image.readUInt32BE(20), depth: 32 };
+  }
+  if (image.length < 12) return undefined;
+
+  const headerSize = image.readUInt32LE(0);
+  if (headerSize === 12) {
+    // The CORE header has 16-bit dimensions and includes the AND-mask height.
+    const height = Math.floor(image.readUInt16LE(6) / 2);
+    return {
+      area: image.readUInt16LE(4) * height,
+      depth: image.readUInt16LE(10),
+    };
+  }
+  if (headerSize < 16 || headerSize > image.length) return undefined;
+
+  const height = Math.floor(Math.abs(image.readInt32LE(8)) / 2);
+  return { area: image.readInt32LE(4) * height, depth: image.readUInt16LE(14) };
+}
+
+function largestIcoImage(bytes: Buffer): Buffer {
+  const headerSize = 6;
+  const entrySize = 16;
+  const count = bytes.length >= headerSize ? bytes.readUInt16LE(4) : 0;
+  const dataStart = headerSize + count * entrySize;
+  if (count === 0 || dataStart > bytes.length) {
+    throw new Error('Invalid ICO directory');
+  }
+
+  let best:
+    | { entry: number; image: Buffer; area: number; depth: number }
+    | undefined;
+  for (let entry = headerSize; entry < dataStart; entry += entrySize) {
+    const size = bytes.readUInt32LE(entry + 8);
+    const offset = bytes.readUInt32LE(entry + 12);
+    if (offset < dataStart || offset + size > bytes.length) continue;
+
+    const image = bytes.subarray(offset, offset + size);
+    const metrics = icoImageSize(image);
+    if (!metrics || metrics.area <= 0) continue;
+    if (
+      !best ||
+      metrics.area > best.area ||
+      (metrics.area === best.area && metrics.depth > best.depth)
+    ) {
+      best = { entry, image, ...metrics };
+    }
+  }
+  if (!best) throw new Error('ICO contains no image with valid dimensions');
+  if (best.area > MAX_ICON_PIXELS)
+    throw new Error('ICO exceeds the pixel limit');
+
+  // Give ImageScript one representation so its CORE-area bug cannot change the choice.
+  const directorySize = headerSize + entrySize;
+  const selected = Buffer.alloc(
+    directorySize + Math.max(24, best.image.length),
+  );
+  bytes.copy(selected, 0, 0, headerSize);
+  selected.writeUInt16LE(1, 4);
+  bytes.copy(selected, headerSize, best.entry, best.entry + entrySize);
+  selected.writeUInt32LE(directorySize, headerSize + 12);
+  best.image.copy(selected, directorySize);
+  return selected;
+}
+
 export async function decodeIcon(bytes: Buffer): Promise<IconPixels> {
   const format = getIconFormat(bytes);
   if (!format) {
@@ -94,7 +166,8 @@ export async function decodeIcon(bytes: Buffer): Promise<IconPixels> {
   }
 
   const { Image } = await import('imagescript');
-  const image = await Image.decode(bytes, { maxPixels: MAX_ICON_PIXELS });
+  const source = format === 'ico' ? largestIcoImage(bytes) : bytes;
+  const image = await Image.decode(source, { maxPixels: MAX_ICON_PIXELS });
   return readPixels(image);
 }
 

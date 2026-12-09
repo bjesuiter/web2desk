@@ -46,6 +46,37 @@ describe('portable icon codecs', () => {
     ]);
   });
 
+  test('ranks a legacy CORE DIB using its actual dimensions', async () => {
+    const { Image } = await import('imagescript');
+    const png = Buffer.from(
+      await new Image(32, 32).fill(0xff0000ff).encodePNG(),
+    );
+    const dib = Buffer.alloc(24);
+    dib.writeUInt32LE(12, 0); // BITMAPCOREHEADER length
+    dib.writeUInt16LE(2, 4);
+    dib.writeUInt16LE(2, 6); // One color row and one AND-mask row
+    dib.writeUInt16LE(1, 8);
+    dib.writeUInt16LE(24, 10);
+    dib.set([0, 255, 0, 0, 255, 0], 12);
+
+    const directory = Buffer.alloc(38);
+    directory.writeUInt16LE(1, 2);
+    directory.writeUInt16LE(2, 4);
+    directory.set([2, 1, 0, 0, 1, 0, 24, 0], 6);
+    directory.writeUInt32LE(dib.length, 14);
+    directory.writeUInt32LE(directory.length, 18);
+    directory.set([32, 32, 0, 0, 1, 0, 32, 0], 22);
+    directory.writeUInt32LE(png.length, 30);
+    directory.writeUInt32LE(directory.length + dib.length, 34);
+
+    const { width, height, data } = await decodeIcon(
+      Buffer.concat([directory, dib, png]),
+    );
+    expect([width, height, ...data.subarray(0, 4)]).toEqual([
+      32, 32, 255, 0, 0, 255,
+    ]);
+  });
+
   test('uses the legacy AND mask when a 32-bit ICO has no alpha values', async () => {
     const bytes = Buffer.alloc(74);
     bytes.writeUInt16LE(1, 2); // ICO type
