@@ -11,6 +11,26 @@ function webpChunk(tag: string, data: Buffer): Buffer {
   return bytes;
 }
 
+function mixedIco(
+  frames: { width: number; height: number; depth: number; bytes: Buffer }[],
+): Buffer {
+  const directory = Buffer.alloc(6 + frames.length * 16);
+  directory.writeUInt16LE(1, 2);
+  directory.writeUInt16LE(frames.length, 4);
+  let offset = directory.length;
+  for (const [index, frame] of frames.entries()) {
+    const entry = 6 + index * 16;
+    directory[entry] = frame.width;
+    directory[entry + 1] = frame.height;
+    directory.writeUInt16LE(1, entry + 4);
+    directory.writeUInt16LE(frame.depth, entry + 6);
+    directory.writeUInt32LE(frame.bytes.length, entry + 8);
+    directory.writeUInt32LE(offset, entry + 12);
+    offset += frame.bytes.length;
+  }
+  return Buffer.concat([directory, ...frames.map((frame) => frame.bytes)]);
+}
+
 describe('portable icon codecs', () => {
   test.each([
     ['VP8X', Buffer.from([2, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
@@ -59,21 +79,36 @@ describe('portable icon codecs', () => {
     dib.writeUInt16LE(24, 10);
     dib.set([0, 255, 0, 0, 255, 0], 12);
 
-    const directory = Buffer.alloc(38);
-    directory.writeUInt16LE(1, 2);
-    directory.writeUInt16LE(2, 4);
-    directory.set([2, 1, 0, 0, 1, 0, 24, 0], 6);
-    directory.writeUInt32LE(dib.length, 14);
-    directory.writeUInt32LE(directory.length, 18);
-    directory.set([32, 32, 0, 0, 1, 0, 32, 0], 22);
-    directory.writeUInt32LE(png.length, 30);
-    directory.writeUInt32LE(directory.length + dib.length, 34);
-
     const { width, height, data } = await decodeIcon(
-      Buffer.concat([directory, dib, png]),
+      mixedIco([
+        { width: 2, height: 1, depth: 24, bytes: dib },
+        { width: 32, height: 32, depth: 32, bytes: png },
+      ]),
     );
     expect([width, height, ...data.subarray(0, 4)]).toEqual([
       32, 32, 255, 0, 0, 255,
+    ]);
+  });
+
+  test('keeps decoding a later OS/2 DIB in a mixed ICO', async () => {
+    const { Image } = await import('imagescript');
+    const png = Buffer.from(await new Image(1, 1).fill(0xff0000ff).encodePNG());
+    const dib = Buffer.alloc(32);
+    dib.writeUInt32LE(16, 0); // Short OS/2 bitmap header
+    dib.writeUInt32LE(2, 4);
+    dib.writeUInt32LE(2, 8);
+    dib.writeUInt16LE(1, 12);
+    dib.writeUInt16LE(24, 14);
+    dib.set([0, 255, 0, 0, 255, 0], 16);
+
+    const { width, height, data } = await decodeIcon(
+      mixedIco([
+        { width: 1, height: 1, depth: 32, bytes: png },
+        { width: 2, height: 1, depth: 24, bytes: dib },
+      ]),
+    );
+    expect([width, height, ...data.subarray(0, 4)]).toEqual([
+      2, 1, 0, 255, 0, 255,
     ]);
   });
 

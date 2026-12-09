@@ -118,6 +118,7 @@ function largestIcoImage(bytes: Buffer): Buffer {
   let best:
     | { entry: number; image: Buffer; area: number; depth: number }
     | undefined;
+  let hasCoreHeader = false;
   for (let entry = headerSize; entry < dataStart; entry += entrySize) {
     const size = bytes.readUInt32LE(entry + 8);
     const offset = bytes.readUInt32LE(entry + 12);
@@ -126,6 +127,7 @@ function largestIcoImage(bytes: Buffer): Buffer {
     const image = bytes.subarray(offset, offset + size);
     const metrics = icoImageSize(image);
     if (!metrics || metrics.area <= 0) continue;
+    hasCoreHeader ||= image.readUInt32LE(0) === 12;
     if (
       !best ||
       metrics.area > best.area ||
@@ -134,7 +136,16 @@ function largestIcoImage(bytes: Buffer): Buffer {
       best = { entry, image, ...metrics };
     }
   }
-  if (!best) throw new Error('ICO contains no image with valid dimensions');
+  // ImageScript recognizes fewer DIB headers in the first entry than in later
+  // entries. Keep its ordinary multi-image path unless CORE needs a correction.
+  if (
+    !hasCoreHeader ||
+    !best ||
+    (!best.image.subarray(0, 8).equals(PNG_SIGNATURE) &&
+      ![12, 40, 52, 56, 108, 124].includes(best.image.readUInt32LE(0)))
+  ) {
+    return bytes;
+  }
   if (best.area > MAX_ICON_PIXELS)
     throw new Error('ICO exceeds the pixel limit');
 
