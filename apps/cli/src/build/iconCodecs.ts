@@ -106,6 +106,20 @@ function icoImageSize(
   return { area: image.readInt32LE(4) * height, depth: image.readUInt16LE(14) };
 }
 
+function writeIcoProbe(bytes: Buffer, offset: number): void {
+  // Transparent 1×1 Windows DIB. ImageScript checks the first entry's header
+  // to identify the container, even when it can decode a different DIB header.
+  bytes.set([1, 1, 0, 0, 1, 0, 32, 0], 6);
+  bytes.writeUInt32LE(48, 14);
+  bytes.writeUInt32LE(offset, 18);
+  bytes.writeUInt32LE(40, offset);
+  bytes.writeUInt32LE(1, offset + 4);
+  bytes.writeUInt32LE(2, offset + 8);
+  bytes.writeUInt16LE(1, offset + 12);
+  bytes.writeUInt16LE(32, offset + 14);
+  bytes[offset + 44] = 0x80;
+}
+
 function largestIcoImage(bytes: Buffer): Buffer {
   const headerSize = 6;
   const entrySize = 16;
@@ -138,27 +152,27 @@ function largestIcoImage(bytes: Buffer): Buffer {
   }
   // ImageScript recognizes fewer DIB headers in the first entry than in later
   // entries. Keep its ordinary multi-image path unless CORE needs a correction.
-  if (
-    !hasCoreHeader ||
-    !best ||
-    (!best.image.subarray(0, 8).equals(PNG_SIGNATURE) &&
-      ![12, 40, 52, 56, 108, 124].includes(best.image.readUInt32LE(0)))
-  ) {
-    return bytes;
-  }
+  if (!hasCoreHeader || !best) return bytes;
   if (best.area > MAX_ICON_PIXELS)
     throw new Error('ICO exceeds the pixel limit');
 
-  // Give ImageScript one representation so its CORE-area bug cannot change the choice.
-  const directorySize = headerSize + entrySize;
-  const selected = Buffer.alloc(
-    directorySize + Math.max(24, best.image.length),
-  );
+  const needsProbe =
+    !best.image.subarray(0, 8).equals(PNG_SIGNATURE) &&
+    ![12, 40, 52, 56, 108, 124].includes(best.image.readUInt32LE(0));
+  if (needsProbe && best.area === 1) return bytes; // No larger image to select.
+
+  // Remove competing CORE entries before ImageScript ranks the images.
+  const selectedCount = needsProbe ? 2 : 1;
+  const directorySize = headerSize + selectedCount * entrySize;
+  const imageOffset = directorySize + (needsProbe ? 48 : 0);
+  const selected = Buffer.alloc(imageOffset + Math.max(24, best.image.length));
   bytes.copy(selected, 0, 0, headerSize);
-  selected.writeUInt16LE(1, 4);
-  bytes.copy(selected, headerSize, best.entry, best.entry + entrySize);
-  selected.writeUInt32LE(directorySize, headerSize + 12);
-  best.image.copy(selected, directorySize);
+  selected.writeUInt16LE(selectedCount, 4);
+  if (needsProbe) writeIcoProbe(selected, directorySize);
+  const entry = directorySize - entrySize;
+  bytes.copy(selected, entry, best.entry, best.entry + entrySize);
+  selected.writeUInt32LE(imageOffset, entry + 12);
+  best.image.copy(selected, imageOffset);
   return selected;
 }
 

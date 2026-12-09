@@ -31,6 +31,17 @@ function mixedIco(
   return Buffer.concat([directory, ...frames.map((frame) => frame.bytes)]);
 }
 
+function coreDib(): Buffer {
+  const dib = Buffer.alloc(24);
+  dib.writeUInt32LE(12, 0); // BITMAPCOREHEADER length
+  dib.writeUInt16LE(2, 4);
+  dib.writeUInt16LE(2, 6); // One color row and one AND-mask row
+  dib.writeUInt16LE(1, 8);
+  dib.writeUInt16LE(24, 10);
+  dib.set([255, 0, 0, 255, 0, 0], 12);
+  return dib;
+}
+
 describe('portable icon codecs', () => {
   test.each([
     ['VP8X', Buffer.from([2, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
@@ -71,17 +82,9 @@ describe('portable icon codecs', () => {
     const png = Buffer.from(
       await new Image(32, 32).fill(0xff0000ff).encodePNG(),
     );
-    const dib = Buffer.alloc(24);
-    dib.writeUInt32LE(12, 0); // BITMAPCOREHEADER length
-    dib.writeUInt16LE(2, 4);
-    dib.writeUInt16LE(2, 6); // One color row and one AND-mask row
-    dib.writeUInt16LE(1, 8);
-    dib.writeUInt16LE(24, 10);
-    dib.set([0, 255, 0, 0, 255, 0], 12);
-
     const { width, height, data } = await decodeIcon(
       mixedIco([
-        { width: 2, height: 1, depth: 24, bytes: dib },
+        { width: 2, height: 1, depth: 24, bytes: coreDib() },
         { width: 32, height: 32, depth: 32, bytes: png },
       ]),
     );
@@ -90,27 +93,34 @@ describe('portable icon codecs', () => {
     ]);
   });
 
-  test('keeps decoding a later OS/2 DIB in a mixed ICO', async () => {
-    const { Image } = await import('imagescript');
-    const png = Buffer.from(await new Image(1, 1).fill(0xff0000ff).encodePNG());
-    const dib = Buffer.alloc(32);
-    dib.writeUInt32LE(16, 0); // Short OS/2 bitmap header
-    dib.writeUInt32LE(2, 4);
-    dib.writeUInt32LE(2, 8);
-    dib.writeUInt16LE(1, 12);
-    dib.writeUInt16LE(24, 14);
-    dib.set([0, 255, 0, 0, 255, 0], 16);
+  test.each([false, true])(
+    'selects the largest OS/2 DIB with CORE present=%s',
+    async (includeCore) => {
+      const { Image } = await import('imagescript');
+      const png = Buffer.from(
+        await new Image(1, 1).fill(0xff0000ff).encodePNG(),
+      );
+      const dib = Buffer.alloc(40);
+      dib.writeUInt32LE(16, 0); // Short OS/2 bitmap header
+      dib.writeUInt32LE(2, 4);
+      dib.writeUInt32LE(4, 8);
+      dib.writeUInt16LE(1, 12);
+      dib.writeUInt16LE(24, 14);
+      dib.set([0, 255, 0, 0, 255, 0], 16);
+      dib.set([0, 255, 0, 0, 255, 0], 24);
 
-    const { width, height, data } = await decodeIcon(
-      mixedIco([
+      const frames = [
         { width: 1, height: 1, depth: 32, bytes: png },
-        { width: 2, height: 1, depth: 24, bytes: dib },
-      ]),
-    );
-    expect([width, height, ...data.subarray(0, 4)]).toEqual([
-      2, 1, 0, 255, 0, 255,
-    ]);
-  });
+        { width: 2, height: 2, depth: 24, bytes: dib },
+      ];
+      if (includeCore)
+        frames.push({ width: 2, height: 1, depth: 24, bytes: coreDib() });
+      const { width, height, data } = await decodeIcon(mixedIco(frames));
+      expect([width, height, ...data.subarray(0, 4)]).toEqual([
+        2, 2, 0, 255, 0, 255,
+      ]);
+    },
+  );
 
   test('uses the legacy AND mask when a 32-bit ICO has no alpha values', async () => {
     const bytes = Buffer.alloc(74);
