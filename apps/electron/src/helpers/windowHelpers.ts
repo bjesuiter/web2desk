@@ -194,14 +194,18 @@ export function getDefaultWindowOptions(
 export function goBack(): void {
   log.debug('onGoBack');
   withFocusedWindow((focusedWindow) => {
-    focusedWindow.webContents.goBack();
+    const { webContents } = focusedWindow;
+    const navigation = webContents.navigationHistory ?? webContents;
+    navigation.goBack();
   });
 }
 
 export function goForward(): void {
   log.debug('onGoForward');
   withFocusedWindow((focusedWindow) => {
-    focusedWindow.webContents.goForward();
+    const { webContents } = focusedWindow;
+    const navigation = webContents.navigationHistory ?? webContents;
+    navigation.goForward();
   });
 }
 
