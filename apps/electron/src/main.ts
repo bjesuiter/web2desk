@@ -21,6 +21,7 @@ import {
 } from './components/mainWindow';
 import { createTrayIcon } from './components/trayIcon';
 import {
+  isLinux,
   isOSX,
   isWayland,
   isWindows,
@@ -136,6 +137,16 @@ if (appArgs.processEnvs) {
     .forEach((key) => {
       process.env[key] = processEnvs[key];
     });
+}
+
+// Electron 36 can load both GTK3 and GTK4 on GNOME and abort at startup.
+// Keep the previous GTK3 preference unless the launcher chooses a version.
+if (
+  isLinux() &&
+  process.versions.electron?.startsWith('36.') &&
+  !app.commandLine.hasSwitch('gtk-version')
+) {
+  app.commandLine.appendSwitch('gtk-version', '3');
 }
 
 if (typeof appArgs.flashPluginDir === 'string') {
