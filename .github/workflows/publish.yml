@@ -16,6 +16,7 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
+      - run: bun run setup:icns-wasm
       - run: bun ci
       - run: bun run test:playwright
         timeout-minutes: 5
@@ -34,6 +35,7 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
       - uses: oven-sh/setup-bun@v2
+      - run: bun run setup:icns-wasm
       - run: bun ci
       - run: bun run test:noplaywright
       - uses: ./.github/actions/setup-vite-plus

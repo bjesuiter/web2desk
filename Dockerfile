@@ -1,4 +1,14 @@
 FROM --platform=linux/amd64 oven/bun:1.4.5-alpine AS bun
+FROM --platform=linux/amd64 node:24-bookworm AS build-node
+FROM --platform=linux/amd64 rust:1.100.0-bookworm AS icns-wasm
+COPY --from=build-node /usr/local/bin/node /usr/local/bin/node
+WORKDIR /build/packages/icns-wasm
+COPY packages/icns-wasm/rust-toolchain.toml packages/icns-wasm/build.mjs ./
+RUN node build.mjs --install-toolchain
+COPY packages/icns-wasm/Cargo.* packages/icns-wasm/index.cjs ./
+COPY packages/icns-wasm/src ./src
+RUN node build.mjs
+
 FROM --platform=linux/amd64 node:24-alpine
 LABEL description="Alpine image to build Nativefier apps"
 
@@ -19,6 +29,7 @@ WORKDIR /nativefier
 
 # Add sources with node as the owner so that it has the power it needs to build in /nativefier
 COPY --chown=node:node . .
+COPY --from=icns-wasm --chown=node:node /build/dist/icns-wasm ./dist/icns-wasm
 
 # Fix line endings that may have gotten mangled in Windows
 RUN find ./apps -type f -print0 | xargs -0 dos2unix

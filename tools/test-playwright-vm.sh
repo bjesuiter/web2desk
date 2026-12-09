@@ -19,6 +19,8 @@ if ! tart get "$image" >/dev/null 2>&1 ||
   exit 1
 fi
 
+icns_cache=$(node packages/icns-wasm/build.mjs)
+
 clone="web2desk-playwright-$(uuidgen | tr '[:upper:]' '[:lower:]')"
 
 cleanup() {
@@ -67,8 +69,11 @@ until "${guest[@]}" 'test "$(stat -f %Su /dev/console)" = "$(id -un)" && launchc
 done
 
 echo 'Copying the worktree and running Playwright in the guest...'
-# Send the current source, including edits and new unignored files.
-git ls-files --cached --others --exclude-standard -z |
+# Send the current source and the matching host-built WASM output.
+{
+  git ls-files --cached --others --exclude-standard -z
+  find "$icns_cache" -type f -print0
+} |
   while IFS= read -r -d '' path; do
     if [[ -f "$path" || -L "$path" ]]; then printf '%s\0' "$path"; fi
   done |
