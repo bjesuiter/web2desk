@@ -1,4 +1,6 @@
 import { execFile } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { promisify } from 'node:util';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -31,13 +33,20 @@ function sleep(milliseconds: number): Promise<void> {
 describe('Application launch', () => {
   let app: ElectronApplication;
   let appClosed = true;
+  let fixtureUrl: string;
 
   const appMainJSPath = path.join(__dirname, '..', 'app', 'lib', 'main.js');
-  const DEFAULT_CONFIG = {
-    targetUrl: 'https://example.com/',
-  } satisfies NativefierOptions;
   const INTERNAL_LINK_SELECTOR = '#internal-test-link';
   const EXTERNAL_LINK_SELECTOR = '#external-test-link';
+  const INTERNAL_PATH = '/internal-test';
+  const EXTERNAL_URL = 'https://www.iana.org/domains/example';
+  const fixtureServer = createServer((_request, response) => {
+    response.setHeader('Content-Type', 'text/html; charset=utf-8');
+    response.end(`<!doctype html>
+      <title>Web2Desk test page</title>
+      <a id="${INTERNAL_LINK_SELECTOR.slice(1)}" href="${INTERNAL_PATH}">internal</a>
+      <a id="${EXTERNAL_LINK_SELECTOR.slice(1)}" href="${EXTERNAL_URL}">external</a>`);
+  });
 
   const logFileDir = getTempDir('playwright');
 
@@ -64,9 +73,8 @@ describe('Application launch', () => {
   }
 
   const spawnApp = async (
-    playwrightConfig: NativefierOptions = { ...DEFAULT_CONFIG },
+    playwrightConfig: NativefierOptions = { targetUrl: fixtureUrl },
     awaitFirstWindow = true,
-    preventNavigation = false,
   ): Promise<Page | undefined> => {
     const consoleListener = (consoleMessage: ConsoleMessage): void => {
       const consoleMethods: Record<string, (...args: unknown[]) => unknown> = {
@@ -116,19 +124,6 @@ describe('Application launch', () => {
     });
     app.on('window', (page: Page) => {
       page.on('console', consoleListener);
-      if (preventNavigation) {
-        // Prevent page navigation so we can have a reliable test
-        page
-          .route('*', (route): void => {
-            log.info(`Preventing route: ${route.request().url()}`);
-            route.abort().catch((error) => {
-              log.error('ERROR', error);
-            });
-          })
-          .catch((error) => {
-            log.error('ERROR', error);
-          });
-      }
     });
     app.on('close', () => (appClosed = true));
     appClosed = false;
@@ -136,6 +131,10 @@ describe('Application launch', () => {
       return undefined;
     }
     const window = await app.firstWindow();
+    if (playwrightConfig.targetUrl === fixtureUrl) {
+      await window.waitForURL(fixtureUrl, { waitUntil: 'domcontentloaded' });
+      return window;
+    }
     // Wait for our initial page to finish loading, otherwise some tests will break
     let waited = 0;
     while (
@@ -149,22 +148,19 @@ describe('Application launch', () => {
     return window;
   };
 
-  const injectTestLinks = async (page: Page): Promise<void> => {
-    await page.evaluate(() => {
-      const internal = document.createElement('a');
-      internal.id = 'internal-test-link';
-      internal.href = '/internal-test';
-      internal.textContent = 'internal';
+  beforeAll(async () => {
+    fixtureServer.listen(0, '127.0.0.1');
+    await once(fixtureServer, 'listening');
+    const address = fixtureServer.address();
+    if (!address || typeof address === 'string') {
+      throw new Error('Expected the Playwright fixture to listen on TCP');
+    }
+    fixtureUrl = `http://127.0.0.1:${address.port}/`;
+  });
 
-      const external = document.createElement('a');
-      external.id = 'external-test-link';
-      external.href = 'https://www.iana.org/domains/example';
-      external.textContent = 'external';
-
-      document.body.appendChild(internal);
-      document.body.appendChild(external);
-    });
-  };
+  afterAll(async () => {
+    await fixtureServer[Symbol.asyncDispose]();
+  });
 
   beforeEach(() => {
     nukeInjects();
@@ -184,7 +180,7 @@ describe('Application launch', () => {
     const mainWindow = (await spawnApp()) as Page;
     await mainWindow.waitForLoadState('domcontentloaded');
     expect(app.windows()).toHaveLength(1);
-    expect(await mainWindow.title()).toBe('Example Domain');
+    expect(await mainWindow.title()).toBe('Web2Desk test page');
   });
 
   test('can inject some CSS', async () => {
@@ -200,9 +196,10 @@ describe('Application launch', () => {
     );
     expect(bodyStyle.backgroundColor).toBe(fuschia);
 
-    await injectTestLinks(mainWindow);
     await mainWindow.click(INTERNAL_LINK_SELECTOR);
-    await mainWindow.waitForLoadState('domcontentloaded');
+    await mainWindow.waitForURL(new URL(INTERNAL_PATH, fixtureUrl).href, {
+      waitUntil: 'domcontentloaded',
+    });
     const bodyStylePostNavigate = await mainWindow.$eval('body', (el) =>
       window.getComputedStyle(el),
     );
@@ -215,11 +212,7 @@ describe('Application launch', () => {
       'inject.js',
       `setTimeout(() => {alert("${alertMsg}"); }, 5000);`, // Buy ourselves 5 seconds to get the dialog handler setup
     );
-    const mainWindow = (await spawnApp(
-      { ...DEFAULT_CONFIG },
-      true,
-      true,
-    )) as Page;
+    const mainWindow = (await spawnApp()) as Page;
     const dialog = await mainWindow.waitForEvent('dialog');
     await dialog.dismiss();
     expect(dialog.message()).toBe(alertMsg);
@@ -227,17 +220,15 @@ describe('Application launch', () => {
 
   test('can open internal links', async () => {
     const mainWindow = (await spawnApp()) as Page;
-    await mainWindow.waitForLoadState('domcontentloaded');
-    await injectTestLinks(mainWindow);
     await mainWindow.click(INTERNAL_LINK_SELECTOR);
-    await mainWindow.waitForLoadState('domcontentloaded');
+    await mainWindow.waitForURL(new URL(INTERNAL_PATH, fixtureUrl).href, {
+      waitUntil: 'domcontentloaded',
+    });
     expect(app.windows()).toHaveLength(1);
   });
 
   test('tries to open external links', async () => {
     const mainWindow = (await spawnApp()) as Page;
-    await mainWindow.waitForLoadState('domcontentloaded');
-    await injectTestLinks(mainWindow);
 
     // Install the mock first
     await app.evaluate(({ shell }: { shell: Shell }) => {
@@ -259,21 +250,17 @@ describe('Application launch', () => {
 
     // Go pull out our value returned by our hacky global promise
     const openExternalUrl = await app.evaluate('process.openExternalPromise');
-    expect(openExternalUrl).toContain('iana.org/domains/example');
-
-    expect(openExternalUrl).not.toBe(DEFAULT_CONFIG.targetUrl);
+    expect(openExternalUrl).toBe(EXTERNAL_URL);
+    expect(mainWindow.url()).toBe(fixtureUrl);
   });
 
   nativeShortcutTest('keyboard shortcuts: zoom', async () => {
     // Reset must restore the app's configured zoom.
     const defaultZoom = 1.35;
     const mainWindow = (await spawnApp({
-      ...DEFAULT_CONFIG,
+      targetUrl: fixtureUrl,
       zoom: defaultZoom,
     })) as Page;
-    await mainWindow.waitForURL(DEFAULT_CONFIG.targetUrl, {
-      waitUntil: 'domcontentloaded',
-    });
 
     const initialScale = await mainWindow.evaluate(
       () => window.devicePixelRatio,
@@ -298,25 +285,19 @@ describe('Application launch', () => {
 
   nativeShortcutTest('keyboard shortcuts: back and forward', async () => {
     const mainWindow = (await spawnApp()) as Page;
-    await mainWindow.waitForURL(DEFAULT_CONFIG.targetUrl, {
-      waitUntil: 'domcontentloaded',
-    });
-    await injectTestLinks(mainWindow);
-
-    const internalUrl = new URL('/internal-test', DEFAULT_CONFIG.targetUrl)
-      .href;
+    const internalUrl = new URL(INTERNAL_PATH, fixtureUrl).href;
     await mainWindow.locator(INTERNAL_LINK_SELECTOR).click();
     await mainWindow.waitForURL(internalUrl, { timeout: 5000 });
 
     await pressNativeShortcut('cmd+left');
-    await mainWindow.waitForURL(DEFAULT_CONFIG.targetUrl, { timeout: 5000 });
+    await mainWindow.waitForURL(fixtureUrl, { timeout: 5000 });
 
     await pressNativeShortcut('cmd+right');
     await mainWindow.waitForURL(internalUrl, { timeout: 5000 });
   });
 
   test('no errors thrown in console', async () => {
-    await spawnApp({ ...DEFAULT_CONFIG }, false);
+    await spawnApp({ targetUrl: fixtureUrl }, false);
     const mainWindow = await app.firstWindow();
     mainWindow.addListener('console', (consoleMessage: ConsoleMessage) => {
       try {
