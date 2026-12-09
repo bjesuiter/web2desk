@@ -182,7 +182,7 @@ Specifies if the source code within the nativefied app should be packaged into a
 -e, --electron-version <value>
 ```
 
-Electron version without the `v`. The default, Electron 29.4.6, requires
+Electron version without the `v`. The default, Electron 30.5.1, requires
 macOS 10.15 (Catalina) or later on Intel and macOS 11 or later on Apple
 Silicon to run a generated app. You can select an older Electron release
 explicitly when its target build is available. See the
