@@ -1,5 +1,5 @@
 name: Set up Vite+
-description: Install the Vite+ version used for lint and format checks
+description: Install the Vite+ version used to install dependencies and run tasks
 runs:
   using: composite
   steps:

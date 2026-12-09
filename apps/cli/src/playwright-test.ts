@@ -26,7 +26,7 @@ function sleep(milliseconds: number): Promise<void> {
 
 /**
  * Debugging this? Run your playwright tests in debug mode:
- * DEBUG='pw:browser*' bun run test:playwright
+ * DEBUG='pw:browser*' vp run test:playwright
  */
 describe('Application launch', () => {
   let app: ElectronApplication;

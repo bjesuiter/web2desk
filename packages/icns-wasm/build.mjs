@@ -54,7 +54,7 @@ export function buildIcnsWasm() {
 
   if (!hasPinnedBindgen()) {
     throw new Error(
-      'Run bun run setup:icns-wasm to install the pinned WASM build tools.',
+      'Run vp run setup:icns-wasm to install the pinned WASM build tools.',
     );
   }
 

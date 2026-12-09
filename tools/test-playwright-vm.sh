@@ -82,7 +82,7 @@ echo 'Copying the worktree and running Playwright in the guest...'
 
 "${guest[@]}" /bin/bash -s <<'GUEST'
 set -euo pipefail
-export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/.vite-plus/bin:/usr/local/bin:$PATH"
 export WEB2DESK_PEEKABOO_SOCKET="$HOME/Library/Application Support/Peekaboo/bridge.sock"
 
 command -v peekaboo >/dev/null || { echo 'Install Peekaboo in the VM as described in HACKING.md.' >&2; exit 1; }
@@ -97,6 +97,11 @@ until peekaboo permissions status --bridge-socket "$WEB2DESK_PEEKABOO_SOCKET" >/
 done
 
 cd ~/web2desk-test
-bun ci </dev/null
-bun run test:playwright </dev/null
+if command -v vp >/dev/null; then
+  vp install --frozen-lockfile </dev/null
+else
+  vp_version=$(node -p "require('./package.json').devDependencies['vite-plus']")
+  npm exec --yes --package="vite-plus@$vp_version" -- vp install --frozen-lockfile </dev/null
+fi
+./node_modules/.bin/vp run test:playwright </dev/null
 GUEST

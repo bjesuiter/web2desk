@@ -4,7 +4,7 @@
 set -eo pipefail
 
 if [[ $# != 0 ]]; then
-  echo 'Usage: bun run changelog (Changesets calculates the version)' >&2
+  echo 'Usage: vp run changelog (Changesets calculates the version)' >&2
   exit 1
 fi
 
@@ -19,16 +19,16 @@ if [[ -n $(git status --porcelain) ]]; then
 fi
 
 echo 'Check whether any dependencies need updates before releasing.'
-bun outdated --recursive || true
+vp outdated --recursive || true
 echo 'Press Enter to continue, or Ctrl+C to abort.'
 read -r
 
-echo 'Did you run the pre-release smoke test (bun run test:manual)?'
+echo 'Did you run the pre-release smoke test (vp run test:manual)?'
 echo 'Press Enter to continue, or Ctrl+C to abort.'
 read -r
 
 previous_version=$(node -p "require('./apps/cli/package.json').version")
-bun run changeset version
+vp run changeset version
 version=$(node -p "require('./apps/cli/package.json').version")
 if [[ "$version" == "$previous_version" ]]; then
   echo 'ERROR: the pending changesets did not change the Web2Desk version' >&2
@@ -38,7 +38,7 @@ if git show-ref --verify --quiet "refs/tags/v$version"; then
   echo "ERROR: tag v$version already exists" >&2
   exit 1
 fi
-bun install --lockfile-only --ignore-scripts
+vp install --lockfile-only --ignore-scripts
 
 git --no-pager diff -- .changeset CHANGELOG.md apps/cli/package.json bun.lock
 echo "Press Enter to commit and tag v$version, or Ctrl+C to stop with the changes available for review."

@@ -22,10 +22,10 @@ The following commands might be helpful:
 
 ```bash
 # Run specs only
-bun run test
+vp run test
 
 # Run linter only
-bun run lint
+vp run lint
 ```
 
 Thank you so much for your contribution!

@@ -3,7 +3,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 
 if ($env:WEB2DESK_DEBUG_CI -ne 'true') {
     Write-Host 'ProcMon tracing is disabled.'
-    & bun ci
+    & vp install --frozen-lockfile
     exit $LASTEXITCODE
 }
 
@@ -176,7 +176,7 @@ function Read-ElectronTrace($InputPath) {
 
 $scratch = $null
 $capture = $null
-$bunExit = 1
+$installExit = 1
 try {
     $phase = 'preparation'
     try {
@@ -249,8 +249,8 @@ try {
         }
     }
 
-    & bun ci
-    $bunExit = $LASTEXITCODE
+    & vp install --frozen-lockfile
+    $installExit = $LASTEXITCODE
 } finally {
     try {
         if ($capture) {
@@ -260,7 +260,7 @@ try {
             Invoke-Procmon ($options + @('/NoConnect', '/OpenLog', $pml, '/SaveAs', $csv)) 30
             $rows = @(Read-ElectronTrace $csv)
             Write-Host "ProcMon capture stopped and the backing file reopened ($($rows.Count) Electron file events)."
-            if ($bunExit -ne 0 -and $rows.Count -gt 0) {
+            if ($installExit -ne 0 -and $rows.Count -gt 0) {
                 $rows | Export-Csv -LiteralPath $trace
                 Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value 'procmon_trace=true'
             }
@@ -277,4 +277,4 @@ try {
         }
     }
 }
-exit $bunExit
+exit $installExit

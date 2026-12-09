@@ -61,20 +61,20 @@ environment and install dependencies for the whole workspace:
 
 ```bash
 vp env current
-bun run setup:icns-wasm
 vp install --frozen-lockfile
+vp run setup:icns-wasm
+vp run build
 ```
 
 `.node-version` selects Node for `vp env` and GitHub Actions. The root
-`packageManager` field pins Bun. The CLI sources in `apps/cli/` and the private
-Electron template in `apps/electron/` share one `bun.lock`. With Node and Bun
-already installed, run `bun run setup:icns-wasm` followed by `bun ci`.
+`packageManager` field pins Bun, which `vp install` uses to install the workspace
+from `bun.lock`. The install and build are separate commands.
 
 The build produces the Electron template in `dist/electron/` and stages it in
 `dist/cli/app/`. The release publishes `dist/cli/` to npm. TypeScript build
 metadata and the unbundled Electron output go in `dist/intermediate/`.
 The CLI and Electron share the options model in `apps/cli/shared/`.
-With Bun's isolated linker, `bun run compile` links each unbundled output to
+With Bun's isolated linker, `vp run compile` links each unbundled output to
 its workspace's `node_modules` before running TypeScript. These links support
 local CLI and test runs. The npm tarball excludes `node_modules` and npm
 installs the published CLI's dependencies for consumers.
@@ -83,19 +83,23 @@ The private `packages/icns-wasm/` workspace builds the ICNS decoder. The
 setup command uses the workspace's pinned Rust toolchain and installs the
 matching `wasm-bindgen` CLI. Each worktree builds the decoder on its first
 build and reuses the outputs in the repository root's `dist/icns-wasm/`
-while the build inputs are unchanged. Run `bun run clean` to remove those
+while the build inputs are unchanged. Run `vp run clean` to remove those
 outputs. The npm package includes the compiled decoder and runs without Rust.
 
-Both install commands build automatically through `prepare`. To rebuild:
+To rebuild:
 
 ```bash
-bun run build    # or vp run build
+vp run build
 ```
+
+Vite+ caches the Electron bundle and standalone unit tests locally. TypeScript
+compilation, workspace links, and staging run on each build. Use
+`vp run --no-cache build` for a fresh bundle.
 
 To run the local CLI from a built checkout:
 
 ```bash
-node dist/cli/lib/cli.js --your-awesome-new-flag 'https://your-test-site.com'
+vp exec node dist/cli/lib/cli.js --your-awesome-new-flag 'https://your-test-site.com'
 ```
 
 Then run your nativefier app _through the command line too_ (to see logs & errors):
@@ -116,10 +120,10 @@ your-test-site-win32-x64/your-test-site.exe
 Install the global [Vite+ CLI](https://viteplus.dev/guide/global-cli).
 CI pins its version in `.github/actions/setup-vite-plus/action.yml`.
 
-- `bun run lint` runs Oxlint with tsrs type-aware rules and checks formatting
+- `vp run lint` runs Oxlint with tsrs type-aware rules and checks formatting
   with Oxfmt.
-- `bun run lint:fix` applies safe lint fixes and formats the source.
-- `bun run lint:format` runs only the formatter.
+- `vp run lint:fix` applies safe lint fixes and formats the source.
+- `vp run lint:format` runs only the formatter.
 
 Oxlint carries over the previous recommended and project rules where it
 supports them. Oxfmt handles type annotation spacing. Oxlint has no direct
@@ -129,18 +133,18 @@ DOM input access.
 
 ## Tests
 
-- `bun run test` runs the full Vitest suite of unit and integration tests with coverage. CI uses the same command.
-- `bun run test:unit` runs only the unit tests. `bun run test:integration` runs only the packaging and browser version tests.
-- `bun run test:playwright` runs the separate Playwright Electron suite.
-- `bun ci` builds the staged Electron app used by the integration and Playwright suites. Run `bun run build` to refresh it when changing Electron code or other packaged assets.
-- `bun run test:watch` watches unit and integration tests. `bun run test:watch:unit` watches just the unit tests. Vitest loads their TypeScript sources directly.
-- `bun run test:withlog` enables trace logging. Set `LOGLEVEL` to choose another level.
+- `vp run test` runs the full Vitest suite of unit and integration tests with coverage. CI uses the same command.
+- `vp run test:unit` runs only the unit tests. `vp run test:integration` runs only the packaging and browser version tests.
+- `vp run test:playwright` runs the separate Playwright Electron suite.
+- `vp run test`, `vp run test:integration`, and `vp run test:playwright` build the package before running the suite.
+- `vp run test:watch` watches unit and integration tests. `vp run test:watch:unit` watches just the unit tests. Vitest loads their TypeScript sources directly.
+- `vp run test:withlog` enables trace logging. Set `LOGLEVEL` to choose another level.
 
-For incremental local runs, use `bun run test:since-last-run`. It uses Vitest's
+For incremental local runs, use `vp run test:since-last-run`. It uses Vitest's
 experimental `--since-last-run` flag. The first run records the files each test
 suite loads in Vitest's local cache. Later runs use file modification times to
 select affected suites and rerun any suites that failed last time. Use
-`bun run test:since-last-run --clearCache` to reset the records. Run `bun run test`
+`vp run test:since-last-run --clearCache` to reset the records. Run `vp run test`
 before submitting a change for full coverage, including effects from packaged
 assets or other files read outside Vitest's module loader.
 
@@ -152,14 +156,14 @@ On an Apple Silicon Mac with [Tart](https://tart.run/quick-start/) and
 `bgproc`, run:
 
 ```sh
-bun run test:playwright:vm
+vp run test:playwright:vm
 ```
 
 The runner clones the local `web2desk-playwright-v1` image and boots it without
 opening a window on the host. It copies the worktree sources and the host-built
-ICNS WASM files into the guest, runs `bun ci` and the Electron tests in the
-guest desktop session, then removes the clone. The command returns the test
-exit status.
+ICNS WASM files into the guest, installs dependencies with Vite+, runs the
+Electron tests in the guest desktop session, then removes the clone. The command
+returns the test exit status.
 
 The VM run includes the native macOS keyboard shortcut tests for zoom and
 history navigation. Peekaboo sends the chords to Electron in the guest desktop
@@ -168,7 +172,8 @@ session. The regular Playwright command skips these two tests.
 To prepare the image on another host, create a Tart macOS guest named
 `web2desk-playwright-v1`. Enable Remote Login and automatic desktop login for
 the guest's `admin` account. Place the ARM64 Node and Bun binaries matching
-`.node-version` and `packageManager` in the guest's `~/.local/bin`.
+`.node-version` and `packageManager` in the guest's `~/.local/bin`. If global
+Vite+ is unavailable, the runner bootstraps the pinned version in the clone.
 Install the matching [Peekaboo app and CLI](https://github.com/openclaw/Peekaboo/releases)
 in the guest. The runner uses `Peekaboo.app`, the `peekaboo` CLI on the guest's
 PATH, and the app's default Bridge socket. Grant Accessibility to the app and
@@ -203,7 +208,7 @@ When a new major [Electron release](https://github.com/electron/electron/release
    - `package.json / devDeps / electron`
    - `apps/electron/package.json / devDeps / electron`
 4. On Windows, macOS, Linux, test for regression and crashes:
-   1. With `bun run test` and `bun run test:manual`
+   1. With `vp run test` and `vp run test:manual`
    2. With extra manual testing
 5. When confident enough, release it in a regression-spelunking-friendly way:
    1. If `main` has unreleased commits, make a patch/minor release with them, but without the major Electron bump.
@@ -229,14 +234,15 @@ So: do upgrade CLI & App deps regularly! Our release script will remind you abou
 ### Updating dependencies
 
 The root `bun.lock` records dependencies for the CLI and the Electron app.
-Run `bun outdated --recursive` to check both packages. Use `bun update` in the
-package you want to update, then commit changes to the lockfile. When updating
-the pinned Bun version, update the Bun image in `Dockerfile` too.
+Run `vp outdated --recursive` to check the workspaces. Use `vp update` in the
+package you want to update, then commit changes to the lockfile. Keep the Bun
+image in `Dockerfile` in sync with `packageManager`, and the Vite+ version in the
+Docker bootstrap and CI setup in sync with the root dev dependency.
 
 ### Changesets
 
 For changes that should appear in the next Web2Desk release, run
-`bun run changeset add` from the repository root. Select `web2desk`, choose
+`vp run changeset add` from the repository root. Select `web2desk`, choose
 `patch` for fixes, `minor` for new features, or `major` for breaking changes,
 and write a user-facing summary. Commit the new `.changeset/*.md` file with
 your change. The Electron workspace is bundled with Web2Desk, so use
@@ -247,10 +253,10 @@ your change. The Electron workspace is bundled with Web2Desk, so use
 After running the manual smoke test, start with a clean checkout of `main`:
 
 ```bash
-bun run changelog
+vp run changelog
 ```
 
-The release script runs `bun run changeset version` to consume the pending
+The release script runs `vp run changeset version` to consume the pending
 changesets, bump `apps/cli/package.json`, and write the new entry to the root
 `CHANGELOG.md`. The repository's Changesets command handles the package-local
 changelog path. Review the diff before confirming the release commit and

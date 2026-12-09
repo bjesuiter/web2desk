@@ -21,6 +21,7 @@ const icns = resolve(root, 'packages/icns-wasm');
 const cliOutput = resolve(dist, 'cli');
 const electronOutput = resolve(dist, 'electron');
 const electronIntermediate = resolve(dist, 'intermediate/electron');
+const electronBundle = resolve(dist, 'intermediate/electron-bundle');
 const copyOptions: CopySyncOptions = {
   recursive: true,
   verbatimSymlinks: true,
@@ -43,15 +44,17 @@ switch (action) {
   case 'clean':
   case 'clean:full': {
     const paths = [...buildOutputs];
-    if (
-      action === 'clean:build' &&
-      lstatSync(dist, { throwIfNoEntry: false })?.isDirectory()
-    ) {
-      paths.push(
-        ...readdirSync(dist)
-          .map((entry) => resolve(dist, entry))
-          .filter((entry) => entry !== icnsWasmOutput),
-      );
+    if (action === 'clean:build') {
+      const distEntry = lstatSync(dist, { throwIfNoEntry: false });
+      if (distEntry?.isDirectory()) {
+        paths.push(
+          ...readdirSync(dist)
+            .map((entry) => resolve(dist, entry))
+            .filter((entry) => entry !== icnsWasmOutput),
+        );
+      } else if (distEntry) {
+        paths.push(dist);
+      }
     } else {
       paths.push(dist);
     }
@@ -85,7 +88,7 @@ switch (action) {
       const dependencies = resolve(workspace, 'node_modules');
       if (!statSync(dependencies, { throwIfNoEntry: false })?.isDirectory()) {
         throw new Error(
-          `Missing ${dependencies}. Run bun ci to install dependencies.`,
+          `Missing ${dependencies}. Run vp install --frozen-lockfile to install dependencies.`,
         );
       }
 
@@ -106,6 +109,7 @@ switch (action) {
     break;
   }
   case 'stage-package-assets': {
+    cpSync(electronBundle, resolve(electronOutput, 'lib'), copyOptions);
     const icnsOutput = resolve(cliOutput, 'lib/icns-wasm');
     cpSync(buildIcnsWasm(), icnsOutput, copyOptions);
     cpSync(
