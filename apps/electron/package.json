@@ -20,7 +20,7 @@
     "source-map-support": "^0.5.21"
   },
   "devDependencies": {
-    "electron": "36.9.5"
+    "electron": "37.10.3"
   },
   "private": true
 }

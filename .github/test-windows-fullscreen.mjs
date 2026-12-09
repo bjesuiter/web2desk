@@ -15,6 +15,7 @@ const { version: defaultElectron } = createRequire(import.meta.url)(
   'electron/package.json',
 );
 const run = promisify(execFile);
+const requestUserAgents = new Map();
 
 async function eventually(read, expected) {
   const deadline = Date.now() + 5000;
@@ -75,10 +76,12 @@ async function press(app, key, modifier) {
 }
 
 async function verifyMenu(
-  url,
+  baseUrl,
   name,
   { showMenu = false, legacy = false, startFullscreen = false } = {},
 ) {
+  const fixtureUrl = new URL(name, baseUrl);
+  const url = fixtureUrl.href;
   const args = [
     '--name',
     name,
@@ -127,11 +130,13 @@ async function verifyMenu(
       node: process.versions.node,
     }));
     const ua = await page.evaluate(() => navigator.userAgent);
-    console.log(JSON.stringify({ name, ...identity, ua }));
+    const httpUa = requestUserAgents.get(fixtureUrl.pathname);
+    console.log(JSON.stringify({ name, ...identity, ua, httpUa }));
     assert.equal(identity.packaged, true);
     assert.equal(identity.arch, 'x64');
     assert.equal(identity.electron, legacy ? '33.4.11' : defaultElectron);
     assert(ua.includes(`Chrome/${identity.chrome}`), `Unexpected UA: ${ua}`);
+    assert.equal(httpUa, ua, 'HTTP and renderer user agents differ');
 
     const state = () =>
       app.evaluate(({ BrowserWindow }) => {
@@ -190,7 +195,8 @@ async function verifyMenu(
   }
 }
 
-const fixture = createServer((_request, response) => {
+const fixture = createServer((request, response) => {
+  requestUserAgents.set(request.url, request.headers['user-agent']);
   response.setHeader('Content-Type', 'text/html; charset=utf-8');
   response.end('<!doctype html><title>Full-screen test</title><p>Web2Desk</p>');
 });
