@@ -1,102 +1,72 @@
-Web2Desk is a fork of Nativefier, originally created by Goh Jia Hao.
-[The original project is unmaintained](https://github.com/nativefier/nativefier/issues/1577).
+# Web2Desk
 
-# Nativefier
+Web2Desk turns websites into desktop apps for macOS, Linux, and Windows. It
+packages each app with [Electron](https://www.electronjs.org/), detects a name
+and icon from the site when possible, and supports custom JavaScript and CSS.
 
-![Example of Nativefier app in the macOS dock](.github/dock-screenshot.png)
+![Example of a wrapped web app in the macOS Dock](.github/dock-screenshot.png)
 
-You want to make a native-looking wrapper for WhatsApp Web (or any web page).
+## Use the CLI
+
+The first Web2Desk npm release is pending. Follow the
+[source build instructions](HACKING.md#setup) and run the CLI from the checkout.
 
 ```bash
-web2desk 'web.whatsapp.com'
+node dist/cli/lib/cli.js https://web.whatsapp.com/
 ```
 
-![Walkthrough animation](.github/nativefier-walkthrough.gif)
+Once the package is published, run `npx web2desk https://web.whatsapp.com/`
+or install the command globally with `npm install -g web2desk`. The CLI
+requires [Node.js](https://nodejs.org/) 24.22.3 or later and npm 11.19.1 or later.
 
-You're done.
+The CLI defaults to the OS and architecture of the running Node process. For
+example, with native Node on Apple Silicon it creates a macOS ARM64 app. Use
+`--platform` and `--arch` to choose another target. Use `--name` or `--icon` to
+override what Web2Desk finds on the site.
 
-## Introduction
+Some icon conversions use [ImageMagick](https://imagemagick.org/) (`convert`
+and `identify`) or [GraphicsMagick](http://www.graphicsmagick.org/) (`gm`).
+Packaging Windows apps from macOS or Linux can also require
+[Wine](https://www.winehq.org/) to edit icons and metadata in the executable.
 
-Nativefier is a command-line tool to easily create a “desktop app” for any web site
-with minimal fuss. Apps are wrapped by [Electron](https://www.electronjs.org/)
-(which uses Chromium under the hood) in an OS executable (`.app`, `.exe`, etc)
-usable on Windows, macOS and Linux.
+## Build a Windows x64 app with Docker
 
-I built this because I grew tired of having to Alt-Tab to my browser and then search
-through numerous open tabs when using Messenger or
-Whatsapp Web ([HN thread](https://news.ycombinator.com/item?id=10930718)). Nativefier features:
+Build the image from the repository root. The image includes Wine and
+ImageMagick. On Apple Silicon, use a Docker setup that can run Linux amd64
+containers.
 
-- Automatically retrieval of app icon / name
-- Injection of custom JS & CSS
-- Many more, see the [API docs](API.md) or `web2desk --help`
+```bash
+docker build --platform linux/amd64 -t web2desk-local:windows-x64 .
+mkdir -p web2desk-out
+docker run --rm --platform linux/amd64 \
+  --mount "type=bind,source=$PWD/web2desk-out,target=/out" \
+  web2desk-local:windows-x64 \
+  --platform windows --arch x64 --name ExampleApp https://example.com/ /out
+```
 
-## Installation
+On the host, the app is in `web2desk-out/ExampleApp-win32-x64/`. Copy the whole
+folder to Windows and run `ExampleApp.exe`. Wine runs inside the container
+during packaging.
 
-Install Web2Desk globally with `npm install -g web2desk`. Requirements:
+To use your own icon, put `icon.png` in an `icons` directory in the checkout.
+Mount the directory read-only and pass the icon path to `--icon`.
 
-- macOS 10.13+ / Windows / Linux
-- [Node.js](https://nodejs.org/) ≥ 24.22.3 and npm ≥ 11.19.1
+```bash
+docker run --rm --platform linux/amd64 \
+  --mount "type=bind,source=$PWD/web2desk-out,target=/out" \
+  --mount "type=bind,source=$PWD/icons,target=/icons,readonly" \
+  web2desk-local:windows-x64 \
+  --platform windows --arch x64 --name ExampleApp --icon /icons/icon.png \
+  https://example.com/ /out
+```
 
-Optional dependencies:
+## Help and development
 
-- [ImageMagick](http://www.imagemagick.org/) or [GraphicsMagick](http://www.graphicsmagick.org/) to convert icons.
-  Be sure `convert` + `identify` or `gm` are in your `$PATH`.
-- [Wine](https://www.winehq.org/) to build Windows apps from non-Windows platforms.
-  Be sure `wine` is in your `$PATH`.
+- [CLI options](API.md), also available via `web2desk --help`
+- [Community recipes for individual sites](CATALOG.md)
+- [Report a bug or request a feature](https://github.com/bjesuiter/web2desk/issues)
+- [Build and development guide](HACKING.md)
+- [Changelog](CHANGELOG.md)
 
-<details>
-  <summary>Or install with Docker (click to expand)</summary>
-
-  - Pull the image from [Docker Hub](https://hub.docker.com/r/nativefier/nativefier): `docker pull nativefier/nativefier`
-  - ... or build it yourself: `docker build -t local/nativefier .`
-    (in this case, replace `nativefier/` in the below examples with `local/`)
-
-  By default, the container prints the CLI help.
-  To build e.g. a Gmail app into `~/nativefier-apps`,
-
-  ```bash
-  docker run --rm -v ~/nativefier-apps:/target/ nativefier/nativefier https://mail.google.com/ /target/
-  ```
-
-  You can pass Nativefier flags, and mount volumes to pass local files. E.g. to use an icon,
-
-  ```bash
-  docker run --rm -v ~/my-icons-folder/:/src -v $TARGET-PATH:/target nativefier/nativefier --icon /src/icon.png --name whatsApp -p linux -a x64 https://web.whatsapp.com/ /target/
-  ```
-</details>
-
-<details>
-  <summary>Or install with Snap & AUR (click to expand)</summary>
-
-  These repos are *not* managed by Nativefier maintainers; use at your own risk.
-  If using them, for your security, please inspect the build script.
-
-  - [Snap](https://snapcraft.io/nativefier)
-  - [AUR](https://aur.archlinux.org/packages/nodejs-nativefier)
-</details>
-
-## Usage
-
-To create an app for medium.com, run `web2desk 'medium.com'`.
-
-Nativefier will try to determine the app name, and well as other options that you
-can override. For example, to override the name, run `web2desk --name 'My Medium App' 'medium.com'`.
-
-**Read the [API docs](API.md) or run `web2desk --help`**
-to learn about command-line flags and configure your app.
-
-## Troubleshooting
-
-**See [CATALOG.md](CATALOG.md) for site-specific ideas & workarounds contributed by the community**.
-
-If this doesn’t help, go look at our [issue tracker](https://github.com/nativefier/nativefier/issues).
-
-## Development
-
-Help welcome on [bugs](https://github.com/nativefier/nativefier/issues?q=is%3Aopen+is%3Aissue+label%3Abug) and
-[feature requests](https://github.com/nativefier/nativefier/issues?q=is%3Aopen+is%3Aissue+label%3Afeature-request)!
-
-Docs: [Developer / build / hacking](HACKING.md), [API / flags](API.md),
-[Changelog](CHANGELOG.md).
-
-License: [MIT](LICENSE.md).
+Web2Desk is a fork of [Nativefier](https://github.com/nativefier/nativefier),
+originally created by Goh Jia Hao. It is licensed under the [MIT License](LICENSE.md).
