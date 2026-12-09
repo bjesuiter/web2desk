@@ -8,6 +8,7 @@ import {
   statSync,
   symlinkSync,
   unlinkSync,
+  type CopySyncOptions,
 } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { buildIcnsWasm, icnsWasmOutput } from '../packages/icns-wasm/build.mjs';
@@ -20,8 +21,11 @@ const icns = resolve(root, 'packages/icns-wasm');
 const cliOutput = resolve(dist, 'cli');
 const electronOutput = resolve(dist, 'electron');
 const electronIntermediate = resolve(dist, 'intermediate/electron');
-const copyOptions = { recursive: true, verbatimSymlinks: true };
-const buildOutputs = [
+const copyOptions: CopySyncOptions = {
+  recursive: true,
+  verbatimSymlinks: true,
+};
+const buildOutputs: readonly string[] = [
   'coverage',
   // Clean up output from older checkouts when switching branches.
   'app/cli/app',
@@ -32,7 +36,7 @@ const buildOutputs = [
   'app/electron/lib',
   'app/electron/dist',
 ];
-const action = process.argv[2];
+const action: string | undefined = process.argv[2];
 
 switch (action) {
   case 'clean:build':
@@ -70,13 +74,14 @@ switch (action) {
     }
     break;
   }
-  case 'link-build-dependencies':
+  case 'link-build-dependencies': {
     // Emitted CLI declarations and local JS resolve from dist. Each output
     // needs its own workspace's dependencies. npm pack excludes node_modules.
-    for (const [workspace, output] of [
+    const links: readonly [workspace: string, output: string][] = [
       [cli, cliOutput],
       [electron, electronIntermediate],
-    ]) {
+    ];
+    for (const [workspace, output] of links) {
       const dependencies = resolve(workspace, 'node_modules');
       if (!statSync(dependencies, { throwIfNoEntry: false })?.isDirectory()) {
         throw new Error(
@@ -99,6 +104,7 @@ switch (action) {
       symlinkSync(target, link, 'junction');
     }
     break;
+  }
   case 'stage-package-assets': {
     const icnsOutput = resolve(cliOutput, 'lib/icns-wasm');
     cpSync(buildIcnsWasm(), icnsOutput, copyOptions);
