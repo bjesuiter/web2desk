@@ -1,17 +1,36 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { execFileSync, spawnSync } = require('node:child_process');
+const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { PNG } = require('pngjs');
-const { decodeTrayPng } = require(resolve(process.argv[3]));
+const decoderPath = resolve(process.argv[3]);
+const { decodeIcnsRgba, decodeTrayPng } = require(decoderPath);
 
 const fixtures = process.argv[2];
 const inputs = {};
 const output = {};
+const rawOutput = {};
 
-for (const name of ['legacy', 'argb', 'png', 'jp2']) {
+const sizes = { legacy: 16, argb: 32, png: 512, jp2: 256 };
+for (const [name, size] of Object.entries(sizes)) {
   inputs[name] = readFileSync(join(fixtures, name + '.icns'));
+  rawOutput[name] = decodeIcnsRgba(inputs[name]);
+  const raw = rawOutput[name];
+  assert(Buffer.isBuffer(raw));
+  assert.deepEqual(
+    [raw.readUInt32LE(0), raw.readUInt32LE(4)],
+    [size, size],
+    name,
+  );
+  assert.equal(raw.length, 8 + size * size * 4, name);
+  assert.deepEqual(
+    [size / 8, (size * 3) / 8, (size * 3) / 4].map((x) => raw[8 + x * 4 + 3]),
+    [0, 128, 255],
+    name,
+  );
   output[name] = decodeTrayPng(inputs[name]);
   assert(Buffer.isBuffer(output[name]));
   const png = PNG.sync.read(output[name]);
@@ -51,11 +70,13 @@ const exact = inputs.jp2.subarray(8);
 const retina = inputs.png.subarray(8);
 const legacy = inputs.legacy.subarray(8);
 assert.deepEqual(decodeTrayPng(family(legacy, retina, exact)), output.jp2);
+assert.deepEqual(decodeIcnsRgba(family(legacy, exact, retina)), rawOutput.png);
 
 const badExact = Buffer.from(exact);
 badExact.fill(0, 8);
 assert.deepEqual(decodeTrayPng(family(badExact, retina)), output.png);
 assert.deepEqual(decodeTrayPng(family(badExact, exact, retina)), output.jp2);
+assert.deepEqual(decodeIcnsRgba(family(badExact, legacy)), rawOutput.legacy);
 
 const mismatchedPng = Buffer.from(retina);
 mismatchedPng.writeUInt32BE(513, 24);
@@ -78,6 +99,8 @@ assert.equal(
   255,
 );
 assert.deepEqual(decodeTrayPng(family(retina, firstChunk)), output.png);
+assert.equal(decodeIcnsRgba(family(firstChunk, retina))[11], 255);
+assert.deepEqual(decodeIcnsRgba(family(retina, firstChunk)), rawOutput.png);
 
 const rectangular = family(
   record('icm8', Buffer.alloc(16 * 12)),
@@ -110,6 +133,28 @@ assert.throws(
   () => decodeTrayPng(new Uint8Array(16 * 1024 * 1024 + 1)),
   RangeError,
 );
+const legacyPath = join(fixtures, 'legacy.icns');
+assert.deepEqual(
+  execFileSync(process.execPath, [decoderPath, legacyPath, '--rgba']),
+  rawOutput.legacy,
+);
+const work = mkdtempSync(join(tmpdir(), 'icns-verify-'));
+try {
+  const file = join(work, 'missing-pixels.icns');
+  writeFileSync(file, family(badExact));
+  const validate = () =>
+    spawnSync(process.execPath, [decoderPath, file, '--validate']);
+  const valid = validate();
+  assert.equal(valid.status, 0, valid.stderr.toString());
+  assert.equal(valid.stdout.length, 0);
+
+  writeFileSync(file, invalidLength);
+  const invalid = validate();
+  assert.equal(invalid.status, 2);
+  assert.match(invalid.stderr.toString(), /Invalid ICNS element length/);
+} finally {
+  rmSync(work, { recursive: true, force: true });
+}
 console.log(
   'Frame selection, fallback, transparent padding, and invalid input checks passed',
 );

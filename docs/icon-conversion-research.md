@@ -1,8 +1,10 @@
 # Replacing Web2desk’s icon scripts
 
+This research records the migration baseline. See [ADR 0001](adr/0001-portable-icon-formats.md) and the [CLI reference](../API.md#icon) for the shipped format contract. The [baseline snapshot](https://github.com/bjesuiter/web2desk/blob/70f7212/docs/icon-conversion-research.md) retains the original links to the shell scripts.
+
 Use Jimp for raster images, ICO input and PNG output, and `@shockpkg/icon-encoder` for ICO and ICNS output. This can replace the shell path for PNG and ICO sources. Full replacement also requires an ICNS decoder for the macOS tray path when users supply their own ICNS. Rust `icns` 0.5.0 is the strongest candidate for that decoder behind a small Node-loaded WebAssembly wrapper. The crate passed native fixture checks. Its WebAssembly build and packaging still need validation. [Jimp formats and API](https://jimp-dev.github.io/jimp/concepts/formats/) · [Shockpkg encoder API](https://github.com/shockpkg/icon-encoder#api) · [Rust icns 0.5.0 API](https://docs.rs/icns/0.5.0/icns/)
 
-## Current behavior from repository source
+## Behavior before portable conversion
 
 | Path | Behavior |
 | --- | --- |

@@ -13,10 +13,8 @@ FROM --platform=linux/amd64 node:24-alpine
 LABEL description="Alpine image to build Web2Desk apps"
 
 
-# Install dependencies and cleanup extraneous files
-RUN apk update \
-    && apk add bash wine imagemagick dos2unix \
-    && rm -rf /var/cache/apk/* \
+# Wine is used to write executable resources when targeting Windows.
+RUN apk add --no-cache wine \
     && mkdir /web2desk && chown node:node /web2desk \
     && ln -s /web2desk/dist/cli/lib/cli.js /usr/local/bin/web2desk
 
@@ -31,9 +29,6 @@ WORKDIR /web2desk
 COPY --chown=node:node . .
 COPY --from=icns-wasm --chown=node:node /build/dist/icns-wasm ./dist/icns-wasm
 
-# Fix line endings that may have gotten mangled in Windows
-RUN find ./apps -type f -print0 | xargs -0 dos2unix
-
 # Install, build, and test before caching the Electron distributables.
 RUN mkdir /tmp/web2desk-tests \
     && export TMPDIR=/tmp/web2desk-tests \
@@ -42,13 +37,22 @@ RUN mkdir /tmp/web2desk-tests \
     && rm -rf /tmp/web2desk-tests ~/.bun/install/cache ~/.cache/electron \
     && chmod +x dist/cli/lib/cli.js
 
-# Verify all three packaging targets and keep the Electron downloads cached.
+# Verify icon conversion for all three targets and keep the Electron downloads cached.
 # Remove the generated apps and temporary files within the same layer.
 RUN mkdir /tmp/web2desk \
     && export TMPDIR=/tmp/web2desk \
-    && web2desk https://github.com/bjesuiter/web2desk /tmp/web2desk \
-    && web2desk -p osx https://github.com/bjesuiter/web2desk /tmp/web2desk \
-    && web2desk -p windows https://github.com/bjesuiter/web2desk /tmp/web2desk \
+    && node dist/cli/lib/icns-wasm/index.cjs packages/icns-wasm/fixtures/png.icns > /tmp/web2desk/icon.png \
+    && web2desk --platform linux --arch x64 --name IconSmoke \
+        --icon packages/icns-wasm/fixtures/png.icns https://example.com/ /tmp/web2desk \
+    && test -s /tmp/web2desk/IconSmoke-linux-x64/resources/app/icon.png \
+    && web2desk --platform osx --arch x64 --name IconSmoke --tray true \
+        --icon /tmp/web2desk/icon.png https://example.com/ /tmp/web2desk \
+    && test -s /tmp/web2desk/IconSmoke-darwin-x64/IconSmoke.app/Contents/Resources/electron.icns \
+    && test -s /tmp/web2desk/IconSmoke-darwin-x64/IconSmoke.app/Contents/Resources/app/icon.png \
+    && web2desk --platform windows --arch x64 --name IconSmoke \
+        --icon /tmp/web2desk/icon.png https://example.com/ /tmp/web2desk \
+    && test -s /tmp/web2desk/IconSmoke-win32-x64/resources/app/icon.ico \
+    && test -s /tmp/web2desk/IconSmoke-win32-x64/IconSmoke.exe \
     && rm -rf /tmp/web2desk
 
 
