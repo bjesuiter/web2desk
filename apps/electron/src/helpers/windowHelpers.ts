@@ -195,8 +195,12 @@ export function goBack(): void {
   log.debug('onGoBack');
   withFocusedWindow((focusedWindow) => {
     const { webContents } = focusedWindow;
-    const navigation = webContents.navigationHistory ?? webContents;
-    navigation.goBack();
+    const { navigationHistory } = webContents;
+    if (typeof navigationHistory?.goBack === 'function') {
+      navigationHistory.goBack();
+    } else {
+      webContents.goBack();
+    }
   });
 }
 
@@ -204,8 +208,12 @@ export function goForward(): void {
   log.debug('onGoForward');
   withFocusedWindow((focusedWindow) => {
     const { webContents } = focusedWindow;
-    const navigation = webContents.navigationHistory ?? webContents;
-    navigation.goForward();
+    const { navigationHistory } = webContents;
+    if (typeof navigationHistory?.goForward === 'function') {
+      navigationHistory.goForward();
+    } else {
+      webContents.goForward();
+    }
   });
 }
 

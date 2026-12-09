@@ -39,9 +39,29 @@ describe('Application launch', () => {
   const INTERNAL_LINK_SELECTOR = '#internal-test-link';
   const EXTERNAL_LINK_SELECTOR = '#external-test-link';
   const INTERNAL_PATH = '/internal-test';
+  const AUTH_PATH = '/basic-auth';
+  const AUTH_HEADER = `Basic ${Buffer.from('user:pass').toString('base64')}`;
   const EXTERNAL_URL = 'https://www.iana.org/domains/example';
-  const fixtureServer = createServer((_request, response) => {
+  const fixtureServer = createServer((request, response) => {
     response.setHeader('Content-Type', 'text/html; charset=utf-8');
+    if (request.url === AUTH_PATH) {
+      const { authorization } = request.headers;
+      if (!authorization) {
+        response.writeHead(401, {
+          'WWW-Authenticate': 'Basic realm="Web2Desk"',
+        });
+        response.end('Authentication required');
+        return;
+      }
+
+      const authenticated = authorization === AUTH_HEADER;
+      response.statusCode = authenticated ? 200 : 403;
+      response.end(
+        `<!doctype html><p id="auth-result">${authenticated ? 'Success' : 'Failure'}</p>`,
+      );
+      return;
+    }
+
     response.end(`<!doctype html>
       <title>Web2Desk test page</title>
       <a id="${INTERNAL_LINK_SELECTOR.slice(1)}" href="${INTERNAL_PATH}">internal</a>
@@ -318,43 +338,29 @@ describe('Application launch', () => {
 
   test('basic auth', async () => {
     const mainWindow = (await spawnApp({
-      targetUrl: 'https://authenticationtest.com/HTTPAuth/',
+      targetUrl: new URL(AUTH_PATH, fixtureUrl).href,
       basicAuthUsername: 'user',
       basicAuthPassword: 'pass',
     })) as Page;
-    await mainWindow.waitForLoadState('networkidle');
-
-    const documentText = await mainWindow.evaluate<string>(
-      'document.documentElement.innerText',
+    expect(await mainWindow.locator('#auth-result').innerText()).toBe(
+      'Success',
     );
-
-    expect(documentText).toContain('Success');
-
-    expect(documentText).not.toContain('Failure');
   });
 
   test('basic auth - bad login', async () => {
     const mainWindow = (await spawnApp({
-      targetUrl: 'https://authenticationtest.com/HTTPAuth/',
+      targetUrl: new URL(AUTH_PATH, fixtureUrl).href,
       basicAuthUsername: 'userbad',
       basicAuthPassword: 'passbad',
     })) as Page;
-    await mainWindow.waitForLoadState('networkidle');
-
-    const documentText = await mainWindow.evaluate<string>(
-      'document.documentElement.innerText',
+    expect(await mainWindow.locator('#auth-result').innerText()).toBe(
+      'Failure',
     );
-
-    expect(documentText).not.toContain('Success');
-
-    expect(documentText).toContain('Failure');
   });
 
   test('basic auth without pre-providing', async () => {
-    const mainWindow = (await spawnApp({
-      targetUrl: 'https://authenticationtest.com/HTTPAuth/',
-    })) as Page;
-    await mainWindow.waitForLoadState('load');
+    await spawnApp({ targetUrl: new URL(AUTH_PATH, fixtureUrl).href }, false);
+    const mainWindow = await app.firstWindow();
 
     let loginWindow: Page | undefined;
     for (let i = 0; i < 50; i++) {
@@ -400,20 +406,9 @@ describe('Application launch', () => {
       log.warn('Login window closed while clicking submit; continuing.');
     }
 
-    await mainWindow.waitForURL(
-      'https://authenticationtest.com/loginSuccess/',
-      {
-        waitUntil: 'domcontentloaded',
-      },
+    expect(await mainWindow.locator('#auth-result').innerText()).toBe(
+      'Success',
     );
-
-    const documentText = await mainWindow.evaluate<string>(
-      'document.documentElement.innerText',
-    );
-
-    expect(documentText).toContain('Success');
-
-    expect(documentText).not.toContain('Failure');
   });
 });
 
