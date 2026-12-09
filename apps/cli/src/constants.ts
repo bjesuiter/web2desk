@@ -7,6 +7,8 @@ export const DEFAULT_APP_NAME = 'APP';
 //   - upgrade       package.json / "devDependencies" / "electron"
 // Doing a *major* upgrade? Read https://github.com/nativefier/nativefier/blob/master/HACKING.md#deps-major-upgrading-electron
 export const DEFAULT_ELECTRON_VERSION = '43.9.2';
+// CastLabs publishes its own set of Electron patches.
+export const DEFAULT_CASTLABS_ELECTRON_VERSION = '43.8.13';
 // https://atom.io/download/atom-shell/index.json
 // https://www.electronjs.org/releases/stable
 export const DEFAULT_CHROME_VERSION = '150.0.7871.250';

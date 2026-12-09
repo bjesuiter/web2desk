@@ -1,4 +1,5 @@
 import { getOptions, normalizePlatform } from './optionsMain';
+import axios from 'axios';
 import type { MockInstance } from 'vitest';
 import * as asyncConfig from './asyncConfig';
 import { inferPlatform } from '../infer/inferOs';
@@ -105,6 +106,29 @@ test('it should set the accessibility prompt option to true by default', async (
     }),
   );
   expect(result.nativefier.accessibilityPrompt).toEqual(true);
+});
+
+test('Widevine selects a published CastLabs patch independently of the official default', async () => {
+  const lookup = vi.spyOn(axios, 'get').mockImplementation(async (url) => {
+    if (
+      url !==
+      'https://github.com/castlabs/electron-releases/releases/tag/v43.8.13+wvcus'
+    ) {
+      throw new Error('Release unavailable');
+    }
+    return { status: 200 };
+  });
+  vi.stubEnv('ELECTRON_MIRROR', undefined);
+  try {
+    const { packager } = await getOptions({ widevine: true });
+    expect(packager.electronVersion).toBe('43.8.13+wvcus');
+    await expect(
+      getOptions({ widevine: true, electronVersion: '43.9.2' }),
+    ).rejects.toThrow('43.9.2+wvcus');
+  } finally {
+    vi.unstubAllEnvs();
+    lookup.mockRestore();
+  }
 });
 
 test.each([

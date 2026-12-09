@@ -284,6 +284,8 @@ The provided path must be the "executable" of an application packaged with a pre
 
 _[New in 11.0.2]_ Use a Widevine-enabled version of Electron for DRM playback, see https://github.com/castlabs/electron-releases.
 
+`--widevine` uses the project's CastLabs Electron pin when `--electron-version` is omitted. Pass `--electron-version` to select an exact CastLabs release for your platform and architecture.
+
 Note: some sites using Widevine (like Udemy or HBO Max) may still refuse to load videos, and require EVS-signing your Nativefier app to work. Try signing your app using CastLabs tools. See https://github.com/castlabs/electron-releases/wiki/EVS and [#1147](https://github.com/nativefier/nativefier/issues/1147#issuecomment-828750362). TL;DR:
 
 ```bash

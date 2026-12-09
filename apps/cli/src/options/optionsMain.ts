@@ -13,6 +13,7 @@ const packageJson: {
   // oxlint-disable-next-line typescript/no-var-requires
 } = require('../../package.json');
 import {
+  DEFAULT_CASTLABS_ELECTRON_VERSION,
   DEFAULT_ELECTRON_VERSION,
   PLACEHOLDER_APP_DIR,
   ELECTRON_MAJOR_VERSION,
@@ -167,9 +168,9 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
   if (options.nativefier.widevine) {
     const widevineSuffix = requestedElectronBefore16 ? '-wvvmp' : '+wvcus';
     log.debug(`Using widevine release suffix "${widevineSuffix}"`);
-    const widevineElectronVersion = `${
-      options.packager.electronVersion as string
-    }${widevineSuffix}`;
+    const castLabsVersion =
+      rawOptions.electronVersion ?? DEFAULT_CASTLABS_ELECTRON_VERSION;
+    const widevineElectronVersion = `${castLabsVersion}${widevineSuffix}`;
 
     try {
       await axios.get(
@@ -185,13 +186,9 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
     process.env.ELECTRON_MIRROR =
       'https://github.com/castlabs/electron-releases/releases/download/';
     log.warn(
-      `\nATTENTION: Using the **unofficial** Electron from castLabs`,
+      `\nATTENTION: Using unofficial Electron ${widevineElectronVersion} from CastLabs.`,
       "\nIt implements Google's Widevine Content Decryption Module (CDM) for DRM-enabled playback.",
-      `\nSimply abort & re-run without passing the widevine flag to default to ${
-        options.packager.electronVersion !== undefined
-          ? options.packager.electronVersion
-          : DEFAULT_ELECTRON_VERSION
-      }`,
+      `\nRun without --widevine to use official Electron ${rawOptions.electronVersion ?? DEFAULT_ELECTRON_VERSION}.`,
     );
   }
 
