@@ -182,12 +182,12 @@ Specifies if the source code within the nativefied app should be packaged into a
 -e, --electron-version <value>
 ```
 
-Electron version without the `v`. The default, Electron 32.3.3, requires
-macOS 10.15 (Catalina) or later on Intel and macOS 11 or later on Apple
-Silicon to run a generated app. You can select an older Electron release
+Electron version without the `v`. The default, Electron 33.4.11, requires
+macOS 11 (Big Sur) or later on Intel and Apple Silicon to run a generated
+app. You can select an older Electron release
 explicitly when its target build is available. See the
 [Electron releases](https://github.com/electron/electron/releases)
-and [Electron 27 breaking changes](https://www.electronjs.org/docs/latest/breaking-changes/#breaking-api-changes-270).
+and [Electron 33 breaking changes](https://www.electronjs.org/docs/latest/breaking-changes/#breaking-api-changes-330).
 
 Electron 32 deletes the WebSQL `databases` directory from the app's profile
 on first launch. If the site uses WebSQL, export its data with a runtime
