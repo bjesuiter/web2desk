@@ -1,43 +1,44 @@
 FROM --platform=linux/amd64 oven/bun:1.4.5-alpine AS bun
 FROM --platform=linux/amd64 node:24-alpine
-LABEL description="Alpine image to build Nativefier apps"
+LABEL description="Alpine image to build Web2Desk apps"
 
 
 # Install dependencies and cleanup extraneous files
 RUN apk update \
     && apk add bash wine imagemagick dos2unix \
     && rm -rf /var/cache/apk/* \
-    && mkdir /nativefier && chown node:node /nativefier \
-    && ln -s /nativefier/dist/cli/lib/cli.js /usr/local/bin/web2desk
+    && mkdir /web2desk && chown node:node /web2desk \
+    && ln -s /web2desk/dist/cli/lib/cli.js /usr/local/bin/web2desk
 
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 
 # Use node (1000) as default user not root
 USER node
 
-WORKDIR /nativefier
+WORKDIR /web2desk
 
-# Add sources with node as the owner so that it has the power it needs to build in /nativefier
+# Let the node user build from the copied sources.
 COPY --chown=node:node . .
 
 # Fix line endings that may have gotten mangled in Windows
 RUN find ./apps -type f -print0 | xargs -0 dos2unix
 
 # Install, build, and test before caching the Electron distributables.
-RUN bun ci \
+RUN mkdir /tmp/web2desk-tests \
+    && export TMPDIR=/tmp/web2desk-tests \
+    && bun ci \
     && bun run test:noplaywright \
-    && rm -rf /tmp/nativefier* ~/.bun/install/cache ~/.cache/electron \
+    && rm -rf /tmp/web2desk-tests ~/.bun/install/cache ~/.cache/electron \
     && chmod +x dist/cli/lib/cli.js
 
-# Run a {lin,mac,win} build
-# 1. to check installation was sucessful
-# 2. to cache electron distributables and avoid downloads at runtime
-# Also delete generated apps so they don't get added to the Docker layer
-# !Important! The `rm -rf` command must be in the same `RUN` command (using an `&&`), to not waste Docker layer space
-RUN web2desk https://github.com/nativefier/nativefier /tmp/nativefier \
-    && web2desk -p osx https://github.com/nativefier/nativefier /tmp/nativefier \
-    && web2desk -p windows https://github.com/nativefier/nativefier /tmp/nativefier \
-    && rm -rf /tmp/nativefier
+# Verify all three packaging targets and keep the Electron downloads cached.
+# Remove the generated apps and temporary files within the same layer.
+RUN mkdir /tmp/web2desk \
+    && export TMPDIR=/tmp/web2desk \
+    && web2desk https://github.com/bjesuiter/web2desk /tmp/web2desk \
+    && web2desk -p osx https://github.com/bjesuiter/web2desk /tmp/web2desk \
+    && web2desk -p windows https://github.com/bjesuiter/web2desk /tmp/web2desk \
+    && rm -rf /tmp/web2desk
 
 
 RUN echo Generated Electron cache size: $(du -sh ~/.cache/electron) \
