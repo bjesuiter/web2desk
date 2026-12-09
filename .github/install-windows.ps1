@@ -1,9 +1,16 @@
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
+function Install-Web2DeskDependencies {
+    & vp install --frozen-lockfile
+    if ($LASTEXITCODE -eq 0) {
+        & node ./node_modules/electron/install.js
+    }
+}
+
 if ($env:WEB2DESK_DEBUG_CI -ne 'true') {
     Write-Host 'ProcMon tracing is disabled.'
-    & vp install --frozen-lockfile
+    Install-Web2DeskDependencies
     exit $LASTEXITCODE
 }
 
@@ -249,7 +256,7 @@ try {
         }
     }
 
-    & vp install --frozen-lockfile
+    Install-Web2DeskDependencies
     $installExit = $LASTEXITCODE
 } finally {
     try {

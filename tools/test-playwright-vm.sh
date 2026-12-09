@@ -103,5 +103,6 @@ else
   vp_version=$(node -p "require('./package.json').devDependencies['vite-plus']")
   bun x --package "vite-plus@$vp_version" vp install --frozen-lockfile </dev/null
 fi
+node ./node_modules/electron/install.js </dev/null
 ./node_modules/.bin/vp run test:playwright </dev/null
 GUEST
