@@ -85,37 +85,43 @@ describe('Application launch', () => {
     } finally {
       await window.dispose();
     }
+    const executable = await app.evaluate(({ app }) => app.getPath('exe'));
+    const bundle = path.resolve(path.dirname(executable), '..', '..');
+    await runCommand('/usr/bin/open', ['-a', bundle], { timeout: 5000 });
     await expect
-      .poll(async () => {
-        const { stdout } = await runCommand(
-          'peekaboo',
-          [
-            'window',
-            'list',
-            '--pid',
-            pid,
-            '--bridge-socket',
-            peekabooSocket,
-            '--json',
-          ],
-          { timeout: 5000 },
-        );
-        const { data } = JSON.parse(stdout) as {
-          data: {
-            windows: Array<{
-              is_frontmost: boolean;
-              is_key: boolean;
-              is_on_screen: boolean;
-            }>;
+      .poll(
+        async () => {
+          const { stdout } = await runCommand(
+            'peekaboo',
+            [
+              'window',
+              'list',
+              '--pid',
+              pid,
+              '--bridge-socket',
+              peekabooSocket,
+              '--json',
+            ],
+            { timeout: 5000 },
+          );
+          const { data } = JSON.parse(stdout) as {
+            data: {
+              windows: Array<{
+                is_frontmost: boolean;
+                is_key: boolean;
+                is_on_screen: boolean;
+              }>;
+            };
           };
-        };
-        return data.windows.some(
-          (candidate) =>
-            candidate.is_frontmost &&
-            candidate.is_key &&
-            candidate.is_on_screen,
-        );
-      })
+          return data.windows.some(
+            (candidate) =>
+              candidate.is_frontmost &&
+              candidate.is_key &&
+              candidate.is_on_screen,
+          );
+        },
+        { timeout: 5000 },
+      )
       .toBe(true);
     await runCommand(
       'peekaboo',
