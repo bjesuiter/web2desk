@@ -29,7 +29,7 @@ WORKDIR /nativefier
 
 # Add sources with node as the owner so that it has the power it needs to build in /nativefier
 COPY --chown=node:node . .
-COPY --from=icns-wasm --chown=node:node /build/packages/icns-wasm/dist ./packages/icns-wasm/dist
+COPY --from=icns-wasm --chown=node:node /build/dist/icns-wasm ./dist/icns-wasm
 
 # Fix line endings that may have gotten mangled in Windows
 RUN find ./apps -type f -print0 | xargs -0 dos2unix

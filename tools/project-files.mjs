@@ -2,6 +2,7 @@ import {
   cpSync,
   lstatSync,
   mkdirSync,
+  readdirSync,
   readlinkSync,
   rmSync,
   statSync,
@@ -9,7 +10,7 @@ import {
   unlinkSync,
 } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { buildIcnsWasm } from '../packages/icns-wasm/build.mjs';
+import { buildIcnsWasm, icnsWasmOutput } from '../packages/icns-wasm/build.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = resolve(root, 'dist');
@@ -22,7 +23,6 @@ const electronIntermediate = resolve(dist, 'intermediate/electron');
 const copyOptions = { recursive: true, verbatimSymlinks: true };
 const buildOutputs = [
   'coverage',
-  'dist',
   // Clean up output from older checkouts when switching branches.
   'app/cli/app',
   'app/cli/lib',
@@ -35,19 +35,31 @@ const buildOutputs = [
 const action = process.argv[2];
 
 switch (action) {
+  case 'clean:build':
   case 'clean':
   case 'clean:full': {
-    const paths =
-      action === 'clean:full'
-        ? [
-            ...buildOutputs,
-            resolve(cli, 'node_modules'),
-            resolve(electron, 'node_modules'),
-            'app/cli/node_modules',
-            'app/electron/node_modules',
-            'node_modules',
-          ]
-        : buildOutputs;
+    const paths = [...buildOutputs];
+    if (
+      action === 'clean:build' &&
+      lstatSync(dist, { throwIfNoEntry: false })?.isDirectory()
+    ) {
+      paths.push(
+        ...readdirSync(dist)
+          .map((entry) => resolve(dist, entry))
+          .filter((entry) => entry !== icnsWasmOutput),
+      );
+    } else {
+      paths.push(dist);
+    }
+    if (action === 'clean:full') {
+      paths.push(
+        resolve(cli, 'node_modules'),
+        resolve(electron, 'node_modules'),
+        'app/cli/node_modules',
+        'app/electron/node_modules',
+        'node_modules',
+      );
+    }
 
     for (const path of paths) {
       rmSync(resolve(root, path), {
@@ -123,6 +135,6 @@ switch (action) {
   }
   default:
     throw new Error(
-      'Expected clean, clean:full, link-build-dependencies, or stage-package-assets',
+      'Expected clean, clean:build, clean:full, link-build-dependencies, or stage-package-assets',
     );
 }

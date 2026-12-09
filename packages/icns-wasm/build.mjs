@@ -10,9 +10,10 @@ import {
   renameSync,
   rmSync,
 } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 
 const root = import.meta.dirname;
+export const icnsWasmOutput = resolve(root, '../../dist/icns-wasm');
 const target = 'wasm32-unknown-unknown';
 const bindgenVersion = '0.2.114';
 const runtimeFiles = ['index.cjs', 'icns.js', 'icns_bg.wasm'];
@@ -42,7 +43,7 @@ export function buildIcnsWasm() {
     hash.update(createHash('sha256').update(readFileSync(input)).digest());
   }
 
-  const cache = join(root, 'dist');
+  const cache = icnsWasmOutput;
   const output = join(cache, hash.digest('hex'));
   const complete = () =>
     runtimeFiles.every((file) => existsSync(join(output, file)));

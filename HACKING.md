@@ -82,9 +82,9 @@ installs the published CLI's dependencies for consumers.
 The private `packages/icns-wasm/` workspace builds the ICNS decoder. The
 setup command uses the workspace's pinned Rust toolchain and installs the
 matching `wasm-bindgen` CLI. Each worktree builds the decoder on its first
-build and reuses the outputs in its own `packages/icns-wasm/dist/` while the
-build inputs are unchanged. The npm package includes the compiled decoder
-and runs without Rust.
+build and reuses the outputs in the repository root's `dist/icns-wasm/`
+while the build inputs are unchanged. Run `bun run clean` to remove those
+outputs. The npm package includes the compiled decoder and runs without Rust.
 
 Both install commands build automatically through `prepare`. To rebuild:
 
