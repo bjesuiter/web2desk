@@ -128,4 +128,5 @@ jobs:
           bun run build
           bun run compile
           node dist/cli/lib/cli.js --version
-      - run: bun run test:noplaywright
+      - name: Run Vitest suite
+        run: bun run test

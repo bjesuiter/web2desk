@@ -15,7 +15,7 @@ import { EventEmitter } from 'events';
   As well, please resist the urge to turn this into a reimplimentation of electron.
   When adding functions/classes, keep your implementation to only the minimal amount of code
   it takes for TypeScript to recognize what you are doing. For anything more complex (including
-  implementation code and return values) please do that within your tests via jest with
+  implementation code and return values) please do that within your tests via Vitest with
   mockImplementation or mockReturnValue.
 */
 

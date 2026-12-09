@@ -1,5 +1,5 @@
 import { shell } from 'electron';
-jest.mock('./windowHelpers');
+vi.mock('./windowHelpers');
 
 import {
   cleanupPlainText,
@@ -292,18 +292,16 @@ describe('cleanupPlainText', () => {
 });
 
 describe('openExternal', () => {
-  const mockShellOpenExternal: jest.SpyInstance = jest.spyOn(
-    shell,
-    'openExternal',
+  const mockShellOpenExternal = vi.spyOn(shell, 'openExternal');
+  const mockShowNavigationBlockedMessage = vi.mocked(
+    showNavigationBlockedMessage,
   );
-  const mockShowNavigationBlockedMessage: jest.SpyInstance =
-    showNavigationBlockedMessage as jest.Mock;
 
   beforeEach(() => {
     mockShellOpenExternal.mockReset();
     mockShowNavigationBlockedMessage
       .mockReset()
-      .mockReturnValue(Promise.resolve(undefined));
+      .mockResolvedValue({ response: 0, checkboxChecked: false });
   });
 
   afterAll(() => {
