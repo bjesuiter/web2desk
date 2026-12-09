@@ -29,8 +29,6 @@ function sleep(milliseconds: number): Promise<void> {
  * DEBUG='pw:browser*' bun run test:playwright
  */
 describe('Application launch', () => {
-  jest.setTimeout(60000);
-
   let app: ElectronApplication;
   let appClosed = true;
 

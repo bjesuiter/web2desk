@@ -10,7 +10,7 @@ src/
 *eslintrc.yml
 *tsconfig.tsbuildinfo
 *tsconfig.json
-*jestSetupFiles*
+*testSetup*
 *-test.js
 *-test.js.map
 *.test.d.ts

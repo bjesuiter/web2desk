@@ -49,7 +49,7 @@ export async function prepareMacTrayIcon(
     return undefined;
   }
 
-  const decoder = path.join(__dirname, '../icns-wasm/index.cjs');
+  const decoder = path.join(options.packager.dir, '../lib/icns-wasm/index.cjs');
   try {
     const { stdout } = await execFileAsync(process.execPath, [decoder, icon], {
       encoding: 'buffer',

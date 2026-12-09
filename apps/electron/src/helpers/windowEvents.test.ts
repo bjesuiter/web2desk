@@ -1,15 +1,17 @@
-jest.mock('./helpers');
-jest.mock('./windowEvents');
-jest.mock('./windowHelpers');
-
 import { dialog, BrowserWindow, HandlerDetails, WebContents } from 'electron';
 import { WindowOptions } from '../../../cli/shared/lib/options/model';
 import { linkIsInternal, openExternal, nativeTabsSupported } from './helpers';
-const {
-  onNewWindowHelper,
-  onWillNavigate,
-  onWillPreventUnload,
-}: {
+import * as windowEvents from './windowEvents';
+import {
+  showNavigationBlockedMessage,
+  createAboutBlankWindow,
+  createNewTab,
+} from './windowHelpers';
+
+vi.mock('./helpers');
+vi.mock('./windowHelpers');
+
+type WindowEventHandlers = {
   onNewWindowHelper: (
     options: WindowOptions,
     setupWindow: (options: WindowOptions, window: BrowserWindow) => void,
@@ -26,12 +28,10 @@ const {
     urlToGo: string,
   ) => Promise<void>;
   onWillPreventUnload: (event: unknown) => void;
-} = jest.requireActual('./windowEvents');
-import {
-  showNavigationBlockedMessage,
-  createAboutBlankWindow,
-  createNewTab,
-} from './windowHelpers';
+};
+
+const { onNewWindowHelper, onWillNavigate, onWillPreventUnload } =
+  windowEvents as unknown as WindowEventHandlers;
 
 describe('onNewWindowHelper', () => {
   const originalURL = 'https://medium.com/';
@@ -47,28 +47,25 @@ describe('onNewWindowHelper', () => {
     targetUrl: originalURL,
     zoom: 1.0,
   } as WindowOptions;
-  const mockShowNavigationBlockedMessage: jest.SpyInstance =
-    showNavigationBlockedMessage as jest.Mock;
-  const mockCreateAboutBlank: jest.SpyInstance =
-    createAboutBlankWindow as jest.Mock;
-  const mockCreateNewTab: jest.SpyInstance = createNewTab as jest.Mock;
-  const mockLinkIsInternal: jest.SpyInstance = (
-    linkIsInternal as jest.Mock
-  ).mockImplementation(() => true);
-  const mockNativeTabsSupported: jest.SpyInstance =
-    nativeTabsSupported as jest.Mock;
-  const mockOpenExternal: jest.SpyInstance = openExternal as jest.Mock;
-  const setupWindow = jest.fn();
+  const mockShowNavigationBlockedMessage = vi.mocked(
+    showNavigationBlockedMessage,
+  );
+  const mockCreateAboutBlank = vi.mocked(createAboutBlankWindow);
+  const mockCreateNewTab = vi.mocked(createNewTab);
+  const mockLinkIsInternal = vi.mocked(linkIsInternal);
+  const mockNativeTabsSupported = vi.mocked(nativeTabsSupported);
+  const mockOpenExternal = vi.mocked(openExternal);
+  const setupWindow = vi.fn();
 
   beforeEach(() => {
     mockShowNavigationBlockedMessage
       .mockReset()
-      .mockReturnValue(Promise.resolve(undefined));
+      .mockResolvedValue({ response: 0, checkboxChecked: false });
     mockCreateAboutBlank.mockReset();
     mockCreateNewTab.mockReset();
     mockLinkIsInternal.mockReset().mockReturnValue(true);
     mockNativeTabsSupported.mockReset().mockReturnValue(false);
-    mockOpenExternal.mockReset();
+    mockOpenExternal.mockReset().mockResolvedValue(undefined);
     setupWindow.mockReset();
   });
 
@@ -236,18 +233,19 @@ describe('onWillNavigate', () => {
   const internalURL = 'https://medium.com/topics/technology';
   const externalURL = 'https://www.wikipedia.org/wiki/Electron';
 
-  const mockShowNavigationBlockedMessage: jest.SpyInstance =
-    showNavigationBlockedMessage as jest.Mock;
-  const mockLinkIsInternal: jest.SpyInstance = linkIsInternal as jest.Mock;
-  const mockOpenExternal: jest.SpyInstance = openExternal as jest.Mock;
-  const preventDefault = jest.fn();
+  const mockShowNavigationBlockedMessage = vi.mocked(
+    showNavigationBlockedMessage,
+  );
+  const mockLinkIsInternal = vi.mocked(linkIsInternal);
+  const mockOpenExternal = vi.mocked(openExternal);
+  const preventDefault = vi.fn();
 
   beforeEach(() => {
     mockShowNavigationBlockedMessage
       .mockReset()
-      .mockReturnValue(Promise.resolve(undefined));
+      .mockResolvedValue({ response: 0, checkboxChecked: false });
     mockLinkIsInternal.mockReset().mockReturnValue(false);
-    mockOpenExternal.mockReset();
+    mockOpenExternal.mockReset().mockResolvedValue(undefined);
     preventDefault.mockReset();
   });
 
@@ -299,18 +297,15 @@ describe('onWillNavigate', () => {
 });
 
 describe('onWillPreventUnload', () => {
-  const mockFromWebContents: jest.SpyInstance = jest
+  const mockFromWebContents = vi
     .spyOn(BrowserWindow, 'fromWebContents')
     .mockImplementation(() => new BrowserWindow());
-  const mockShowDialog: jest.SpyInstance = jest.spyOn(
-    dialog,
-    'showMessageBoxSync',
-  );
-  const preventDefault: jest.SpyInstance = jest.fn();
+  const mockShowDialog = vi.spyOn(dialog, 'showMessageBoxSync');
+  const preventDefault = vi.fn();
 
   beforeEach(() => {
     mockFromWebContents.mockReset();
-    mockShowDialog.mockReset().mockReturnValue(undefined);
+    mockShowDialog.mockReset();
     preventDefault.mockReset();
   });
 

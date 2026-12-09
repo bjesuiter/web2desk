@@ -132,4 +132,5 @@ jobs:
           bun run compile
           node dist/cli/lib/cli.js --version
       - run: bun run --filter @web2desk/icns-wasm test
-      - run: bun run test:noplaywright
+      - name: Run Vitest suite
+        run: bun run test

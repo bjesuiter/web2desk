@@ -129,16 +129,22 @@ DOM input access.
 
 ## Tests
 
-- To run all tests, `bun run test`
-- To run only unit tests, `bun run test:unit`
-- To run only integration tests, `bun run test:integration`
-- Logging is suppressed by default in tests, to avoid polluting Jest output.
-  To get debug logs, `bun run test:withlog` or set the `LOGLEVEL` env. var.
-- For a good live experience, open two terminal panes/tabs running code/tests watchers:
-  1. Run a TSC watcher: `bun run build:watch`
-  2. Run a Jest unit tests watcher: `bun run test:watch`
-  3. Here is [a screencast of how the live-reload experience should look like](https://user-images.githubusercontent.com/522085/120407694-abdf3f00-c31b-11eb-9ab5-a531a929adb9.mp4)
-- Alternatively, you can run both test processes in the same terminal by running: `bun run watch`
+- `bun run test` runs the full Vitest suite of unit and integration tests with coverage. CI uses the same command.
+- `bun run test:unit` runs only the unit tests. `bun run test:integration` runs only the packaging and browser version tests.
+- `bun run test:playwright` runs the separate Playwright Electron suite.
+- `bun ci` builds the staged Electron app used by the integration and Playwright suites. Run `bun run build` to refresh it when changing Electron code or other packaged assets.
+- `bun run test:watch` watches unit and integration tests. `bun run test:watch:unit` watches just the unit tests. Vitest loads their TypeScript sources directly.
+- `bun run test:withlog` enables trace logging. Set `LOGLEVEL` to choose another level.
+
+For incremental local runs, use `bun run test:since-last-run`. It uses Vitest's
+experimental `--since-last-run` flag. The first run records the files each test
+suite loads in Vitest's local cache. Later runs use file modification times to
+select affected suites and rerun any suites that failed last time. Use
+`bun run test:since-last-run --clearCache` to reset the records. Run `bun run test`
+before submitting a change for full coverage, including effects from packaged
+assets or other files read outside Vitest's module loader.
+
+See the [Vitest guide to affected tests](https://vitest.dev/guide/recipes/affected-tests).
 
 ### Run the Electron tests in a macOS VM
 
@@ -200,8 +206,8 @@ When a new major [Electron release](https://github.com/electron/electron/release
    1. With `bun run test` and `bun run test:manual`
    2. With extra manual testing
 5. When confident enough, release it in a regression-spelunking-friendly way:
-   1. If `master` has unreleased commits, make a patch/minor release with them, but without the major Electron bump.
-   2. Commit your Electron major bump and release it as a major new Nativefier version. Help users identify the breaking change by using a bold **[BREAKING]** marker in `CHANGELOG.md` and in the GitHub release.
+   1. If `main` has unreleased commits, make a patch/minor release with them, but without the major Electron bump.
+   2. Add a major changeset for the Electron bump. Use a bold **[BREAKING]** marker in the changeset summary to highlight it in the release notes.
 
 ### Deps updates
 
@@ -227,17 +233,32 @@ Run `bun outdated --recursive` to check both packages. Use `bun update` in the
 package you want to update, then commit changes to the lockfile. When updating
 the pinned Bun version, update the Bun image in `Dockerfile` too.
 
+### Changesets
+
+For changes that should appear in the next Web2Desk release, run
+`bun run changeset add` from the repository root. Select `web2desk`, choose
+`patch` for fixes, `minor` for new features, or `major` for breaking changes,
+and write a user-facing summary. Commit the new `.changeset/*.md` file with
+your change. The Electron workspace is bundled with Web2Desk, so use
+`web2desk` for user-facing Electron changes too. See the [Changesets guide](https://changesets.dev/guide/writing-changesets).
+
 ### Release
 
-While on `master`, with no uncommitted changes, run:
+After running the manual smoke test, start with a clean checkout of `main`:
 
 ```bash
-bun run changelog -- $VERSION
-# With no 'v'. For example: bun run changelog -- '42.5.0'
+bun run changelog
 ```
 
-Do follow semantic versioning, and give visibility to breaking changes
-in release notes by prefixing their line with **[BREAKING]**.
+The release script runs `bun run changeset version` to consume the pending
+changesets, bump `apps/cli/package.json`, and write the new entry to the root
+`CHANGELOG.md`. The repository's Changesets command handles the package-local
+changelog path. Review the diff before confirming the release commit and
+`v<version>` tag.
+
+Push the commit and tag, then create the [GitHub Release](https://github.com/bjesuiter/web2desk/releases)
+from that tag using the generated notes. The publish workflow builds and
+publishes the staged package in `dist/cli/`.
 
 ### Triage
 
