@@ -74,7 +74,11 @@ async function press(app, key, modifier) {
   );
 }
 
-async function verifyMenu(url, name, showMenu, legacy) {
+async function verifyMenu(
+  url,
+  name,
+  { showMenu = false, legacy = false, startFullscreen = false } = {},
+) {
   const args = [
     '--name',
     name,
@@ -92,6 +96,7 @@ async function verifyMenu(url, name, showMenu, legacy) {
   if (showMenu) args.push('--show-menu-bar');
   if (legacy) args.push('--electron-version', '33.4.11');
   if (showMenu && !legacy) args.push('--conceal');
+  if (startFullscreen) args.push('--full-screen');
   const { stdout, stderr } = await run(
     process.execPath,
     [cli, ...args, url, stage],
@@ -152,6 +157,22 @@ async function verifyMenu(url, name, showMenu, legacy) {
       );
     };
 
+    if (startFullscreen) {
+      const initialState = await state();
+      console.log(
+        JSON.stringify({
+          name,
+          label: 'started in full screen',
+          ...initialState,
+        }),
+      );
+      assert.equal(initialState.fullscreen, true);
+      await press(app, 0x7a);
+      await checkState('left startup full screen via F11', false, true);
+      assert.equal(initialState.menu, legacy);
+      await copyUrl();
+    }
+
     await checkState('before F11', false, showMenu);
     await press(app, 0x7a); // F11
     await checkState('entered full screen via F11', true, legacy && showMenu);
@@ -178,10 +199,19 @@ try {
   fixture.listen(0, '127.0.0.1');
   await once(fixture, 'listening');
   const url = `http://127.0.0.1:${fixture.address().port}/`;
-  await verifyMenu(url, 'BaselineDefault', false, true);
-  await verifyMenu(url, 'BaselineMenu', true, true);
-  await verifyMenu(url, 'DefaultMenu', false, false);
-  await verifyMenu(url, 'VisibleMenu', true, false);
+  await verifyMenu(url, 'BaselineDefault', { legacy: true });
+  await verifyMenu(url, 'BaselineMenu', { legacy: true, showMenu: true });
+  await verifyMenu(url, 'DefaultMenu');
+  await verifyMenu(url, 'VisibleMenu', { showMenu: true });
+  await verifyMenu(url, 'BaselineStartupMenu', {
+    legacy: true,
+    showMenu: true,
+    startFullscreen: true,
+  });
+  await verifyMenu(url, 'StartupMenu', {
+    showMenu: true,
+    startFullscreen: true,
+  });
 } finally {
   await fixture[Symbol.asyncDispose]();
 }
