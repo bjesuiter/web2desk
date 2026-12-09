@@ -201,10 +201,11 @@ if (appArgs.lang) {
 let currentBadgeCount = 0;
 const setDockBadge = isOSX()
   ? (count?: number | string, bounce = false): void => {
-      if (count !== undefined) {
-        app.dock.setBadge(count.toString());
+      const dock = app.dock;
+      if (dock && count !== undefined) {
+        dock.setBadge(count.toString());
         if (bounce && typeof count === 'number' && count > currentBadgeCount)
-          app.dock.bounce();
+          dock.bounce();
         currentBadgeCount = typeof count === 'number' ? count : 0;
       }
     }

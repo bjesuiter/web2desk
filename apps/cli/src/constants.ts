@@ -6,10 +6,10 @@ export const DEFAULT_APP_NAME = 'APP';
 //   - upgrade apps/electron / package.json / "devDependencies" / "electron"
 //   - upgrade       package.json / "devDependencies" / "electron"
 // Doing a *major* upgrade? Read https://github.com/nativefier/nativefier/blob/master/HACKING.md#deps-major-upgrading-electron
-export const DEFAULT_ELECTRON_VERSION = '34.5.8';
+export const DEFAULT_ELECTRON_VERSION = '35.7.5';
 // https://atom.io/download/atom-shell/index.json
 // https://www.electronjs.org/releases/stable
-export const DEFAULT_CHROME_VERSION = '132.0.6834.210';
+export const DEFAULT_CHROME_VERSION = '134.0.6998.205';
 
 // Update each of these periodically
 // https://product-details.mozilla.org/1.0/firefox_versions.json

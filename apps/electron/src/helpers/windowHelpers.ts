@@ -259,7 +259,7 @@ export function injectCSS(browserWindow: BrowserWindow): void {
 
     // We must inject css early enough; so onResponseStarted is a good place.
     browserWindow.webContents.session.webRequest.onResponseStarted(
-      { urls: [] }, // Pass an empty filter list; null will not match _any_ urls
+      { urls: ['<all_urls>'] },
       (details: OnResponseStartedListenerDetails): void => {
         log.debug('onResponseStarted', {
           resourceType: details.resourceType,
