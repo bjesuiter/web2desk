@@ -76,6 +76,17 @@ jobs:
         # Useful to debug PlayWright tests failing in CI
         # env:
         #   DEBUG: pw:browser*
+      - name: Verify the packaged Windows menu through full screen
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'web2desk-fullscreen'
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          $tarball = npm pack --silent --pack-destination $stage ./dist/cli
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm install --prefix $stage --no-audit --no-fund (Join-Path $stage $tarball)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node .github/test-windows-fullscreen.mjs $stage
 
   tests:
     strategy:

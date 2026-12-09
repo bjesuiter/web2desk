@@ -182,12 +182,12 @@ Specifies if the source code within the nativefied app should be packaged into a
 -e, --electron-version <value>
 ```
 
-Electron version without the `v`. The default, Electron 33.4.11, requires
+Electron version without the `v`. The default, Electron 34.5.8, requires
 macOS 11 (Big Sur) or later on Intel and Apple Silicon to run a generated
 app. You can select an older Electron release
 explicitly when its target build is available. See the
 [Electron releases](https://github.com/electron/electron/releases)
-and [Electron 33 breaking changes](https://www.electronjs.org/docs/latest/breaking-changes/#breaking-api-changes-330).
+and [Electron 34 breaking changes](https://www.electronjs.org/docs/latest/breaking-changes/#breaking-api-changes-340).
 
 Electron 32 deletes the WebSQL `databases` directory from the app's profile
 on first launch. If the site uses WebSQL, export its data with a runtime
@@ -478,7 +478,8 @@ web2desk <your-geolocation-enabled-website> --process-envs '{"GOOGLE_API_KEY": "
 -m, --show-menu-bar
 ```
 
-Specifies if the menu bar should be shown.
+Keeps the menu bar visible in a regular window. On Windows, Electron 34
+hides the menu bar during full screen and restores it when you leave full screen.
 
 #### [single-instance]
 
