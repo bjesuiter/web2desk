@@ -76,15 +76,54 @@ describe('Application launch', () => {
   const runCommand = promisify(execFile);
 
   // The VM has its own desktop. Target the Electron process in that session.
-  async function pressNativeShortcut(chord: string): Promise<void> {
+  async function pressNativeShortcut(page: Page, chord: string): Promise<void> {
+    const pid = String(app.process().pid);
+    const window = await app.browserWindow(page);
+    try {
+      await window.evaluate((browserWindow) => browserWindow.focus());
+      await app.evaluate(({ app }) => app.focus({ steal: true }));
+    } finally {
+      await window.dispose();
+    }
+    await expect
+      .poll(async () => {
+        const { stdout } = await runCommand(
+          'peekaboo',
+          [
+            'window',
+            'list',
+            '--pid',
+            pid,
+            '--bridge-socket',
+            peekabooSocket,
+            '--json',
+          ],
+          { timeout: 5000 },
+        );
+        const { data } = JSON.parse(stdout) as {
+          data: {
+            windows: Array<{
+              is_frontmost: boolean;
+              is_key: boolean;
+              is_on_screen: boolean;
+            }>;
+          };
+        };
+        return data.windows.some(
+          (candidate) =>
+            candidate.is_frontmost &&
+            candidate.is_key &&
+            candidate.is_on_screen,
+        );
+      })
+      .toBe(true);
     await runCommand(
       'peekaboo',
       [
         'press',
         chord,
-        '--pid',
-        String(app.process().pid),
         '--foreground',
+        '--no-auto-focus',
         '--bridge-socket',
         peekabooSocket,
       ],
@@ -293,13 +332,13 @@ describe('Application launch', () => {
         { timeout: 5000 },
       );
 
-    await pressNativeShortcut('cmd+=');
+    await pressNativeShortcut(mainWindow, 'cmd+=');
     await waitForZoom(1.45 / defaultZoom);
 
-    await pressNativeShortcut('cmd+0');
+    await pressNativeShortcut(mainWindow, 'cmd+0');
     await waitForZoom(1);
 
-    await pressNativeShortcut('cmd+-');
+    await pressNativeShortcut(mainWindow, 'cmd+-');
     await waitForZoom(1.25 / defaultZoom);
   });
 
@@ -309,10 +348,10 @@ describe('Application launch', () => {
     await mainWindow.locator(INTERNAL_LINK_SELECTOR).click();
     await mainWindow.waitForURL(internalUrl, { timeout: 5000 });
 
-    await pressNativeShortcut('cmd+left');
+    await pressNativeShortcut(mainWindow, 'cmd+left');
     await mainWindow.waitForURL(fixtureUrl, { timeout: 5000 });
 
-    await pressNativeShortcut('cmd+right');
+    await pressNativeShortcut(mainWindow, 'cmd+right');
     await mainWindow.waitForURL(internalUrl, { timeout: 5000 });
   });
 
