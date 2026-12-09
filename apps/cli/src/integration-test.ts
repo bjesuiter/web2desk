@@ -291,7 +291,10 @@ describe('Nativefier upgrade', { timeout: 300000 }, () => {
       const config = parseJson<NativefierOptions>(
         fs.readFileSync(configPath, 'utf8'),
       );
-      expect(config).toMatchObject(metadata);
+      expect(config).toMatchObject({
+        ...metadata,
+        electronVersionUsed: options.electronVersion,
+      });
       if (!config) throw new Error('Missing app config');
       delete config.appVersion;
       delete config.buildVersion;
@@ -304,13 +307,16 @@ describe('Nativefier upgrade', { timeout: 300000 }, () => {
       });
 
       expect(upgradedAppPath).toBe(appPath);
-      await checkApp(upgradedAppPath, {
-        ...options,
-        electronVersion: DEFAULT_ELECTRON_VERSION,
-      });
       expect(
         parseJson<NativefierOptions>(fs.readFileSync(configPath, 'utf8')),
-      ).toMatchObject(metadata);
+      ).toMatchObject({
+        ...metadata,
+        arch: options.arch,
+        electronVersionUsed: DEFAULT_ELECTRON_VERSION,
+        isUpgrade: true,
+        name: TEST_EXPECTED_NAME,
+        targetUrl: TEST_TARGET_URL,
+      });
       const executableMetadata = execFileSync(
         'powershell.exe',
         [
