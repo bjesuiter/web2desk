@@ -5,11 +5,7 @@ import electronPackager from 'electron-packager';
 import * as fs from 'fs-extra';
 import * as log from 'loglevel';
 
-import {
-  convertIconIfNecessary,
-  isMacTarget,
-  prepareMacTrayIcon,
-} from './buildIcon';
+import { isMacTarget, prepareIcon } from './buildIcon';
 import {
   getTempDir,
   hasWine,
@@ -181,8 +177,7 @@ export async function buildNativefierApp(
   }
 
   log.info('\nConverting icons...');
-  convertIconIfNecessary(options);
-  const trayIcon = await prepareMacTrayIcon(options);
+  const trayIcon = await prepareIcon(options);
 
   log.info('\nPreparing Electron app...');
   const tmpPath = getTempDir('app', 0o755);

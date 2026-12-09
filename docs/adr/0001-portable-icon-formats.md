@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Implementation is pending.
+Accepted.
 
 ## Context
 
@@ -22,6 +22,8 @@ Accept these formats for `--icon`:
 | Static WebP | `.webp` |
 
 Reject animated WebP with a diagnostic that tells the user to supply a static image. Reject it before choosing or converting any animation frame. The first portable implementation excludes SVG, GIF, BMP, and TIFF as input formats.
+
+When converting a multi-image ICO, use the representation with the largest pixel area as the source for more detail. Downscale it when the output requires smaller dimensions. When an ICO is already suitable for Windows output, copy it unchanged to preserve all representations.
 
 Produce these icon assets:
 

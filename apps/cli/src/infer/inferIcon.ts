@@ -1,101 +1,59 @@
-import * as path from 'path';
-import { writeFile } from 'fs';
-import { promisify } from 'util';
+import { writeFile } from 'node:fs/promises';
+import * as path from 'node:path';
 
+import axios from 'axios';
 import gitCloud = require('gitcloud');
+import * as log from 'loglevel';
 import pageIcon from 'page-icon';
 
-import {
-  downloadFile,
-  DownloadResult,
-  getAllowedIconFormats,
-  getTempDir,
-} from '../helpers/helpers';
-import * as log from 'loglevel';
+import { getIconFormat } from '../build/iconCodecs';
+import { getTempDir, MAX_ICON_BYTES } from '../helpers/helpers';
 
-const writeFileAsync = promisify(writeFile);
-
-const GITCLOUD_SPACE_DELIMITER = '-';
 const GITCLOUD_URL = 'https://nativefier.github.io/nativefier-icons/';
-
-type GitCloudIcon = {
-  ext?: string;
-  name?: string;
-  score?: number;
-  url?: string;
-};
-
-function getMaxMatchScore(iconWithScores: GitCloudIcon[]): number {
-  const score = iconWithScores.reduce((maxScore, currentIcon) => {
-    const currentScore = currentIcon.score;
-    if (currentScore && currentScore > maxScore) {
-      return currentScore;
-    }
-    return maxScore;
-  }, 0);
-  log.debug('Max icon match score:', score);
-  return score;
-}
-
-function getMatchingIcons(
-  iconsWithScores: GitCloudIcon[],
-  maxScore: number,
-): GitCloudIcon[] {
-  return iconsWithScores.filter((item) => item.score === maxScore);
-}
-
-function mapIconWithMatchScore(
-  cloudIcons: { name: string; url: string }[],
-  targetUrl: string,
-): GitCloudIcon[] {
-  const normalisedTargetUrl = targetUrl.toLowerCase();
-  return cloudIcons.map((item) => {
-    const itemWords = item.name.split(GITCLOUD_SPACE_DELIMITER);
-    const score: number = itemWords.reduce(
-      (currentScore: number, word: string) => {
-        if (normalisedTargetUrl.includes(word)) {
-          return currentScore + 1;
-        }
-        return currentScore;
-      },
-      0,
-    );
-
-    return { ...item, ext: path.extname(item.url), score };
-  });
-}
+const STORE_EXTENSIONS = new Set(['.ico', '.icns', '.png']);
 
 async function inferIconFromStore(
   targetUrl: string,
-  platform: string,
-): Promise<DownloadResult | undefined> {
-  log.debug(`Inferring icon from store for ${targetUrl} on ${platform}`);
-  const allowedFormats = new Set<string | undefined>(
-    getAllowedIconFormats(platform),
-  );
-
+  preferredExtension: string,
+): Promise<Buffer | undefined> {
+  const normalizedUrl = targetUrl.toLowerCase();
   const cloudIcons = await gitCloud(GITCLOUD_URL);
-  log.debug(`Got ${cloudIcons.length} icons from gitcloud`);
-  const iconWithScores = mapIconWithMatchScore(cloudIcons, targetUrl);
-  const maxScore = getMaxMatchScore(iconWithScores);
+  let best: { score: number; ext: string; url: string } | undefined;
 
-  if (maxScore === 0) {
-    log.debug('No relevant icon in store.');
-    return undefined;
+  for (const { name, url } of cloudIcons) {
+    const ext = path.extname(new URL(url).pathname).toLowerCase();
+    if (!STORE_EXTENSIONS.has(ext)) continue;
+    const score = name
+      .split('-')
+      .filter((word) => normalizedUrl.includes(word)).length;
+    if (
+      score > (best?.score ?? 0) ||
+      (score === best?.score &&
+        ext === preferredExtension &&
+        best.ext !== preferredExtension)
+    ) {
+      best = { score, ext, url };
+    }
   }
 
-  const iconsMatchingScore = getMatchingIcons(iconWithScores, maxScore);
-  const iconsMatchingExt = iconsMatchingScore.filter((icon) =>
-    allowedFormats.has(icon.ext ?? path.extname(icon.url as string)),
-  );
-  const matchingIcon = iconsMatchingExt[0];
-  const iconUrl = matchingIcon && matchingIcon.url;
+  if (!best) return undefined;
+  const { data } = await axios.get<Buffer>(best.url, {
+    responseType: 'arraybuffer',
+    maxContentLength: MAX_ICON_BYTES,
+    signal: AbortSignal.timeout(10_000),
+  });
+  return data;
+}
 
-  if (!iconUrl) {
-    log.debug('Could not infer icon from store');
-    return undefined;
-  }
-  return downloadFile(iconUrl);
+function checkInferredIcon(
+  bytes: Buffer | undefined,
+):
+  | { data: Buffer; format: NonNullable<ReturnType<typeof getIconFormat>> }
+  | undefined {
+  if (!bytes || bytes.length > MAX_ICON_BYTES) return undefined;
+  const format = getIconFormat(bytes);
+  if (!format) return undefined;
+  return { data: bytes, format };
 }
 
 export async function inferIcon(
@@ -103,24 +61,25 @@ export async function inferIcon(
   platform: string,
 ): Promise<string | undefined> {
   log.debug(`Inferring icon for ${targetUrl} on ${platform}`);
-  const tmpDirPath = getTempDir('iconinfer');
-
-  let icon: { ext: string; data: Buffer } | undefined =
-    await inferIconFromStore(targetUrl, platform);
-  if (!icon) {
-    const ext = platform === 'win32' ? '.ico' : '.png';
-    log.debug(`Trying to extract a ${ext} icon from the page.`);
-    icon = await pageIcon(targetUrl, { ext });
+  const pageExtension = platform === 'win32' ? '.ico' : '.png';
+  const storeExtension =
+    platform === 'darwin' || platform === 'mas' ? '.icns' : pageExtension;
+  let icon;
+  try {
+    icon = checkInferredIcon(
+      await inferIconFromStore(targetUrl, storeExtension),
+    );
+  } catch (error: unknown) {
+    log.debug('Could not infer icon from store.', error);
   }
   if (!icon) {
-    return undefined;
+    log.debug(`Trying to extract a ${pageExtension} icon from the page.`);
+    const pageResult = await pageIcon(targetUrl, { ext: pageExtension });
+    icon = checkInferredIcon(pageResult?.data);
   }
-  log.debug(`Got an icon from the page.`);
+  if (!icon) return undefined;
 
-  const iconPath = path.join(tmpDirPath, `/icon${icon.ext}`);
-  log.debug(
-    `Writing ${(icon.data.length / 1024).toFixed(1)} kb icon to ${iconPath}`,
-  );
-  await writeFileAsync(iconPath, icon.data);
+  const iconPath = path.join(getTempDir('iconinfer'), `icon.${icon.format}`);
+  await writeFile(iconPath, icon.data);
   return iconPath;
 }

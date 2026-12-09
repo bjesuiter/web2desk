@@ -190,16 +190,14 @@ Electron version without the `v`, see https://github.com/atom/electron/releases.
 -i, --icon <path>
 ```
 
-Notes:
+Pass a PNG, ICO, ICNS, JPEG (`.jpg` or `.jpeg`), JPEG XL (`.jxl`), or static
+WebP (`.webp`) file. Animated WebP is rejected. Convert SVG, GIF, BMP, and TIFF
+artwork to a supported format before using it as an icon.
 
-- When packaging for Windows, must be a path to a `.ico` file.
-- When packaging for Linux, must be a path to a `.png` file.
-- When packaging for macOS, must be a `.icns` or a `.png` file if the [optional dependencies](../README.md#optional-dependencies) are installed.
-  If your `PATH` has our image-conversion dependencies (`iconutil`, and either ImageMagick `convert` + `identify`, or GraphicsMagick `gm`), Nativefier will automatically convert the `.png` to a `.icns` for you.
-
-Alternative to macOS users: [iConvertIcons](https://iconverticons.com/online/) can be used to convert `.pngs`, though it can be quite cumbersome.
-
-To retrieve the `.icns` file from the downloaded file, extract it first and press File > Get Info. Then select the icon in the top left corner of the info window and press `⌘-C`. Open Preview and press File > New from clipboard and save the `.icns` file. It took me a while to figure out how to do that and question why a `.icns` file was not simply provided in the downloaded archive.
+Web2Desk generates a multi-size ICO for Windows, an ICNS for macOS Finder and
+Dock, and a PNG for Linux and the macOS tray. When converting a multi-image
+ICO, it uses the image with the largest pixel area. A supplied ICO that is
+already suitable for Windows keeps all its representations.
 
 #### [name]
 

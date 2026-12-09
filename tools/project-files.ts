@@ -131,7 +131,7 @@ switch (action) {
       );
     }
     cpSync(electronOutput, resolve(cliOutput, 'app'), copyOptions);
-    for (const asset of ['.npmignore', 'icon-scripts', 'package.json']) {
+    for (const asset of ['.npmignore', 'package.json']) {
       cpSync(resolve(cli, asset), resolve(cliOutput, asset), copyOptions);
     }
     for (const file of ['LICENSE.md', 'README.md']) {
