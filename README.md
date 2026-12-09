@@ -24,9 +24,9 @@ example, with native Node on Apple Silicon it creates a macOS ARM64 app. Use
 `--platform` and `--arch` to choose another target. Use `--name` or `--icon` to
 override what Web2Desk finds on the site.
 
-Web2Desk handles [icon conversion](API.md#icon) in the CLI. Packaging Windows
-apps from macOS or Linux can require
-[Wine](https://www.winehq.org/) to edit icons and metadata in the executable.
+Web2Desk handles [icon conversion](API.md#icon) in the CLI. Upgrading a Windows
+app from macOS or Linux can require [Wine](https://www.winehq.org/) to read
+version information from the existing executable.
 
 ## Build a Windows x64 app with Docker
 
@@ -43,8 +43,7 @@ docker run --rm --platform linux/amd64 \
 ```
 
 On the host, the app is in `web2desk-out/ExampleApp-win32-x64/`. Copy the whole
-folder to Windows and run `ExampleApp.exe`. Wine runs inside the container
-during packaging.
+folder to Windows and run `ExampleApp.exe`.
 
 To use your own icon, put `icon.png` in an `icons` directory in the checkout.
 Mount the directory read-only and pass the icon path to `--icon`.

@@ -1,30 +1,15 @@
 import * as path from 'path';
 
-import * as electronGet from '@electron/get';
-import electronPackager from 'electron-packager';
 import * as fs from 'fs-extra';
 import * as log from 'loglevel';
 
 import { isMacTarget, prepareIcon } from './buildIcon';
-import {
-  getTempDir,
-  hasWine,
-  isWindows,
-  isWindowsAdmin,
-} from '../helpers/helpers';
+import { getTempDir, isWindows, isWindowsAdmin } from '../helpers/helpers';
 import { useOldAppOptions, findUpgradeApp } from '../helpers/upgrade/upgrade';
 import { AppOptions, RawOptions } from '../../shared/lib/options/model';
 import { getOptions } from '../options/optionsMain';
 import { prepareElectronApp } from './prepareElectronApp';
-
-const OPTIONS_REQUIRING_WINDOWS_FOR_WINDOWS_BUILD = [
-  'icon',
-  'appCopyright',
-  'appVersion',
-  'buildVersion',
-  'versionString',
-  'win32metadata',
-];
+import { getElectronDownloadOptions } from './electronChecksums';
 
 /**
  * For Windows & Linux, we have to copy over the icon to the resources/app
@@ -87,29 +72,6 @@ function isUpgrade(rawOptions: RawOptions): boolean {
     return true;
   }
   return false;
-}
-
-function trimUnprocessableOptions(options: AppOptions): void {
-  if (options.packager.platform === 'win32' && !isWindows() && !hasWine()) {
-    const optionsPresent = Object.entries(options)
-      .filter(
-        ([key, value]) =>
-          OPTIONS_REQUIRING_WINDOWS_FOR_WINDOWS_BUILD.includes(key) && !!value,
-      )
-      .map(([key]) => key);
-    if (optionsPresent.length === 0) {
-      return;
-    }
-    log.warn(
-      `*Not* setting [${optionsPresent.join(', ')}], as couldn't find Wine.`,
-      'Wine is required when packaging a Windows app under on non-Windows platforms.',
-      'Also, note that Windows apps built under non-Windows platforms without Wine *will lack* certain',
-      'features, like a correct icon and process name. Do yourself a favor and install Wine, please.',
-    );
-    for (const keyToUnset of optionsPresent) {
-      (options as unknown as Record<string, undefined>)[keyToUnset] = undefined;
-    }
-  }
 }
 
 function getOSRunHelp(platform?: string): string {
@@ -191,9 +153,18 @@ export async function buildNativefierApp(
   log.info(
     "\nPackaging... This will take a few seconds, maybe minutes if the requested Electron isn't cached yet...",
   );
-  trimUnprocessableOptions(options);
-  electronGet.initializeProxy(); // https://github.com/electron/get#proxies
-  const appPathArray = await electronPackager(options.packager);
+  const { initializeProxy } = await import('@electron/get');
+  initializeProxy();
+  const { packager } = await import('@electron/packager');
+  // Packager validates targets at runtime. Keep accepting string values from the API.
+  type PackagerOptions = Parameters<typeof packager>[0];
+  const { arch, platform } = options.packager;
+  const appPathArray = await packager({
+    ...options.packager,
+    arch: arch as PackagerOptions['arch'],
+    platform: platform as PackagerOptions['platform'],
+    download: await getElectronDownloadOptions(options.packager),
+  });
 
   log.info('\nFinalizing build...');
   let appPath = getAppPath(appPathArray);

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -304,7 +305,6 @@ describe('Nativefier upgrade', { timeout: 300000 }, () => {
     { platform: 'linux', arch: 'arm64', userAgent: 'FIREFOX 60' },
     // Exhaustive integration testing here would be neat, but takes too long.
     // -> For now, only testing a subset of platforms/archs
-    // { platform: 'win32', arch: 'x64' },
     // { platform: 'darwin', arch: 'arm64' },
     // { platform: 'linux', arch: 'x64' },
     // { platform: 'linux', arch: 'armv7l' },
@@ -335,6 +335,87 @@ describe('Nativefier upgrade', { timeout: 300000 }, () => {
       options.userAgent = baseAppOptions.userAgent;
       expect(upgradeAppPath).not.toBeUndefined();
       await checkApp(upgradeAppPath, options);
+    },
+  );
+
+  test.skipIf(process.platform !== 'win32')(
+    'recovers Windows version metadata from the executable during an upgrade',
+    async () => {
+      const metadata = {
+        appVersion: '1.2.3.4',
+        buildVersion: '5.6.7.8',
+        appCopyright: 'Web2Desk Integration Test',
+      };
+      const options: RawOptions = {
+        ...metadata,
+        arch: 'x64',
+        electronVersion: '11.2.3',
+        name: TEST_EXPECTED_NAME,
+        out: getTempDir('integtestWinUpgrade'),
+        platform: 'win32',
+        targetUrl: TEST_TARGET_URL,
+        win32metadata: { CompanyName: 'Web2Desk' },
+      };
+      const appPath = await buildNativefierApp(options);
+      const configPath = path.join(
+        appPath,
+        'resources',
+        'app',
+        'nativefier.json',
+      );
+      const config = parseJson<NativefierOptions>(
+        fs.readFileSync(configPath, 'utf8'),
+      );
+      expect(config).toMatchObject({
+        ...metadata,
+        electronVersionUsed: options.electronVersion,
+      });
+      if (!config) throw new Error('Missing app config');
+      delete config.appVersion;
+      delete config.buildVersion;
+      delete config.appCopyright;
+      fs.writeFileSync(configPath, JSON.stringify(config));
+
+      const upgradedAppPath = await buildNativefierApp({
+        upgrade: appPath,
+        overwrite: true,
+      });
+
+      expect(upgradedAppPath).toBe(appPath);
+      expect(
+        parseJson<NativefierOptions>(fs.readFileSync(configPath, 'utf8')),
+      ).toMatchObject({
+        ...metadata,
+        arch: options.arch,
+        electronVersionUsed: DEFAULT_ELECTRON_VERSION,
+        isUpgrade: true,
+        name: TEST_EXPECTED_NAME,
+        targetUrl: TEST_TARGET_URL,
+      });
+      const executableMetadata = execFileSync(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          '[System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:WEB2DESK_TEST_EXE) | Select-Object ProductVersion,FileVersion,LegalCopyright,CompanyName | ConvertTo-Json -Compress',
+        ],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            WEB2DESK_TEST_EXE: path.join(appPath, `${TEST_EXPECTED_NAME}.exe`),
+          },
+        },
+      );
+      expect(
+        parseJson<Record<string, string>>(executableMetadata),
+      ).toMatchObject({
+        ProductVersion: metadata.appVersion,
+        FileVersion: metadata.buildVersion,
+        LegalCopyright: metadata.appCopyright,
+        CompanyName: 'Web2Desk',
+      });
     },
   );
 });

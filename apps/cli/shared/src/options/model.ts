@@ -1,6 +1,9 @@
 import { CreateOptions } from '@electron/asar';
 import { randomUUID } from 'crypto';
-import * as electronPackager from 'electron-packager';
+import type {
+  Options as PackagerOptions,
+  Win32MetadataOptions,
+} from '@electron/packager' assert { 'resolution-mode': 'import' };
 
 export type TitleBarValue =
   | 'default'
@@ -9,8 +12,13 @@ export type TitleBarValue =
   | 'customButtonsOnHover';
 export type TrayValue = 'true' | 'false' | 'start-in-tray';
 
-export interface ElectronPackagerOptions extends electronPackager.Options {
+export interface ElectronPackagerOptions extends Omit<
+  PackagerOptions,
+  'arch' | 'asar' | 'icon' | 'platform'
+> {
   arch: string;
+  asar?: boolean | CreateOptions;
+  icon?: string;
   portable: boolean;
   platform?: string;
   targetUrl: string;
@@ -200,7 +208,7 @@ export type RawOptions = {
   versionString?: string;
   widevine?: boolean;
   width?: number;
-  win32metadata?: electronPackager.Win32MetadataOptions;
+  win32metadata?: Win32MetadataOptions;
   x?: number;
   y?: number;
   zoom?: number;
