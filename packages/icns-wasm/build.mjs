@@ -64,13 +64,16 @@ export function buildIcnsWasm() {
   const staging = mkdtempSync(join(cache, 'build-'));
   try {
     run('cargo', [
-      'build',
+      'rustc',
       '--locked',
       '--release',
       '--target',
       target,
       '--target-dir',
       'target',
+      '--',
+      '-C',
+      'link-arg=--max-memory=134217728',
     ]);
     run('wasm-bindgen', [
       '--target',

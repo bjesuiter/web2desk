@@ -57,6 +57,19 @@ badExact.fill(0, 8);
 assert.deepEqual(decodeTrayPng(family(badExact, retina)), output.png);
 assert.deepEqual(decodeTrayPng(family(badExact, exact, retina)), output.jp2);
 
+const mismatchedPng = Buffer.from(retina);
+mismatchedPng.writeUInt32BE(513, 24);
+assert.throws(
+  () => decodeTrayPng(family(mismatchedPng)),
+  /embedded image dimensions do not match/,
+);
+assert.deepEqual(decodeTrayPng(family(mismatchedPng, legacy)), output.legacy);
+assert.throws(
+  () =>
+    decodeTrayPng(family(...Array(257).fill(record('test', Buffer.alloc(0))))),
+  /256 element limit/,
+);
+
 const first = new PNG({ width: 512, height: 512 });
 first.data.fill(255);
 const firstChunk = record('ic09', PNG.sync.write(first));

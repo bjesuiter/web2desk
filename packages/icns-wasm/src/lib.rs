@@ -1,12 +1,20 @@
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer, images};
-use icns::{IconFamily, Image, PixelFormat};
+use icns::{Encoding, IconElement, IconFamily, IconType, Image, PixelFormat};
 use wasm_bindgen::prelude::*;
 
 const TRAY_SIZE: u32 = 256;
+const MAX_ELEMENTS: usize = 256;
+
+#[wasm_bindgen(js_name = validateIcnsContainer)]
+pub fn validate_icns_container(input: &[u8]) -> Result<(), JsError> {
+    validate_container(input).map(|_| ())
+}
 
 #[wasm_bindgen(js_name = decodeTrayPng)]
 pub fn decode_tray_png(input: &[u8]) -> Result<Vec<u8>, JsError> {
-    validate_container(input)?;
+    if validate_container(input)? > MAX_ELEMENTS {
+        return Err(JsError::new("ICNS exceeds the decoder's 256 element limit"));
+    }
     let family = IconFamily::read(input)?;
 
     let mut candidates: Vec<_> = family
@@ -25,6 +33,10 @@ pub fn decode_tray_png(input: &[u8]) -> Result<Vec<u8>, JsError> {
 
     let mut first_error = None;
     for (element, kind) in candidates {
+        if let Err(error) = check_embedded_dimensions(element, kind) {
+            first_error.get_or_insert_with(|| format!("{}: {error}", element.ostype));
+            continue;
+        }
         let decoded = if let Some(mask_type) = kind.mask_type() {
             let Some(mask) = family
                 .elements
@@ -51,12 +63,13 @@ pub fn decode_tray_png(input: &[u8]) -> Result<Vec<u8>, JsError> {
     }))
 }
 
-fn validate_container(input: &[u8]) -> Result<(), JsError> {
+fn validate_container(input: &[u8]) -> Result<usize, JsError> {
     // icns allocates element data from the length field before reading it.
     if input.len() < 8 || &input[..4] != b"icns" || chunk_length(input) != input.len() {
         return Err(JsError::new("Invalid ICNS header or file length"));
     }
     let mut remaining = &input[8..];
+    let mut elements = 0;
     while !remaining.is_empty() {
         if remaining.len() < 8 {
             return Err(JsError::new("Truncated ICNS element header"));
@@ -66,12 +79,40 @@ fn validate_container(input: &[u8]) -> Result<(), JsError> {
             return Err(JsError::new("Invalid ICNS element length"));
         }
         remaining = &remaining[length..];
+        elements += 1;
     }
-    Ok(())
+    Ok(elements)
 }
 
 fn chunk_length(header: &[u8]) -> usize {
     u32::from_be_bytes(header[4..8].try_into().unwrap()) as usize
+}
+
+fn check_embedded_dimensions(element: &IconElement, kind: IconType) -> Result<(), String> {
+    if !matches!(kind.encoding(), Encoding::ARGB | Encoding::JP2PNG) {
+        return Ok(());
+    }
+    let data = &element.data;
+    let dimensions = if data.starts_with(b"\x89PNG\r\n\x1a\n") {
+        let header = data.get(16..24).ok_or("Truncated embedded PNG header")?;
+        (
+            u32::from_be_bytes(header[..4].try_into().unwrap()),
+            u32::from_be_bytes(header[4..].try_into().unwrap()),
+        )
+    } else if data.starts_with(b"\0\0\0\x0cjP  \r\n\x87\n") {
+        let image = hayro_jpeg2000::Image::new(data, &hayro_jpeg2000::DecodeSettings::default())
+            .map_err(|error| error.to_string())?;
+        (image.width(), image.height())
+    } else {
+        return Ok(());
+    };
+
+    // The ICNS tag defines the allowed dimensions, including Retina sizes.
+    // Check embedded metadata before the decoder allocates the pixel buffer.
+    if dimensions != (kind.pixel_width(), kind.pixel_height()) {
+        return Err("embedded image dimensions do not match the ICNS representation".into());
+    }
+    Ok(())
 }
 
 fn encode_tray(image: Image) -> Result<Vec<u8>, JsError> {

@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 
 import { DEFAULT_ELECTRON_VERSION } from './constants';
-import { getTempDir } from './helpers/helpers';
+import { getTempDir, isWindowsAdmin } from './helpers/helpers';
 import { getChromeVersionForElectronVersion } from './infer/browsers/inferChromeVersion';
 import { getLatestFirefoxVersion } from './infer/browsers/inferFirefoxVersion';
 import { getLatestSafariVersion } from './infer/browsers/inferSafariVersion';
@@ -135,6 +135,61 @@ describe('Nativefier', () => {
     },
   );
 });
+
+const macTrayTest =
+  process.platform === 'win32' && !isWindowsAdmin() ? test.skip : test;
+
+macTrayTest.each([
+  { tray: 'true', malformed: false, expectedTray: 'true' },
+  { tray: 'false', malformed: false, expectedTray: 'false' },
+  { tray: 'start-in-tray', malformed: true, expectedTray: 'false' },
+] as const)(
+  'packages an ICNS with tray=$tray and malformed=$malformed',
+  async ({ tray, malformed, expectedTray }) => {
+    const root = getTempDir('mac-tray');
+    const icon = path.join(root, 'custom.icns');
+    const input = malformed
+      ? Buffer.from('not an icns')
+      : fs.readFileSync(
+          path.join(__dirname, '../../../packages/icns-wasm/fixtures/png.icns'),
+        );
+    fs.writeFileSync(icon, input, { mode: 0o444 });
+
+    const appRoot = await buildNativefierApp({
+      name: 'Tray Test',
+      platform: 'darwin',
+      targetUrl: 'https://example.com/',
+      out: root,
+      icon,
+      tray,
+    });
+    const resources = path.join(
+      appRoot,
+      'Tray Test.app',
+      'Contents',
+      'Resources',
+    );
+    const config = parseJson<NativefierOptions>(
+      fs.readFileSync(path.join(resources, 'app/nativefier.json'), 'utf8'),
+    );
+    expect(config?.tray).toBe(expectedTray);
+    expect(fs.readFileSync(icon)).toEqual(input);
+    expect(fs.existsSync(path.join(root, 'tray-icon.png'))).toBe(false);
+    const appIcon = fs.readFileSync(path.join(resources, 'electron.icns'));
+    if (malformed) expect(appIcon.subarray(0, 4).toString()).toBe('icns');
+    else expect(appIcon).toEqual(input);
+
+    const trayPath = path.join(resources, 'app/icon.png');
+    if (expectedTray === 'false') {
+      expect(fs.existsSync(trayPath)).toBe(false);
+    } else {
+      const png = fs.readFileSync(trayPath);
+      expect(png.subarray(1, 4).toString()).toBe('PNG');
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([256, 256]);
+    }
+  },
+  120_000,
+);
 
 function generateShortcutsFile(dir: string): string {
   const shortcuts = [

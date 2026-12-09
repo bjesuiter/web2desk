@@ -296,6 +296,7 @@ name = "web2desk-icns-wasm"
 version = "0.0.0"
 dependencies = [
  "fast_image_resize",
+ "hayro-jpeg2000",
  "icns",
  "wasm-bindgen",
 ]
