@@ -77,7 +77,7 @@ export const flags = {
     normalize,
   ),
   icon: value(
-    'the icon file to use as the icon for the app (.ico on Windows, .icns/.png on macOS, .png on Linux)',
+    'application icon input (PNG, ICO, ICNS, JPEG, JPEG XL, or static WebP)',
     normalize,
   ),
   name: value(

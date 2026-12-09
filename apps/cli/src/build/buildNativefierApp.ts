@@ -3,11 +3,7 @@ import * as path from 'path';
 import * as fs from 'fs-extra';
 import * as log from 'loglevel';
 
-import {
-  convertIconIfNecessary,
-  isMacTarget,
-  prepareMacTrayIcon,
-} from './buildIcon';
+import { isMacTarget, prepareIcon } from './buildIcon';
 import { getTempDir, isWindows, isWindowsAdmin } from '../helpers/helpers';
 import { useOldAppOptions, findUpgradeApp } from '../helpers/upgrade/upgrade';
 import { AppOptions, RawOptions } from '../../shared/lib/options/model';
@@ -143,8 +139,7 @@ export async function buildNativefierApp(
   }
 
   log.info('\nConverting icons...');
-  convertIconIfNecessary(options);
-  const trayIcon = await prepareMacTrayIcon(options);
+  const trayIcon = await prepareIcon(options);
 
   log.info('\nPreparing Electron app...');
   const tmpPath = getTempDir('app', 0o755);

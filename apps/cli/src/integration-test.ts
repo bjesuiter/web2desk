@@ -144,6 +144,81 @@ describe('Nativefier', { timeout: 300000 }, () => {
 const macTrayTest =
   process.platform === 'win32' && !isWindowsAdmin() ? test.skip : test;
 
+macTrayTest(
+  'packages a rectangular JPEG XL as a macOS ICNS and padded tray PNG',
+  async () => {
+    const { Image } = await import('imagescript');
+    const root = getTempDir('mac-jxl');
+    const icon = path.join(root, 'artwork.jxl');
+    const artwork = new Image(32, 16).fill(0xc0402080);
+    fs.writeFileSync(icon, await artwork.encodeJXL({ quality: 100 }));
+
+    const appRoot = await buildNativefierApp({
+      name: 'Portable Icon',
+      platform: 'darwin',
+      targetUrl: 'https://example.com/',
+      out: root,
+      icon,
+      tray: 'true',
+    });
+    const resources = path.join(
+      appRoot,
+      'Portable Icon.app',
+      'Contents',
+      'Resources',
+    );
+    const icns = fs.readFileSync(path.join(resources, 'electron.icns'));
+    expect(icns.toString('ascii', 0, 4)).toBe('icns');
+    expect(icns.readUInt32BE(4)).toBe(icns.length);
+    const tags = [];
+    for (let offset = 8; offset < icns.length;) {
+      const length = icns.readUInt32BE(offset + 4);
+      expect(length).toBeGreaterThanOrEqual(8);
+      expect(offset + length).toBeLessThanOrEqual(icns.length);
+      tags.push(icns.toString('ascii', offset, offset + 4));
+      offset += length;
+    }
+    expect(tags).toEqual(
+      expect.arrayContaining(['ic11', 'ic12', 'ic13', 'ic14', 'ic10']),
+    );
+
+    const tray = await Image.decode(
+      fs.readFileSync(path.join(resources, 'app/icon.png')),
+    );
+    expect([tray.width, tray.height]).toEqual([256, 256]);
+    expect(
+      [63, 64, 191, 192].map((y) => tray.bitmap[(y * 256 + 128) * 4 + 3]),
+    ).toEqual([0, 128, 128, 0]);
+    const center = (128 * tray.width + 128) * 4;
+    const color = tray.bitmap.subarray(center, center + 3);
+    expect(
+      [192, 64, 32].every((value, i) => Math.abs(color[i] - value) <= 1),
+    ).toBe(true);
+  },
+  120_000,
+);
+
+test('packages a legacy ICNS as Linux PNG at native resolution with alpha', async () => {
+  const root = getTempDir('linux-icns');
+  const appRoot = await buildNativefierApp({
+    name: 'Legacy Icon',
+    platform: 'linux',
+    targetUrl: 'https://example.com/',
+    out: root,
+    icon: path.join(
+      __dirname,
+      '../../../packages/icns-wasm/fixtures/legacy.icns',
+    ),
+  });
+  const { Image } = await import('imagescript');
+  const png = await Image.decode(
+    fs.readFileSync(path.join(appRoot, 'resources/app/icon.png')),
+  );
+  expect([png.width, png.height]).toEqual([16, 16]);
+  expect([0, 6, 12].map((x) => png.bitmap[x * 4 + 3])).toEqual([0, 128, 255]);
+  expect([...png.bitmap.subarray(48, 52)]).toEqual([192, 64, 32, 255]);
+}, 120_000);
+
 macTrayTest.each([
   { tray: 'true', malformed: false, expectedTray: 'true' },
   { tray: 'false', malformed: false, expectedTray: 'false' },

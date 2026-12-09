@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer, images};
 use icns::{Encoding, IconElement, IconFamily, IconType, Image, PixelFormat};
 use wasm_bindgen::prelude::*;
@@ -12,6 +14,31 @@ pub fn validate_icns_container(input: &[u8]) -> Result<(), JsError> {
 
 #[wasm_bindgen(js_name = decodeTrayPng)]
 pub fn decode_tray_png(input: &[u8]) -> Result<Vec<u8>, JsError> {
+    let image = decode_representation(input, |kind| {
+        let size = kind.pixel_width().max(kind.pixel_height());
+        (size < TRAY_SIZE, size.abs_diff(TRAY_SIZE))
+    })?;
+    encode_tray(image)
+}
+
+#[wasm_bindgen(js_name = decodeIcnsRgba)]
+pub fn decode_icns_rgba(input: &[u8]) -> Result<Vec<u8>, JsError> {
+    let image = decode_representation(input, |kind| {
+        Reverse(kind.pixel_width() * kind.pixel_height())
+    })?
+    .convert_to(PixelFormat::RGBA);
+    // The Node adapter reads two little-endian dimensions followed by RGBA8.
+    let mut output = Vec::with_capacity(8 + image.data().len());
+    output.extend_from_slice(&image.width().to_le_bytes());
+    output.extend_from_slice(&image.height().to_le_bytes());
+    output.extend_from_slice(image.data());
+    Ok(output)
+}
+
+fn decode_representation<K: Ord>(
+    input: &[u8],
+    sort_key: impl Fn(IconType) -> K,
+) -> Result<Image, JsError> {
     if validate_container(input)? > MAX_ELEMENTS {
         return Err(JsError::new("ICNS exceeds the decoder's 256 element limit"));
     }
@@ -26,10 +53,7 @@ pub fn decode_tray_png(input: &[u8]) -> Result<Vec<u8>, JsError> {
         })
         .collect();
     // Stable sort preserves file order for equal physical sizes.
-    candidates.sort_by_key(|(_, kind)| {
-        let size = kind.pixel_width().max(kind.pixel_height());
-        (size < TRAY_SIZE, size.abs_diff(TRAY_SIZE))
-    });
+    candidates.sort_by_key(|(_, kind)| sort_key(*kind));
 
     let mut first_error = None;
     for (element, kind) in candidates {
@@ -50,7 +74,7 @@ pub fn decode_tray_png(input: &[u8]) -> Result<Vec<u8>, JsError> {
             element.decode_image()
         };
         match decoded {
-            Ok(image) => return encode_tray(image),
+            Ok(image) => return Ok(image),
             Err(error) => {
                 first_error.get_or_insert_with(|| format!("{}: {error}", element.ostype));
             }

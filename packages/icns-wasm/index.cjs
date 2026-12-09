@@ -7,19 +7,26 @@ const {
   openSync,
   readSync,
 } = require('node:fs');
-const { decodeTrayPng, validateIcnsContainer } = require('./icns.js');
+const {
+  decodeIcnsRgba,
+  decodeTrayPng,
+  validateIcnsContainer,
+} = require('./icns.js');
 const maxBytes = 16 * 1024 * 1024;
 
-exports.decodeTrayPng = (input) => {
+function decode(input, decoder) {
   if (!(input instanceof Uint8Array)) {
     throw new TypeError('Expected ICNS bytes as a Buffer or Uint8Array');
   }
   if (input.byteLength > maxBytes) {
     throw new RangeError('ICNS input exceeds 16 MiB');
   }
-  const png = decodeTrayPng(input);
-  return Buffer.from(png.buffer, png.byteOffset, png.byteLength);
-};
+  const output = decoder(input);
+  return Buffer.from(output.buffer, output.byteOffset, output.byteLength);
+}
+
+exports.decodeTrayPng = (input) => decode(input, decodeTrayPng);
+exports.decodeIcnsRgba = (input) => decode(input, decodeIcnsRgba);
 
 function readIcon(file) {
   const fd = openSync(file, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
@@ -46,6 +53,7 @@ function readIcon(file) {
 
 if (require.main === module) {
   try {
+    const mode = process.argv[3];
     let input;
     try {
       input = readIcon(process.argv[2]);
@@ -54,7 +62,10 @@ if (require.main === module) {
       if (!(error instanceof RangeError)) process.exitCode = 2;
       throw error;
     }
-    process.stdout.write(exports.decodeTrayPng(input));
+    if (mode !== '--validate') {
+      const decoder = mode === '--rgba' ? decodeIcnsRgba : decodeTrayPng;
+      process.stdout.write(decode(input, decoder));
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode ??= 1;
