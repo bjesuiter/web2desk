@@ -10,8 +10,7 @@ import {
   renameSync,
   rmSync,
 } from 'node:fs';
-import { homedir } from 'node:os';
-import { isAbsolute, join, resolve } from 'node:path';
+import { join, relative } from 'node:path';
 
 const root = import.meta.dirname;
 const target = 'wasm32-unknown-unknown';
@@ -43,12 +42,12 @@ export function buildIcnsWasm() {
     hash.update(createHash('sha256').update(readFileSync(input)).digest());
   }
 
-  const cache = cacheDirectory();
+  const cache = join(root, 'dist');
   const output = join(cache, hash.digest('hex'));
   const complete = () =>
     runtimeFiles.every((file) => existsSync(join(output, file)));
   if (complete()) {
-    console.error('Reusing the cached ICNS WASM build');
+    console.error('Reusing the local ICNS WASM build');
     return output;
   }
 
@@ -60,9 +59,7 @@ export function buildIcnsWasm() {
 
   console.error('Building the ICNS WASM decoder');
   mkdirSync(cache, { recursive: true });
-  if (existsSync(output) && !complete()) {
-    rmSync(output, { recursive: true, force: true });
-  }
+  if (existsSync(output) && !complete()) rmSync(output, { recursive: true });
   const staging = mkdtempSync(join(cache, 'build-'));
   try {
     run('cargo', [
@@ -97,28 +94,6 @@ export function buildIcnsWasm() {
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
-}
-
-function cacheDirectory() {
-  if (process.env.WEB2DESK_ICNS_WASM_CACHE_DIR) {
-    return resolve(process.env.WEB2DESK_ICNS_WASM_CACHE_DIR);
-  }
-
-  const home = homedir();
-  let base;
-  switch (process.platform) {
-    case 'darwin':
-      base = join(home, 'Library', 'Caches');
-      break;
-    case 'win32':
-      base = process.env.LOCALAPPDATA || join(home, 'AppData', 'Local');
-      break;
-    default: {
-      const xdg = process.env.XDG_CACHE_HOME;
-      base = xdg && isAbsolute(xdg) ? xdg : join(home, '.cache');
-    }
-  }
-  return join(base, 'web2desk', 'icns-wasm');
 }
 
 function run(command, args) {
@@ -157,6 +132,6 @@ if (import.meta.main) {
       ]);
     }
   } else {
-    console.log(buildIcnsWasm());
+    console.log(relative(process.cwd(), buildIcnsWasm()));
   }
 }
