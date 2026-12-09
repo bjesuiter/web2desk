@@ -87,13 +87,14 @@ describe('Application launch', () => {
         })
         .catch(() => log.log('window.console', consoleMessage));
     };
+    const profile = `--user-data-dir=${getTempDir('playwright-profile')}`;
     app = await _electron.launch({
       // Workaround for the following errors in some linux distros:
       // pw:browser [pid=24716][err] [24718:0100/000000.660708:ERROR:zygote_linux.cc(650)] write: Broken pipe (32) +16ms
       // pw:browser [pid=24719][err] [24719:0725/114519.722060:FATAL:setuid_sandbox_host.cc(157)] The SUID sandbox helper binary was found, but is not configured correctly. Rather than run without sandboxing I'm aborting now. You need to make sure that /home/parallels/Dev/nativefier/node_modules/electron/dist/chrome-sandbox is owned by root and has mode 4755. +61ms
       args: isLinux()
-        ? ['--no-sandbox', '--disable-setuid-sandbox', appMainJSPath]
-        : [appMainJSPath],
+        ? ['--no-sandbox', '--disable-setuid-sandbox', profile, appMainJSPath]
+        : [profile, appMainJSPath],
       env: {
         LOG_FILE_DIR: logFileDir,
         PLAYWRIGHT_TEST: '1',

@@ -101,7 +101,7 @@ if command -v vp >/dev/null; then
   vp install --frozen-lockfile </dev/null
 else
   vp_version=$(node -p "require('./package.json').devDependencies['vite-plus']")
-  npm exec --yes --package="vite-plus@$vp_version" -- vp install --frozen-lockfile </dev/null
+  bun x --package "vite-plus@$vp_version" vp install --frozen-lockfile </dev/null
 fi
 ./node_modules/.bin/vp run test:playwright </dev/null
 GUEST
