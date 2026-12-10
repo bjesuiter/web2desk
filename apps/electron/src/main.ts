@@ -194,7 +194,24 @@ if (appArgs.basicAuthPassword) {
 }
 
 if (isWayland()) {
-  app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
+  const features = app.commandLine
+    .getSwitchValue('enable-features')
+    .split(',')
+    .filter(Boolean);
+  const requiredFeatures = ['WebRTCPipeWireCapturer'];
+  // Electron 44 missed the GNOME shortcut portal default from Electron 43.
+  if (
+    process.versions.electron?.startsWith('44.') &&
+    appArgs.globalShortcuts?.length
+  ) {
+    requiredFeatures.push('GlobalShortcutsPortalPreferredTrigger');
+  }
+  for (const feature of requiredFeatures) {
+    if (!features.some((entry) => entry.split(/[<:]/, 1)[0] === feature)) {
+      features.push(feature);
+    }
+  }
+  app.commandLine.appendSwitch('enable-features', features.join(','));
 }
 
 if (appArgs.lang) {
