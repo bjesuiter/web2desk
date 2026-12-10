@@ -61,6 +61,7 @@
     - [[strict-internal-urls]](#strict-internal-urls)
     - [[proxy-rules]](#proxy-rules)
   - [Auth Options](#auth-options)
+    - [OAuth redirects in Electron 45](#oauth-redirects-in-electron-45)
     - [[basic-auth-username] and [basic-auth-password]](#basic-auth-username-and-basic-auth-password)
   - [Graphics Options](#graphics-options)
     - [[disable-gpu]](#disable-gpu)
@@ -854,6 +855,20 @@ web2desk https://google.com --proxy-rules http://127.0.0.1:1080
 ```
 
 ### Auth Options
+
+#### OAuth redirects in Electron 45
+
+In Electron 45, a popup opened from Web2Desk's default main window can run
+in a separate sandboxed renderer. When this happens, `window.open()` returns
+`null` and the popup has no `window.opener`. A login that returns its result
+to the opening window with `postMessage` can stop at the callback, even when
+the authorization URL is treated as internal. This also affects flows that
+open a scriptable placeholder and navigate it later.
+
+If you control the login flow, navigate the current window to the authorization
+endpoint. Include that endpoint in the app's internal URL policy and use a
+redirect URI on the app's origin. Validate the OAuth `state` in the same window
+before accepting the callback. This flow does not need a popup or an opener.
 
 #### [[basic-auth-username] and [basic-auth-password]]
 
