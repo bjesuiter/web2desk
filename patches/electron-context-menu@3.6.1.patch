@@ -2,7 +2,7 @@ diff --git a/index.js b/index.js
 index 685277dcc9b0487266df723ec44768022ab62dc6..defcd4c391b3f4dd74dd250ef0d085009abd31b6 100644
 --- a/index.js
 +++ b/index.js
-@@ -6,6 +6,23 @@ const isDev = require('electron-is-dev');
+@@ -6,6 +6,21 @@ const isDev = require('electron-is-dev');
  
  const webContents = win => win.webContents || (win.id && win);
  
@@ -11,8 +11,6 @@ index 685277dcc9b0487266df723ec44768022ab62dc6..defcd4c391b3f4dd74dd250ef0d08500
 +	const {clipboard, ClipboardItem} = electron;
 +	if (typeof ClipboardItem !== 'function') {
 +		clipboard.write({bookmark: title, text: url});
-+	} else if (process.platform === 'linux') {
-+		await clipboard.writeText(url);
 +	} else {
 +		await clipboard.write([new ClipboardItem({
 +			'text/plain': url,
@@ -26,7 +24,7 @@ index 685277dcc9b0487266df723ec44768022ab62dc6..defcd4c391b3f4dd74dd250ef0d08500
  const decorateMenuItem = menuItem => {
  	return (options = {}) => {
  		if (options.transform && !options.click) {
-@@ -169,10 +186,7 @@ const create = (win, options) => {
+@@ -169,10 +184,7 @@ const create = (win, options) => {
  				click(menuItem) {
  					props.linkURL = menuItem.transform ? menuItem.transform(props.linkURL) : props.linkURL;
  
@@ -38,7 +36,7 @@ index 685277dcc9b0487266df723ec44768022ab62dc6..defcd4c391b3f4dd74dd250ef0d08500
  				}
  			}),
  			saveLinkAs: decorateMenuItem({
-@@ -199,10 +213,7 @@ const create = (win, options) => {
+@@ -199,10 +211,7 @@ const create = (win, options) => {
  				click(menuItem) {
  					props.srcURL = menuItem.transform ? menuItem.transform(props.srcURL) : props.srcURL;
  
@@ -50,7 +48,7 @@ index 685277dcc9b0487266df723ec44768022ab62dc6..defcd4c391b3f4dd74dd250ef0d08500
  				}
  			}),
  			copyVideoAddress: decorateMenuItem({
-@@ -212,10 +223,7 @@ const create = (win, options) => {
+@@ -212,10 +221,7 @@ const create = (win, options) => {
  				click(menuItem) {
  					props.srcURL = menuItem.transform ? menuItem.transform(props.srcURL) : props.srcURL;
  

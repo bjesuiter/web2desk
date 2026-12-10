@@ -150,6 +150,17 @@ test.each([
   },
 );
 
+test('Explicit target lists cannot silently omit 32-bit targets on Electron 44', async () => {
+  await expect(
+    getOptions({ platform: 'linux, darwin', arch: 'x64, armv7l' }),
+  ).rejects.toThrow('has no official linux-armv7l binary');
+  await expect(
+    getOptions({ platform: 'all', arch: 'x64, ia32' }),
+  ).rejects.toThrow('has no official win32-ia32 binary');
+  const { packager } = await getOptions({ platform: 'linux', arch: 'all' });
+  expect(packager.arch).toBe('all');
+});
+
 test.each([
   { platform: 'darwin', expectedPlatform: 'darwin' },
   { platform: 'mAc', expectedPlatform: 'darwin' },

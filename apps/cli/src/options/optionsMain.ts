@@ -34,6 +34,7 @@ const SEMVER_VERSION_NUMBER_REGEX = /\d+\.\d+\.\d+[-_\w\d.]*/;
  * Process and validate raw user arguments
  */
 export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
+  const platform = normalizePlatform(rawOptions.platform);
   const options: AppOptions = {
     packager: {
       appCopyright: rawOptions.appCopyright,
@@ -49,7 +50,7 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
       out: rawOptions.out ?? process.cwd(),
       overwrite: rawOptions.overwrite,
       quiet: rawOptions.quiet ?? false,
-      platform: normalizePlatform(rawOptions.platform),
+      platform,
       portable: rawOptions.portable ?? false,
       targetUrl:
         rawOptions.targetUrl === undefined
@@ -156,15 +157,23 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
       requestedVersion.replace(/^v/, ''),
       10,
     );
-    const { arch, platform } = options.packager;
-    if (
-      requestedMajorVersion >= 44 &&
-      ((platform === 'win32' && arch === 'ia32') ||
-        (platform === 'linux' && arch === 'armv7l'))
-    ) {
-      throw new Error(
-        `Electron ${requestedVersion} has no official ${platform}-${arch} binary. Use a 64-bit target or explicitly select an Electron 43 version for a legacy build.`,
-      );
+    if (requestedMajorVersion >= 44) {
+      const platforms = platform.split(/,\s*/);
+      const architectures = options.packager.arch.split(/,\s*/);
+      const unsupportedTarget = [
+        ['win32', 'ia32'],
+        ['linux', 'armv7l'],
+      ].find(([os, arch]) => {
+        return (
+          (platform === 'all' || platforms.includes(os)) &&
+          architectures.includes(arch)
+        );
+      });
+      if (unsupportedTarget) {
+        throw new Error(
+          `Electron ${requestedVersion} has no official ${unsupportedTarget.join('-')} binary. Use a 64-bit target or explicitly select an Electron 43 version for a legacy build.`,
+        );
+      }
     }
     if (requestedMajorVersion < ELECTRON_MAJOR_VERSION) {
       log.warn(
