@@ -49,7 +49,7 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
       out: rawOptions.out ?? process.cwd(),
       overwrite: rawOptions.overwrite,
       quiet: rawOptions.quiet ?? false,
-      platform: rawOptions.platform,
+      platform: normalizePlatform(rawOptions.platform),
       portable: rawOptions.portable ?? false,
       targetUrl:
         rawOptions.targetUrl === undefined
@@ -152,7 +152,20 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
     if (!SEMVER_VERSION_NUMBER_REGEX.exec(requestedVersion)) {
       throw `Invalid Electron version number "${requestedVersion}". Aborting.`;
     }
-    const requestedMajorVersion = parseInt(requestedVersion.split('.')[0], 10);
+    const requestedMajorVersion = Number.parseInt(
+      requestedVersion.replace(/^v/, ''),
+      10,
+    );
+    const { arch, platform } = options.packager;
+    if (
+      requestedMajorVersion >= 44 &&
+      ((platform === 'win32' && arch === 'ia32') ||
+        (platform === 'linux' && arch === 'armv7l'))
+    ) {
+      throw new Error(
+        `Electron ${requestedVersion} has no official ${platform}-${arch} binary. Use a 64-bit target or explicitly select an Electron 43 version for a legacy build.`,
+      );
+    }
     if (requestedMajorVersion < ELECTRON_MAJOR_VERSION) {
       log.warn(
         `\nATTENTION: Using **old** Electron version ${requestedVersion} as requested.`,
@@ -202,8 +215,6 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
       `\nATTENTION: user-agent AND user-agent-honest/honest were provided. In this case, honesty wins. user-agent will be ignored`,
     );
   }
-
-  options.packager.platform = normalizePlatform(options.packager.platform);
 
   if (
     options.nativefier.maxWidth &&

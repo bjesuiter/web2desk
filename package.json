@@ -39,11 +39,14 @@
     "@types/page-icon": "^0.3.4",
     "@types/tmp": "^0.2.3",
     "@vitest/coverage-v8": "5.1.2",
-    "electron": "43.9.2",
+    "electron": "44.12.2",
     "playwright": "^1.36.2",
     "typescript": "~5.9.3",
     "vite": "^8.4.2",
     "vite-plus": "1.8.0",
     "vitest": "5.1.2"
+  },
+  "patchedDependencies": {
+    "electron-context-menu@3.6.1": "patches/electron-context-menu@3.6.1.patch"
   }
 }

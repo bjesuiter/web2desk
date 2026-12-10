@@ -209,6 +209,18 @@ export async function buildNativefierApp(
         overwrite: options.packager.overwrite,
         preserveTimestamps: true,
       });
+      const version = options.packager.electronVersion ?? '';
+      if (Number.parseInt(version.replace(/^v/, ''), 10) >= 44) {
+        // The new runtime links ANGLE statically. The overlay copy leaves the
+        // previous runtime's shared libraries behind if the new one omits them.
+        const extension = options.packager.platform === 'win32' ? 'dll' : 'so';
+        for (const library of ['libEGL', 'libGLESv2']) {
+          const filename = `${library}.${extension}`;
+          if (!(await fs.pathExists(path.join(appPath, filename)))) {
+            await fs.remove(path.join(finalOutDirectory, filename));
+          }
+        }
+      }
     }
     await fs.remove(appPath);
     appPath = finalOutDirectory;

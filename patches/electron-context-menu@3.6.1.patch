@@ -1,0 +1,64 @@
+diff --git a/index.js b/index.js
+index 685277dcc9b0487266df723ec44768022ab62dc6..defcd4c391b3f4dd74dd250ef0d085009abd31b6 100644
+--- a/index.js
++++ b/index.js
+@@ -6,6 +6,23 @@ const isDev = require('electron-is-dev');
+ 
+ const webContents = win => win.webContents || (win.id && win);
+ 
++const copyAddress = async (url, title) => {
++	// Electron 44 moved from clipboard.write(data) to ClipboardItem arrays.
++	const {clipboard, ClipboardItem} = electron;
++	if (typeof ClipboardItem !== 'function') {
++		clipboard.write({bookmark: title, text: url});
++	} else if (process.platform === 'linux') {
++		await clipboard.writeText(url);
++	} else {
++		await clipboard.write([new ClipboardItem({
++			'text/plain': url,
++			'electron application/bookmark': {title, url}
++		})]);
++	}
++};
++
++const reportClipboardError = error => console.error('Could not copy address:', error);
++
+ const decorateMenuItem = menuItem => {
+ 	return (options = {}) => {
+ 		if (options.transform && !options.click) {
+@@ -169,10 +186,7 @@ const create = (win, options) => {
+ 				click(menuItem) {
+ 					props.linkURL = menuItem.transform ? menuItem.transform(props.linkURL) : props.linkURL;
+ 
+-					electron.clipboard.write({
+-						bookmark: props.linkText,
+-						text: props.linkURL
+-					});
++					copyAddress(props.linkURL, props.linkText).catch(reportClipboardError);
+ 				}
+ 			}),
+ 			saveLinkAs: decorateMenuItem({
+@@ -199,10 +213,7 @@ const create = (win, options) => {
+ 				click(menuItem) {
+ 					props.srcURL = menuItem.transform ? menuItem.transform(props.srcURL) : props.srcURL;
+ 
+-					electron.clipboard.write({
+-						bookmark: props.srcURL,
+-						text: props.srcURL
+-					});
++					copyAddress(props.srcURL, props.srcURL).catch(reportClipboardError);
+ 				}
+ 			}),
+ 			copyVideoAddress: decorateMenuItem({
+@@ -212,10 +223,7 @@ const create = (win, options) => {
+ 				click(menuItem) {
+ 					props.srcURL = menuItem.transform ? menuItem.transform(props.srcURL) : props.srcURL;
+ 
+-					electron.clipboard.write({
+-						bookmark: props.srcURL,
+-						text: props.srcURL
+-					});
++					copyAddress(props.srcURL, props.srcURL).catch(reportClipboardError);
+ 				}
+ 			}),
+ 			inspect: () => ({

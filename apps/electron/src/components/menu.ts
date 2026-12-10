@@ -4,6 +4,7 @@ import path from 'path';
 import {
   BrowserWindow,
   clipboard,
+  ClipboardItem,
   Menu,
   MenuItemConstructorOptions,
 } from 'electron';
@@ -39,6 +40,24 @@ type BookmarksMenuConfig = {
   menuLabel: string;
   bookmarks: BookmarkConfig[];
 };
+
+async function copyAsPlainText(): Promise<void> {
+  let text: string;
+  if (process.platform === 'linux' && typeof ClipboardItem !== 'function') {
+    // Electron 43 and earlier take the Linux clipboard buffer as an argument.
+    const legacyClipboard = clipboard as unknown as {
+      readText(buffer: 'selection'): string;
+    };
+    text = legacyClipboard.readText('selection');
+  } else {
+    text = await (clipboard.selection ?? clipboard).readText();
+  }
+  await clipboard.writeText(cleanupPlainText(text));
+}
+
+async function copyCurrentURL(): Promise<void> {
+  await clipboard.writeText(getCurrentURL());
+}
 
 export function createMenu(
   options: OutputOptions,
@@ -97,15 +116,19 @@ export function generateMenu(
         label: 'Copy as Plain Text',
         accelerator: 'CmdOrCtrl+Shift+C',
         click: (): void => {
-          // We use clipboard.readText to strip down formatting
-          const text = clipboard.readText('selection');
-          clipboard.writeText(cleanupPlainText(text), 'clipboard');
+          copyAsPlainText().catch((err: unknown) =>
+            log.error('Copy as Plain Text failed', err),
+          );
         },
       },
       {
         label: 'Copy Current URL',
         accelerator: 'CmdOrCtrl+L',
-        click: (): void => clipboard.writeText(getCurrentURL()),
+        click: (): void => {
+          copyCurrentURL().catch((err: unknown) =>
+            log.error('Copy Current URL failed', err),
+          );
+        },
       },
       {
         label: 'Paste',

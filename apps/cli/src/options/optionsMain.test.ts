@@ -112,7 +112,7 @@ test('Widevine selects a published CastLabs patch independently of the official 
   const lookup = vi.spyOn(axios, 'get').mockImplementation(async (url) => {
     if (
       url !==
-      'https://github.com/castlabs/electron-releases/releases/tag/v43.8.13+wvcus'
+      'https://github.com/castlabs/electron-releases/releases/tag/v44.11.6+wvcus'
     ) {
       throw new Error('Release unavailable');
     }
@@ -121,15 +121,34 @@ test('Widevine selects a published CastLabs patch independently of the official 
   vi.stubEnv('ELECTRON_MIRROR', undefined);
   try {
     const { packager } = await getOptions({ widevine: true });
-    expect(packager.electronVersion).toBe('43.8.13+wvcus');
+    expect(packager.electronVersion).toBe('44.11.6+wvcus');
     await expect(
-      getOptions({ widevine: true, electronVersion: '43.9.2' }),
-    ).rejects.toThrow('43.9.2+wvcus');
+      getOptions({ widevine: true, electronVersion: '44.12.2' }),
+    ).rejects.toThrow('44.12.2+wvcus');
   } finally {
     vi.unstubAllEnvs();
     lookup.mockRestore();
   }
 });
+
+test.each([
+  ['windows', 'ia32', 'win32'],
+  ['linux', 'armv7l', 'linux'],
+])(
+  '32-bit %s targets require an explicit legacy runtime',
+  async (platform, arch, normalizedPlatform) => {
+    await expect(getOptions({ platform, arch })).rejects.toThrow(
+      `has no official ${normalizedPlatform}-${arch} binary`,
+    );
+    const { packager } = await getOptions({
+      platform,
+      arch,
+      electronVersion: '43.9.2',
+    });
+    expect(packager.electronVersion).toBe('43.9.2');
+    expect(packager.arch).toBe(arch);
+  },
+);
 
 test.each([
   { platform: 'darwin', expectedPlatform: 'darwin' },
