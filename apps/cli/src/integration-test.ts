@@ -87,6 +87,7 @@ async function checkApp(
   expect(nativefierConfig?.electronVersionUsed).toBe(
     inputOptions.electronVersion || DEFAULT_ELECTRON_VERSION,
   );
+  expect(nativefierConfig?.noSandbox).toBe(inputOptions.noSandbox ?? false);
 
   // Test user agent
   if (inputOptions.userAgent) {
@@ -301,8 +302,13 @@ function generateShortcutsFile(dir: string): string {
 
 describe('Nativefier upgrade', { timeout: 300000 }, () => {
   test.each([
-    { platform: 'darwin', arch: 'x64' },
-    { platform: 'linux', arch: 'arm64', userAgent: 'FIREFOX 60' },
+    { platform: 'darwin', arch: 'x64', noSandboxAfterUpgrade: true },
+    {
+      platform: 'linux',
+      arch: 'arm64',
+      userAgent: 'FIREFOX 60',
+      noSandboxAfterUpgrade: false,
+    },
     // Exhaustive integration testing here would be neat, but takes too long.
     // -> For now, only testing a subset of platforms/archs
     // { platform: 'darwin', arch: 'arm64' },
@@ -310,12 +316,13 @@ describe('Nativefier upgrade', { timeout: 300000 }, () => {
     // { platform: 'linux', arch: 'armv7l' },
   ])(
     'can upgrade a Nativefier app for platform/arch: %s',
-    async (baseAppOptions) => {
+    async ({ noSandboxAfterUpgrade, ...baseAppOptions }) => {
       const tempDirectory = getTempDir('integtestUpgrade1');
       const shortcuts = generateShortcutsFile(tempDirectory);
       const options: RawOptions = {
         electronVersion: '11.2.3',
         globalShortcuts: shortcuts,
+        noSandbox: true,
         out: tempDirectory,
         overwrite: true,
         targetUrl: TEST_TARGET_URL,
@@ -328,11 +335,13 @@ describe('Nativefier upgrade', { timeout: 300000 }, () => {
       const upgradeOptions: RawOptions = {
         upgrade: appPath,
         overwrite: true,
+        noSandbox: noSandboxAfterUpgrade ? undefined : false,
       };
 
       const upgradeAppPath = await buildNativefierApp(upgradeOptions);
       options.electronVersion = DEFAULT_ELECTRON_VERSION;
       options.userAgent = baseAppOptions.userAgent;
+      options.noSandbox = noSandboxAfterUpgrade;
       expect(upgradeAppPath).not.toBeUndefined();
       await checkApp(upgradeAppPath, options);
     },

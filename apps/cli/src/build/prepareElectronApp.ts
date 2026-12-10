@@ -70,6 +70,7 @@ function pickElectronAppArgs(options: AppOptions): OutputOptions {
     minWidth: options.nativefier.minWidth,
     name: options.packager.name ?? DEFAULT_APP_NAME,
     nativefierVersion: options.nativefier.nativefierVersion,
+    noSandbox: options.nativefier.noSandbox,
     osxNotarize: options.packager.osxNotarize,
     osxSign: options.packager.osxSign,
     portable: options.packager.portable,

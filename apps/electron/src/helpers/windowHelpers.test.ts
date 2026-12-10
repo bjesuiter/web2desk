@@ -3,9 +3,77 @@ import type { MockInstance } from 'vitest';
 import { WindowOptions } from '../../../cli/shared/lib/options/model';
 
 vi.mock('./helpers');
-import { getCSSToInject } from './helpers';
+import { getCSSToInject, linkIsInternal, openExternal } from './helpers';
 vi.mock('./windowEvents');
-import { clearAppData, createNewTab, injectCSS } from './windowHelpers';
+import {
+  clearAppData,
+  createNewTab,
+  getDefaultWindowOptions,
+  injectCSS,
+} from './windowHelpers';
+
+describe('website renderer preferences', () => {
+  const options: WindowOptions = {
+    autoHideMenuBar: true,
+    blockExternalUrls: false,
+    insecure: false,
+    name: 'Test App',
+    targetUrl: 'https://example.com/',
+    zoom: 1,
+  };
+
+  test.each([undefined, false, true])(
+    'honors app sandbox policy %s and retains compatible window overrides',
+    (noSandbox) => {
+      expect(
+        getDefaultWindowOptions({
+          ...options,
+          noSandbox,
+          browserwindowOptions: {
+            width: 900,
+            webPreferences: {
+              sandbox: noSandbox === true,
+              nodeIntegration: true,
+              nodeIntegrationInSubFrames: true,
+              nodeIntegrationInWorker: true,
+              contextIsolation: false,
+              webviewTag: true,
+              defaultFontFamily: { standard: 'serif' },
+            },
+          },
+        }),
+      ).toMatchObject({
+        width: 900,
+        webPreferences: {
+          sandbox: noSandbox !== true,
+          nodeIntegration: false,
+          nodeIntegrationInSubFrames: false,
+          nodeIntegrationInWorker: false,
+          contextIsolation: true,
+          webSecurity: true,
+          webviewTag: false,
+          defaultFontFamily: { standard: 'serif' },
+        },
+      });
+    },
+  );
+
+  test('keeps web security active for the app-level sandbox opt-out', () => {
+    expect(
+      getDefaultWindowOptions({
+        ...options,
+        noSandbox: true,
+        insecure: true,
+        browserwindowOptions: {
+          webPreferences: {
+            webSecurity: false,
+            allowRunningInsecureContent: true,
+          },
+        },
+      }).webPreferences,
+    ).toMatchObject({ webSecurity: true, allowRunningInsecureContent: false });
+  });
+});
 
 describe('clearAppData', () => {
   let window: BrowserWindow;
@@ -95,6 +163,23 @@ describe('createNewTab', () => {
     expect(setupWindow).toHaveBeenCalledWith(options, tab);
     expect(mockLoadURL).toHaveBeenCalledWith(url);
     expect(mockFocus).toHaveBeenCalledTimes(1);
+  });
+
+  test('routes an external tab URL to the browser for a sandbox opt-out', () => {
+    const externalURL = 'https://example.com/';
+    vi.mocked(linkIsInternal).mockReturnValueOnce(false);
+    vi.mocked(openExternal).mockResolvedValueOnce(undefined);
+    const configure = vi.fn();
+    expect(
+      createNewTab(
+        { ...options, noSandbox: true },
+        configure,
+        externalURL,
+        true,
+      ),
+    ).toBeUndefined();
+    expect(configure).not.toHaveBeenCalled();
+    expect(openExternal).toHaveBeenCalledWith(externalURL);
   });
 });
 

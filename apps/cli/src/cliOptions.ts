@@ -208,6 +208,13 @@ export const flags = {
   ),
   ignoreCertificate: toggle('ignore certificate-related errors'),
   insecure: toggle('enable loading of insecure content'),
+  sandbox: {
+    kind: 'boolean',
+    brief:
+      'keep Chromium renderer sandboxing enabled for website windows (default for new apps); --no-sandbox reduces isolation',
+    optional: true,
+    withNegated: true,
+  } as const,
   // Flash Options (DEPRECATED)
   flash: toggle('enable Adobe Flash', false, true),
   flashPath: value(
@@ -267,7 +274,9 @@ export const aliases = {
 } as const;
 
 type FlagValue<Flag> = Flag extends { kind: 'boolean' }
-  ? boolean
+  ? Flag extends { optional: true }
+    ? boolean | undefined
+    : boolean
   : Flag extends { values: readonly (infer Choice)[] }
     ? Choice | undefined
     : Flag extends { parse: (input: string) => infer Value }
@@ -327,12 +336,20 @@ export function normalizeArgv(argv: readonly string[]): string[] {
     const next = argv[index + 1];
     if (definition.kind === 'boolean') {
       if (
-        !negated &&
+        (!negated || name === 'sandbox') &&
         input === undefined &&
         (next === 'true' || next === 'false')
       ) {
         input = next;
         index += 1;
+      }
+      if (
+        name === 'sandbox' &&
+        input !== undefined &&
+        input !== 'true' &&
+        input !== 'false'
+      ) {
+        throw new Error(`${option} expects true or false`);
       }
       // yargs used the last occurrence and treated any explicit value other than "true" as false.
       const enabled = input === undefined || input === 'true';

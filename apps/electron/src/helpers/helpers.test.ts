@@ -24,6 +24,47 @@ const internalUrlSubPath = 'topic/technology';
 const externalUrl = 'https://www.wikipedia.org/wiki/Electron';
 const wildcardRegex = /.*/;
 
+test('limits opted-out website windows to their configured origin or an explicit rule', () => {
+  const target = 'https://app.example.test/';
+  const auth = /^https:\/\/auth\.example\.test\//;
+  expect(linkIsInternal(target, `${target}callback`, auth, false, true)).toBe(
+    true,
+  );
+  expect(
+    linkIsInternal(
+      target,
+      'https://auth.example.test/authorize',
+      auth,
+      false,
+      true,
+    ),
+  ).toBe(true);
+  expect(
+    linkIsInternal(
+      target,
+      'https://other.example.test/authorize',
+      auth,
+      false,
+      true,
+    ),
+  ).toBe(false);
+  expect(
+    linkIsInternal(
+      target,
+      'https://outside.test/?next=accounts.google.com/',
+      auth,
+      false,
+      true,
+    ),
+  ).toBe(false);
+  expect(
+    linkIsInternal(target, 'http://app.example.test/', auth, false, true),
+  ).toBe(false);
+  expect(linkIsInternal(target, `${target}callback`, auth, true, true)).toBe(
+    false,
+  );
+});
+
 test('the original url should be internal without --strict-internal-urls', () => {
   expect(
     linkIsInternal(internalUrl, internalUrl, undefined, undefined),

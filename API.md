@@ -71,6 +71,7 @@
     - [[disable-old-build-warning-yesiknowitisinsecure]](#disable-old-build-warning-yesiknowitisinsecure)
     - [[ignore-certificate]](#ignore-certificate)
     - [[insecure]](#insecure)
+    - [[no-sandbox]](#no-sandbox)
   - [Platform Specific Options](#platform-specific-options)
     - [[app-copyright]](#app-copyright)
     - [[app-version]](#app-version)
@@ -88,11 +89,6 @@
     - [[flash] and [flash-path] (DEPRECATED)](#flash-and-flash-path-deprecated)
 - [Programmatic API](#programmatic-api)
 - [Accessing The Electron Session](#accessing-the-electron-session)
-  - [Important Note On funcArgs](#important-note-on-funcargs)
-  - [session-interaction-reply](#session-interaction-reply)
-  - [Errors](#errors)
-  - [Complex Return Values](#complex-return-values)
-  - [Example](#example)
 
 ## Packaging Squirrel-based installers
 
@@ -370,6 +366,10 @@ Example of such a JSON file:
 
 _[New in 7.7.0]_ A JSON string that will be sent directly into Electron BrowserWindow options.
 See [Electron's BrowserWindow API Documentation](https://electronjs.org/docs/api/browser-window#new-browserwindowoptions) for the complete list of options.
+
+Web2Desk sets the website renderer's sandbox, Node integration, context isolation,
+and webview settings. Use [`--no-sandbox`](#no-sandbox) to change the sandbox.
+Other compatible BrowserWindow options, such as fonts and size, still apply.
 
 On macOS, Electron 27 removed the `appearance-based`, `light`, `dark`,
 `medium-light`, and `ultra-dark` vibrancy values. Choose a vibrancy value
@@ -695,8 +695,8 @@ Allows you to inject JavaScript or CSS files. This command can be repeated multi
 
 _Note about JS injection:_ injected JS is loaded _after_ `DOMContentLoaded`, so you can assume the DOM is complete & available.
 
-Electron 32 removed the nonstandard `File.path` property. A trusted
-injected script or custom preload can use
+Electron 32 removed the nonstandard `File.path` property. An injected website
+script can use browser file APIs. A trusted custom preload can use
 [`webUtils.getPathForFile(file)`](https://www.electronjs.org/docs/latest/api/web-utils#webutilsgetpathforfilefile)
 when it needs the local path of a file the user selected.
 
@@ -858,12 +858,11 @@ web2desk https://google.com --proxy-rules http://127.0.0.1:1080
 
 #### OAuth redirects in Electron 45
 
-In Electron 45, a popup opened from Web2Desk's default main window can run
-in a separate sandboxed renderer. When this happens, `window.open()` returns
-`null` and the popup has no `window.opener`. A login that returns its result
-to the opening window with `postMessage` can stop at the callback, even when
-the authorization URL is treated as internal. This also affects flows that
-open a scriptable placeholder and navigate it later.
+Electron 45 separates an opener and a popup when their renderer sandbox
+settings differ. In that case `window.open()` returns `null`, and the popup
+has no `window.opener`. Web2Desk applies the app's sandbox policy to the main
+window and its direct internal popups. Website opener policies, detached macOS
+tabs, and the exact `about:blank` path can still break an opener-based callback.
 
 If you control the login flow, navigate the current window to the authorization
 endpoint. Include that endpoint in the app's internal URL policy and use a
@@ -879,6 +878,10 @@ before accepting the callback. This flow does not need a popup or an opener.
 _[New in 7.5.0]_ Set basic http(s) auth via the command line to have the app automatically log you in to a protected site. Both fields are required if one is set.
 
 ### Graphics Options
+
+Screen sharing uses the browser's `getDisplayMedia()` flow and requires a user
+gesture. When the Wayland portal provides a picker, Web2Desk uses its result.
+Otherwise the app asks the user to select a screen or window in a native dialog.
 
 #### [disable-gpu]
 
@@ -929,6 +932,41 @@ Forces the packaged app to ignore certificate errors.
 ```
 
 Forces the packaged app to ignore web security errors, such as [Mixed Content](https://developer.mozilla.org/en-US/docs/Security/Mixed_content) errors when receiving HTTP content on a HTTPS site.
+
+#### [no-sandbox]
+
+```bash
+web2desk https://example.com/ --no-sandbox
+```
+
+Web2Desk enables Chromium's renderer sandbox for website windows by default,
+including when upgrading an app whose configuration predates this option.
+`--no-sandbox` disables it for the generated app's main website window,
+Web2Desk tabs, and direct internal popups that Web2Desk opens for that window.
+In this mode, Web2Desk keeps navigations on the configured origin or an HTTP(S)
+URL explicitly matched by `--internal-urls`. `--strict-internal-urls` limits the
+default match to the configured URL. List any separate OAuth provider origin
+that needs to open inside the app. A launch-time URL override uses the same
+policy and keeps the packaged origin as the reference for later requests.
+The separately implemented macOS tabs still open detached from the page that
+created them.
+
+The API equivalent is `noSandbox: true`. An upgrade retains the saved choice
+unless you pass `--sandbox`, `--no-sandbox`, or an explicit `noSandbox` boolean
+through the API. Generic BrowserWindow preferences cannot override that choice.
+Use `--no-sandbox` on the **Web2Desk build command**. The generated executable
+rejects Chromium's process-wide switch of the same name.
+
+Disabling the renderer sandbox removes an operating-system isolation boundary
+and increases the impact of a compromised renderer. Use it only for sites you
+trust when you need the compatibility change. Web Security and context isolation
+stay enabled in this mode, and websites lack Node integration. The independent
+legacy `--insecure` option still applies when the renderer sandbox is enabled.
+
+In Electron 45, a directly opened internal popup can retain its opener when
+both renderers have the same sandbox policy and website headers allow it.
+Web2Desk's detached tabs and exact `about:blank` path keep their existing
+behavior. See [OAuth redirects in Electron 45](#oauth-redirects-in-electron-45).
 
 ### Platform Specific Options
 
@@ -1138,208 +1176,8 @@ nativefier(options, function (error, appPath) {
 
 ## Accessing The Electron Session
 
-Sometimes there are Electron features that are exposed via the [Electron `session` API](https://www.electronjs.org/docs/api/session), that may not be exposed via Nativefier options. These can be accessed with an injected javascript file (via the `--inject` command line argument when building your application). Within that javascript file, you may send an ipcRenderer `session-interaction` event, and listen for a `session-interaction-reply` event to get any result. Session properties and functions can be accessed via this event. This event takes an object as an argument with the desired interaction to be performed.
-
-**Warning**: using this feature in an `--inject` script means using Electron's `session` API, which is not a standard web API and subject to potential [Breaking Changes](https://www.electronjs.org/docs/breaking-changes) at each major Electron upgrade.
-
-To get a `session` property:
-
-```javascript
-const electron = require('electron');
-
-const request = {
-  property: 'availableSpellCheckerLanguages',
-};
-electron.ipcRenderer.send('session-interaction', request);
-```
-
-To set a `session` property:
-
-```javascript
-const electron = require('electron');
-
-const request = {
-  property: 'spellCheckerEnabled',
-  propertyValue: true,
-};
-electron.ipcRenderer.send('session-interaction', request);
-```
-
-To call a `session` function:
-
-```javascript
-const electron = require('electron');
-
-const request = {
-  func: 'clearCache',
-};
-electron.ipcRenderer.send('session-interaction', request);
-```
-
-To call a `session` function, with arguments:
-
-```javascript
-const electron = require('electron');
-
-const request = {
-  func: 'setDownloadPath',
-  funcArgs: [`/home/user/downloads`],
-};
-electron.ipcRenderer.send('session-interaction', request);
-```
-
-If neither a `func` nor a `property` is provided in the event, an error will be returned.
-
-### Important Note On funcArgs
-
-PLEASE NOTE: `funcArgs` is ALWAYS an array of arguments to be passed to the function, even if it is just one argument. If `funcArgs` is omitted from a request with a `func` provided, no arguments will be passed.
-
-### session-interaction-reply
-
-The results of the call, if desired, can be accessed one of two ways. Either you can listen for a `session-interaction-reply` event, and access the resulting value like so:
-
-```javascript
-const electron = require('electron');
-
-const request = {
-  property: 'availableSpellCheckerLanguages',
-};
-electron.ipcRenderer.send('session-interaction', request);
-
-electron.ipcRenderer.on('session-interaction-reply', (event, result) => {
-  console.log('session-interaction-reply', event, result.value);
-});
-```
-
-Or the result can be retrieved synchronously, though this is not recommended as it may cause slowdowns and freezes in your apps while the app stops and waits for the result to be returned. Heed this [warning from Electron](https://www.electronjs.org/docs/api/ipc-renderer):
-
-> ⚠️ WARNING: Sending a synchronous message will block the whole renderer process until the reply is received, so use this method only as a last resort. It's much better to use the asynchronous version.
-
-```javascript
-const electron = require('electron');
-
-const request = {
-  property: 'availableSpellCheckerLanguages',
-};
-console.log(
-  electron.ipcRenderer.sendSync('session-interaction', request).value,
-);
-```
-
-### Request IDs
-
-If desired, an id for the request may be provided to distinguish between event replies:
-
-```javascript
-const electron = require('electron');
-
-const request = {
-  id: 'availableSpellCheckerLanguages',
-  property: 'availableSpellCheckerLanguages',
-};
-electron.ipcRenderer.send('session-interaction', request);
-
-electron.ipcRenderer.on('session-interaction-reply', (event, result) => {
-  console.log('session-interaction-reply', event, result.id, result.value);
-});
-```
-
-### Errors
-
-If an error occurs while handling the interaction, it will be returned in the `session-interaction-reply` event inside the result:
-
-```javascript
-const electron = require('electron');
-
-electron.ipcRenderer.on('session-interaction-reply', (event, result) => {
-  console.log('session-interaction-reply', event, result.error);
-});
-
-electron.ipcRenderer.send('session-interaction', {
-  func: 'thisFunctionDoesNotExist',
-});
-```
-
-### Complex Return Values
-
-Due to the nature of how these events are transmitted back and forth, session functions and properties that return full classes or class instances are not supported.
-
-For example, the following code will return an error instead of the expected value:
-
-```javascript
-const electron = require('electron');
-
-const request = {
-  id: 'cookies',
-  property: 'cookies',
-};
-electron.ipcRenderer.send('session-interaction', request);
-
-electron.ipcRenderer.on('session-interaction-reply', (event, result) => {
-  console.log('session-interaction-reply', event, result);
-});
-```
-
-### Example
-
-This javascript, when injected as a file via `--inject`, will attempt to call the `isSpellCheckerEnabled` function to make sure the spell checker is enabled, enables it via the `spellCheckerEnabled` property, gets the value of the `availableSpellCheckerLanguages` property, and finally will call `setSpellCheckerLanguages` to set the `fr` language as the preferred spellcheck language if it's supported.
-
-```javascript
-const electron = require('electron');
-
-electron.ipcRenderer.on('session-interaction-reply', (event, result) => {
-  console.log('session-interaction-reply', event, result);
-  switch (result.id) {
-    case 'isSpellCheckerEnabled':
-      console.log('SpellChecker enabled?', result.value);
-      if (result.value === true) {
-        console.log('Getting supported languages...');
-        electron.ipcRenderer.send('session-interaction', {
-          id: 'availableSpellCheckerLanguages',
-          property: 'availableSpellCheckerLanguages',
-        });
-      } else {
-        console.log('SpellChecker disabled. Enabling...');
-        electron.ipcRenderer.send('session-interaction', {
-          id: 'setSpellCheckerEnabled',
-          property: 'spellCheckerEnabled',
-          propertyValue: true,
-        });
-      }
-      break;
-    case 'setSpellCheckerEnabled':
-      console.log(
-        'SpellChecker has now been enabled. Getting supported languages...',
-      );
-      electron.ipcRenderer.send('session-interaction', {
-        id: 'availableSpellCheckerLanguages',
-        property: 'availableSpellCheckerLanguages',
-      });
-      break;
-    case 'availableSpellCheckerLanguages':
-      console.log('Avaliable spellChecker languages:', result.value);
-      if (result.value.indexOf('fr') > -1) {
-        electron.ipcRenderer.send('session-interaction', {
-          id: 'setSpellCheckerLanguages',
-          func: 'setSpellCheckerLanguages',
-          funcArgs: [['fr']],
-        });
-      } else {
-        console.log(
-          "Not changing spellChecker language. 'fr' is not supported.",
-        );
-      }
-      break;
-    case 'setSpellCheckerLanguages':
-      console.log('SpellChecker language was set.');
-      break;
-    default:
-      console.error('Unknown reply id:', result.id);
-  }
-});
-
-electron.ipcRenderer.send('session-interaction', {
-  id: 'isSpellCheckerEnabled',
-  func: 'isSpellCheckerEnabled',
-});
-```
+JavaScript supplied with `--inject` runs in the website's main world and can
+use normal browser APIs. For example, it can read the website DOM, register
+listeners, and set values on `window`. It has no Node `require` or Electron IPC,
+including the previous `session-interaction` channel. Rebuild injected scripts
+that used those APIs around browser APIs or a supported Web2Desk option.

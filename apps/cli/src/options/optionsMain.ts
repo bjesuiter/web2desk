@@ -100,6 +100,7 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
       lang: rawOptions.lang,
       maximize: rawOptions.maximize ?? false,
       nativefierVersion: packageJson.version,
+      noSandbox: rawOptions.noSandbox === true,
       quiet: rawOptions.quiet ?? false,
       processEnvs: rawOptions.processEnvs,
       proxyRules: rawOptions.proxyRules,

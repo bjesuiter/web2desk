@@ -213,10 +213,35 @@ export function linkIsInternal(
   newUrl: string,
   internalUrlRegex: string | RegExp | undefined,
   isStrictInternalUrlsEnabled: boolean | undefined,
+  noSandbox = false,
 ): boolean {
   log.debug('linkIsInternal', { currentUrl, newUrl, internalUrlRegex });
   if (newUrl.split('#')[0] === 'about:blank') {
     return true;
+  }
+
+  if (noSandbox) {
+    try {
+      const destination = new URL(newUrl);
+      if (newUrl === currentUrl) {
+        return true;
+      }
+      if (
+        destination.protocol !== 'https:' &&
+        destination.protocol !== 'http:'
+      ) {
+        return false;
+      }
+      if (internalUrlRegex && new RegExp(internalUrlRegex).test(newUrl)) {
+        return true;
+      }
+      return (
+        !isStrictInternalUrlsEnabled &&
+        destination.origin === new URL(currentUrl).origin
+      );
+    } catch {
+      return false;
+    }
   }
 
   if (isInternalLoginPage(newUrl)) {

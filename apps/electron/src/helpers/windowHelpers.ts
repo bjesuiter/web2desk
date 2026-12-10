@@ -10,7 +10,13 @@ import {
   OnResponseStartedListenerDetails,
 } from 'electron';
 
-import { getCSSToInject, isOSX, nativeTabsSupported } from './helpers';
+import {
+  getCSSToInject,
+  isOSX,
+  linkIsInternal,
+  nativeTabsSupported,
+  openExternal,
+} from './helpers';
 import * as log from './loggingHelper';
 import {
   TrayValue,
@@ -72,14 +78,14 @@ export function createAboutBlankWindow(
   options: WindowOptions,
   setupWindow: (options: WindowOptions, window: BrowserWindow) => void,
   parent?: BrowserWindow,
-): BrowserWindow {
+): BrowserWindow | undefined {
   const window = createNewWindow(
     { ...options, show: false },
     setupWindow,
     'about:blank',
     nativeTabsSupported() ? undefined : parent,
   );
-  window.webContents.once('did-stop-loading', () => {
+  window?.webContents.once('did-stop-loading', () => {
     if (window.webContents.getURL() === 'about:blank') {
       window.close();
     } else {
@@ -103,6 +109,9 @@ export function createNewTab(
   });
   return withFocusedWindow((focusedWindow) => {
     const newTab = createNewWindow(options, setupWindow, url);
+    if (!newTab) {
+      return;
+    }
     log.debug('createNewTab.withFocusedWindow', { focusedWindow, newTab });
     focusedWindow.addTabbedWindow(newTab);
     if (!foreground) {
@@ -117,11 +126,14 @@ export function createNewWindow(
   setupWindow: (options: WindowOptions, window: BrowserWindow) => void,
   url: string,
   parent?: BrowserWindow,
-): BrowserWindow {
+): BrowserWindow | undefined {
   log.debug('createNewWindow', {
     url,
     parent,
   });
+  if (!canLoadWebsiteURL(options, url)) {
+    return;
+  }
   const window = new BrowserWindow({
     parent: nativeTabsSupported() ? undefined : parent,
     ...getDefaultWindowOptions(options),
@@ -137,58 +149,52 @@ export function getCurrentURL(): string {
   ) as unknown as string;
 }
 
+export function getWebsiteSecurityPreferences(
+  options: WindowOptions,
+): WebPreferences {
+  const sandbox = options.noSandbox !== true;
+  const { webSecurity, allowRunningInsecureContent } =
+    options.browserwindowOptions?.webPreferences ?? {};
+  const mixedContent =
+    typeof allowRunningInsecureContent === 'boolean'
+      ? allowRunningInsecureContent
+      : undefined;
+  return {
+    sandbox,
+    nodeIntegration: false,
+    nodeIntegrationInSubFrames: false,
+    nodeIntegrationInWorker: false,
+    contextIsolation: true,
+    webviewTag: false,
+    webSecurity:
+      !sandbox ||
+      (typeof webSecurity === 'boolean' ? webSecurity : !options.insecure),
+    allowRunningInsecureContent: sandbox ? mixedContent : false,
+  };
+}
+
 export function getDefaultWindowOptions(
   options: WindowOptions,
 ): BrowserWindowConstructorOptions {
-  const browserwindowOptions: BrowserWindowConstructorOptions = {
-    ...options.browserwindowOptions,
-  };
-  // We're going to remove this and merge it separately into DEFAULT_WINDOW_OPTIONS.webPreferences
-  // Otherwise the browserwindowOptions.webPreferences object will completely replace the
-  // webPreferences specified in the DEFAULT_WINDOW_OPTIONS with itself
-  delete browserwindowOptions.webPreferences;
-
-  const webPreferences: WebPreferences = {
-    ...(options.browserwindowOptions?.webPreferences ?? {}),
-  };
-
-  const defaultOptions: BrowserWindowConstructorOptions = {
+  const { webPreferences, ...browserwindowOptions } =
+    options.browserwindowOptions ?? {};
+  return {
     autoHideMenuBar: options.autoHideMenuBar,
     fullscreenable: true,
     tabbingIdentifier: nativeTabsSupported()
       ? (options.tabbingIdentifier ?? randomUUID())
       : undefined,
     title: options.name,
+    ...browserwindowOptions,
     webPreferences: {
       javascript: true,
-      nodeIntegration: false, // `true` is *insecure*, and cause trouble with messenger.com
       preload: path.join(__dirname, 'preload.js'),
       plugins: true,
-      sandbox: false, // https://www.electronjs.org/blog/electron-20-0#default-changed-renderers-without-nodeintegration-true-are-sandboxed-by-default
-      webSecurity: !options.insecure,
       zoomFactor: options.zoom,
-      // `contextIsolation` was switched to true in Electron 12, which:
-      // 1. Breaks access to global variables in `--inject`-ed scripts:
-      //    https://github.com/nativefier/nativefier/issues/1269
-      // 2. Might break notifications under Windows, although this was refuted:
-      //    https://github.com/nativefier/nativefier/issues/1292
-      // So, it was flipped to false in https://github.com/nativefier/nativefier/pull/1308
-      //
-      // If attempting to set it back to `true` (for security),
-      // do test exhaustively these two areas, and more.
-      contextIsolation: false,
       ...webPreferences,
+      ...getWebsiteSecurityPreferences(options),
     },
-    ...browserwindowOptions,
   };
-
-  log.debug('getDefaultWindowOptions', {
-    options,
-    webPreferences,
-    defaultOptions,
-  });
-
-  return defaultOptions;
 }
 
 export function goBack(): void {
@@ -217,8 +223,50 @@ export function goForward(): void {
   });
 }
 
-export function goToURL(url: string): Promise<void> | undefined {
-  return withFocusedWindow((focusedWindow) => focusedWindow.loadURL(url));
+type WebsiteNavigationOptions = Pick<
+  WindowOptions,
+  | 'noSandbox'
+  | 'targetUrl'
+  | 'internalUrls'
+  | 'strictInternalUrls'
+  | 'blockExternalUrls'
+>;
+
+export function goToURL(
+  url: string,
+  options: WebsiteNavigationOptions,
+): Promise<void> | undefined {
+  if (canLoadWebsiteURL(options, url)) {
+    return withFocusedWindow((focusedWindow) => focusedWindow.loadURL(url));
+  }
+}
+
+function canLoadWebsiteURL(
+  options: WebsiteNavigationOptions,
+  url: string,
+): boolean {
+  if (
+    options.noSandbox !== true ||
+    linkIsInternal(
+      options.targetUrl,
+      url,
+      options.internalUrls,
+      options.strictInternalUrls,
+      true,
+    )
+  ) {
+    return true;
+  }
+
+  const action = options.blockExternalUrls
+    ? showNavigationBlockedMessage(
+        `Navigation to external URL blocked by options: ${url}`,
+      )
+    : openExternal(url);
+  action.catch((error: unknown) =>
+    log.error('Could not route external URL', error),
+  );
+  return false;
 }
 
 export function hideWindow(

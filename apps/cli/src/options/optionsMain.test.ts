@@ -44,6 +44,7 @@ const mockedAsyncConfig: AppOptions = {
     minHeight: undefined,
     maxWidth: undefined,
     nativefierVersion: '1.0.0',
+    noSandbox: false,
     processEnvs: undefined,
     proxyRules: undefined,
     showMenuBar: false,

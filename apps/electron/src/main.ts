@@ -25,6 +25,7 @@ import {
   isOSX,
   isWayland,
   isWindows,
+  linkIsInternal,
   removeUserAgentSpecifics,
 } from './helpers/helpers';
 import { inferFlashPath } from './helpers/inferFlash';
@@ -40,6 +41,13 @@ import { OutputOptions } from '../../cli/shared/lib/options/model';
 // oxlint-disable-next-line typescript/no-var-requires -- Keep the startup check at this point in app initialization.
 if (require('electron-squirrel-startup')) {
   app.exit();
+}
+
+if (app.commandLine.hasSwitch('no-sandbox')) {
+  log.error(
+    "The generated app cannot use Chromium's --no-sandbox launch switch. Set --no-sandbox when building the app with web2desk instead.",
+  );
+  app.exit(1);
 }
 
 if (process.argv.indexOf('--verbose') > -1 || safeGetEnv('VERBOSE') === '1') {
@@ -89,14 +97,33 @@ if (isWindows()) {
 }
 
 const urlArgv = process.argv.filter((a) => a.startsWith('http'));
+let startupUrl = appArgs.targetUrl;
 
 // Take in a URL on the command line as an override
 if (urlArgv.length > 0) {
   const maybeUrl = urlArgv[0];
   try {
     new URL(maybeUrl);
-    appArgs.targetUrl = maybeUrl;
-    log.info('Loading override URL passed as argument:', maybeUrl);
+    if (
+      appArgs.noSandbox === true &&
+      !linkIsInternal(
+        appArgs.targetUrl,
+        maybeUrl,
+        appArgs.internalUrls,
+        appArgs.strictInternalUrls,
+        true,
+      )
+    ) {
+      log.error(
+        'Ignoring external URL override for an app without renderer sandboxing.',
+      );
+    } else {
+      startupUrl = maybeUrl;
+      if (appArgs.noSandbox !== true) {
+        appArgs.targetUrl = maybeUrl;
+      }
+      log.info('Loading override URL passed as argument:', maybeUrl);
+    }
   } catch (err: unknown) {
     log.error(
       'Not loading override URL passed as argument, because failed to parse:',
@@ -453,8 +480,8 @@ async function onReady(): Promise<void> {
       .catch((err) => log.error('dialog.showMessageBox ERROR', err));
   }
 
-  if (appArgs.targetUrl) {
-    await mainWindow.loadURL(appArgs.targetUrl);
+  if (startupUrl) {
+    await mainWindow.loadURL(startupUrl);
   }
 }
 

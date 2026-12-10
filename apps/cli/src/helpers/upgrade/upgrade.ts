@@ -220,7 +220,11 @@ export function useOldAppOptions(
 
   log.debug('oldApp', oldApp);
 
-  const combinedOptions = { ...rawOptions, ...oldApp.options };
+  const combinedOptions = {
+    ...rawOptions,
+    ...oldApp.options,
+    noSandbox: rawOptions.noSandbox ?? oldApp.options.noSandbox,
+  };
 
   log.debug('Combined options', combinedOptions);
 

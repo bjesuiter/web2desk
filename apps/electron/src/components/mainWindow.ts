@@ -1,13 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import {
-  desktopCapturer,
-  ipcMain,
-  BrowserWindow,
-  Event,
-  HandlerDetails,
-} from 'electron';
+import { ipcMain, BrowserWindow, Event, HandlerDetails } from 'electron';
 import windowStateKeeper from 'electron-window-state';
 
 import { initContextMenu } from './contextMenu';
@@ -20,7 +14,11 @@ import {
 } from '../helpers/helpers';
 import * as log from '../helpers/loggingHelper';
 import { IS_PLAYWRIGHT } from '../helpers/playwrightHelpers';
-import { onNewWindow, setupNativefierWindow } from '../helpers/windowEvents';
+import {
+  onNewWindow,
+  setWebsiteNavigationHandler,
+  setupNativefierWindow,
+} from '../helpers/windowEvents';
 import {
   clearCache,
   createNewTab,
@@ -33,20 +31,6 @@ import {
 } from '../../../cli/shared/lib/options/model';
 
 export const APP_ARGS_FILE_PATH = path.join(__dirname, '..', 'nativefier.json');
-
-type SessionInteractionRequest = {
-  id?: string;
-  func?: string;
-  funcArgs?: unknown[];
-  property?: string;
-  propertyValue?: unknown;
-};
-
-type SessionInteractionResult<T = unknown> = {
-  id?: string;
-  value?: T | Promise<T>;
-  error?: Error;
-};
 
 /**
  * @param {{}} nativefierOptions AppArgs from nativefier.json
@@ -128,6 +112,11 @@ export async function createMainWindow(
       mainWindow,
     );
   });
+  if (windowOptions.noSandbox === true) {
+    mainWindow.webContents.on('did-create-window', (child) => {
+      setWebsiteNavigationHandler(windowOptions, child.webContents);
+    });
+  }
   mainWindow.on('new-window-for-tab', (event?: Event<{ url?: string }>) => {
     log.debug('mainWindow.new-window-for-tab', { event });
     createNewTab(
@@ -145,12 +134,17 @@ export async function createMainWindow(
     setupNotificationBadge(options, mainWindow, setDockBadge);
   }
 
-  ipcMain.on('notification-click', () => {
+  ipcMain.on('notification-click', (event) => {
+    if (
+      event.sender !== mainWindow.webContents ||
+      event.senderFrame !== mainWindow.webContents.mainFrame
+    ) {
+      return;
+    }
     log.debug('ipcMain.notification-click');
     mainWindow.show();
   });
 
-  setupSessionInteraction(mainWindow);
   setupSessionPermissionHandler(mainWindow);
 
   if (options.clearCache) {
@@ -236,11 +230,6 @@ function setupSessionPermissionHandler(window: BrowserWindow): void {
       callback(true);
     },
   );
-  ipcMain.handle('desktop-capturer-get-sources', () => {
-    return desktopCapturer.getSources({
-      types: ['screen', 'window'],
-    });
-  });
 }
 
 function setupNotificationBadge(
@@ -248,7 +237,13 @@ function setupNotificationBadge(
   window: BrowserWindow,
   setDockBadge: (value: number | string, bounce?: boolean) => void,
 ): void {
-  ipcMain.on('notification', () => {
+  ipcMain.on('notification', (event) => {
+    if (
+      event.sender !== window.webContents ||
+      event.senderFrame !== window.webContents.mainFrame
+    ) {
+      return;
+    }
     log.debug('ipcMain.notification');
     if (!isOSX() || window.isFocused()) {
       return;
@@ -259,78 +254,4 @@ function setupNotificationBadge(
     log.debug('mainWindow.focus');
     setDockBadge('');
   });
-}
-
-function setupSessionInteraction(window: BrowserWindow): void {
-  // See API.md / "Accessing The Electron Session"
-  ipcMain.on(
-    'session-interaction',
-    (event, request: SessionInteractionRequest) => {
-      log.debug('ipcMain.session-interaction', { event, request });
-
-      const result: SessionInteractionResult = { id: request.id };
-      let awaitingPromise = false;
-      try {
-        if (request.func !== undefined) {
-          // If no funcArgs provided, we'll just use an empty array
-          if (request.funcArgs === undefined || request.funcArgs === null) {
-            request.funcArgs = [];
-          }
-
-          // If funcArgs isn't an array, we'll be nice and make it a single item array
-          if (typeof request.funcArgs[Symbol.iterator] !== 'function') {
-            request.funcArgs = [request.funcArgs];
-          }
-
-          // Call func with funcArgs
-          // @ts-expect-error accessing a func by string name
-          // oxlint-disable-next-line typescript/no-unsafe-call
-          result.value = window.webContents.session[request.func](
-            ...request.funcArgs,
-          );
-
-          if (result.value !== undefined && result.value instanceof Promise) {
-            // This is a promise. We'll resolve it here otherwise it will blow up trying to serialize it in the reply
-            (result.value as Promise<unknown>)
-              .then((trueResultValue) => {
-                result.value = trueResultValue;
-                log.debug('ipcMain.session-interaction:result', result);
-                event.reply('session-interaction-reply', result);
-              })
-              .catch((err) =>
-                log.error('session-interaction ERROR', request, err),
-              );
-            awaitingPromise = true;
-          }
-        } else if (request.property !== undefined) {
-          if (request.propertyValue !== undefined) {
-            // Set the property
-            // @ts-expect-error setting a property by string name
-            window.webContents.session[request.property] =
-              request.propertyValue;
-          }
-
-          // Get the property value
-          // @ts-expect-error accessing a property by string name
-          result.value = window.webContents.session[request.property];
-        } else {
-          // Why even send the event if you're going to do this? You're just wasting time! ;)
-          throw new Error(
-            'Received neither a func nor a property in the request. Unable to process.',
-          );
-        }
-
-        // If we are awaiting a promise, that will return the reply instead, else
-        if (!awaitingPromise) {
-          log.debug('session-interaction:result', result);
-          event.reply('session-interaction-reply', result);
-        }
-      } catch (err: unknown) {
-        log.error('session-interaction:error', err, event, request);
-        result.error = err as Error;
-        result.value = undefined; // Clear out the value in case serializing the value is what got us into this mess in the first place
-        event.reply('session-interaction-reply', result);
-      }
-    },
-  );
 }

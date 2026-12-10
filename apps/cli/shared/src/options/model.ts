@@ -62,6 +62,7 @@ export interface AppOptions {
     lang?: string;
     maximize: boolean;
     nativefierVersion: string;
+    noSandbox: boolean;
     processEnvs?: string;
     proxyRules?: string;
     quiet?: boolean;
@@ -187,6 +188,7 @@ export type RawOptions = {
   minWidth?: number;
   name?: string;
   nativefierVersion?: string;
+  noSandbox?: boolean;
   out?: string;
   overwrite?: boolean;
   platform?: string;
@@ -222,6 +224,7 @@ export type WindowOptions = {
   internalUrls?: string | RegExp;
   strictInternalUrls?: boolean;
   name: string;
+  noSandbox?: boolean;
   proxyRules?: string;
   show?: boolean;
   tabbingIdentifier?: string;

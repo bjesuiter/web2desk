@@ -50,6 +50,7 @@ describe('Web2Desk CLI', () => {
       expect(result.stdout).toContain('web2desk <targetUrl> [outputDirectory]');
       expect(result.stdout).toContain('web2desk --upgrade <pathToExistingApp>');
       expect(result.stdout).toContain('--no-overwrite');
+      expect(result.stdout).toContain('--no-sandbox');
       expect(result.stdout).not.toContain('--flash');
       expect(result.build).not.toHaveBeenCalled();
     },
@@ -99,6 +100,7 @@ describe('Web2Desk CLI', () => {
     { argv: [url, 'tmp', '--upgrade', 'App.app'], message: 'not both' },
     { argv: [url, '-p', 'os2'], message: 'os2' },
     { argv: [url, '--arch', '486'], message: '486' },
+    { argv: [url, '--sandbox=invalid'], message: '--sandbox' },
     { argv: [url, '--title-bar-style', 'cool'], message: 'cool' },
     { argv: [url, '--tray=invalid'], message: 'invalid' },
     {
@@ -263,6 +265,17 @@ describe('Web2Desk CLI', () => {
     expect(await parse(url, '--overwrite', '--no-overwrite')).toMatchObject({
       overwrite: false,
     });
+  });
+
+  test('distinguishes an omitted sandbox choice from an explicit change', async () => {
+    expect((await parse(url)).noSandbox).toBeUndefined();
+    expect((await parse(url, '--no-sandbox')).noSandbox).toBe(true);
+    expect((await parse(url, '--no-sandbox', '--sandbox')).noSandbox).toBe(
+      false,
+    );
+    expect((await parse(url, '--sandbox', '--no-sandbox')).noSandbox).toBe(
+      true,
+    );
   });
 
   test.each([

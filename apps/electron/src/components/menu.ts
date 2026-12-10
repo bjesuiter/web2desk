@@ -66,7 +66,7 @@ export function createMenu(
   log.debug('createMenu', { options });
   const menuTemplate = generateMenu(options, mainWindow);
 
-  injectBookmarks(menuTemplate);
+  injectBookmarks(menuTemplate, options);
 
   const menu = Menu.buildFromTemplate(menuTemplate);
   Menu.setApplicationMenu(menu);
@@ -377,7 +377,10 @@ export function generateMenu(
   return menuTemplate;
 }
 
-function injectBookmarks(menuTemplate: MenuItemConstructorOptions[]): void {
+function injectBookmarks(
+  menuTemplate: MenuItemConstructorOptions[],
+  options: OutputOptions,
+): void {
   const bookmarkConfigPath = path.join(__dirname, '..', 'bookmarks.json');
 
   if (!fs.existsSync(bookmarkConfigPath)) {
@@ -405,7 +408,7 @@ function injectBookmarks(menuTemplate: MenuItemConstructorOptions[]): void {
             return {
               label: bookmark.title,
               click: (): void => {
-                goToURL(bookmark.url)?.catch((err: unknown): void =>
+                goToURL(bookmark.url, options)?.catch((err: unknown): void =>
                   log.error(`${bookmark.title}.click ERROR`, err),
                 );
               },

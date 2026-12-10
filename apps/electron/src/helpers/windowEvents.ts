@@ -8,9 +8,11 @@ import {
 
 import { linkIsInternal, nativeTabsSupported, openExternal } from './helpers';
 import * as log from './loggingHelper';
+import { setupWebsiteRendererFeatures } from './websiteRenderer';
 import {
   createAboutBlankWindow,
   createNewTab,
+  getWebsiteSecurityPreferences,
   injectCSS,
   sendParamsOnDidFinishLoad,
   setProxyRules,
@@ -56,6 +58,7 @@ export function onNewWindowHelper(
         details.url,
         options.internalUrls,
         options.strictInternalUrls,
+        options.noSandbox,
       )
     ) {
       if (options.blockExternalUrls) {
@@ -99,7 +102,12 @@ export function onNewWindowHelper(
       );
       return { action: 'deny' };
     }
-    return { action: 'allow' };
+    return {
+      action: 'allow',
+      overrideBrowserWindowOptions: {
+        webPreferences: getWebsiteSecurityPreferences(options),
+      },
+    };
   } catch (err: unknown) {
     return { action: 'deny' };
   }
@@ -117,6 +125,7 @@ export function onWillNavigate(
       urlToGo,
       options.internalUrls,
       options.strictInternalUrls,
+      options.noSandbox,
     )
   ) {
     event.preventDefault();
@@ -170,19 +179,45 @@ export function setupNativefierWindow(
   options: WindowOptions,
   window: BrowserWindow,
 ): void {
+  if (options.browserwindowOptions?.webPreferences?.preload === undefined) {
+    setupWebsiteRendererFeatures(window);
+  }
   if (options.proxyRules) {
     setProxyRules(window, options.proxyRules);
   }
 
   injectCSS(window);
 
-  window.webContents.on('will-navigate', (event: Event, url: string) => {
+  setWebsiteNavigationHandler(options, window.webContents);
+  window.webContents.on('will-prevent-unload', onWillPreventUnload);
+
+  sendParamsOnDidFinishLoad(options, window);
+}
+
+export function setWebsiteNavigationHandler(
+  options: WindowOptions,
+  contents: WebContents,
+): void {
+  contents.on('will-navigate', (event: Event, url: string) => {
     onWillNavigate(options, event, url).catch((err) => {
       log.error('window.webContents.on.will-navigate ERROR', err);
       event.preventDefault();
     });
   });
-  window.webContents.on('will-prevent-unload', onWillPreventUnload);
-
-  sendParamsOnDidFinishLoad(options, window);
+  if (options.noSandbox === true) {
+    contents.on('will-redirect', (event, url, _isInPlace, isMainFrame) => {
+      if (
+        (event.isMainFrame ?? isMainFrame) &&
+        !linkIsInternal(
+          options.targetUrl,
+          event.url ?? url,
+          options.internalUrls,
+          options.strictInternalUrls,
+          true,
+        )
+      ) {
+        event.preventDefault();
+      }
+    });
+  }
 }

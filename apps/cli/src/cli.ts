@@ -28,7 +28,7 @@ interface CliContext {
 }
 
 function resolvePositionals(
-  { upgrade }: CliFlags,
+  { upgrade }: Pick<CliFlags, 'upgrade'>,
   targetUrl?: string,
   out?: string,
 ): Pick<RawOptions, 'targetUrl' | 'out'> {
@@ -89,12 +89,13 @@ const command = buildCommand<CliFlags, Positionals, CliContext>({
   },
   async func(
     this: CliContext,
-    options: CliFlags,
+    { sandbox, ...options }: CliFlags,
     ...[targetUrl, out]: Positionals
   ) {
     await this.build({
       ...options,
       ...resolvePositionals(options, targetUrl, out),
+      noSandbox: sandbox === undefined ? undefined : !sandbox,
     });
   },
 });
