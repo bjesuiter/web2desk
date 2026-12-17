@@ -56,7 +56,7 @@
     "hasbin": "^1.2.3",
     "imagescript": "4.4.2",
     "loglevel": "^1.8.1",
-    "rcedit": "^3.1.0",
+    "rcedit": "^5.0.2",
     "sanitize-filename": "^1.6.5",
     "source-map-support": "^0.5.21",
     "tmp": "^0.2.7"

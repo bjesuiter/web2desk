@@ -10,7 +10,8 @@ export function getVersionString(
   versionString: string,
 ): string | undefined {
   let rcedit = path.join(
-    path.dirname(require.resolve('rcedit/package.json')),
+    path.dirname(require.resolve('rcedit')),
+    '..',
     'bin',
     process.arch === 'x64' ? 'rcedit-x64.exe' : 'rcedit.exe',
   );

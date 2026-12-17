@@ -40,7 +40,7 @@
         "hasbin": "^1.2.3",
         "imagescript": "4.4.2",
         "loglevel": "^1.8.1",
-        "rcedit": "^3.1.0",
+        "rcedit": "^5.0.2",
         "sanitize-filename": "^1.6.5",
         "source-map-support": "^0.5.21",
         "tmp": "^0.2.7",
@@ -686,7 +686,7 @@
 
     "pupa": ["pupa@3.3.1", "", { "dependencies": { "escape-goat": "^4.0.0" } }, "sha512-Ipw0WvAx3c9+Tdm263nQLdyT5hfA/XrCK0C7k6l1TrtXp7duQUKtv4hJmAIxUdU5nBs9rqxiowC8Jh/DW17gqA=="],
 
-    "rcedit": ["rcedit@3.1.0", "", { "dependencies": { "cross-spawn-windows-exe": "^1.1.0" } }, "sha512-WRlRdY1qZbu1L11DklT07KuHfRk42l0NFFJdaExELEu4fEQ982bP5Z6OWGPj/wLLIuKRQDCxZJGAwoFsxhZhNA=="],
+    "rcedit": ["rcedit@5.0.2", "", { "dependencies": { "cross-spawn-windows-exe": "^1.1.0" } }, "sha512-dgysxaeXZ4snLpPjn8aVtHvZDCx+aRcvZbaWBgl1poU6OPustMvOkj9a9ZqASQ6i5Y5szJ13LSvglEOwrmgUxA=="],
 
     "react-is": ["react-is@17.0.2", "", {}, "sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w=="],
 
