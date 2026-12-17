@@ -6,7 +6,7 @@ export const DEFAULT_APP_NAME = 'APP';
 //   - upgrade apps/electron / package.json / "devDependencies" / "electron"
 //   - upgrade       package.json / "devDependencies" / "electron"
 // Doing a *major* upgrade? Read https://github.com/bjesuiter/web2desk/blob/main/HACKING.md#deps-major-upgrading-electron
-export const DEFAULT_ELECTRON_VERSION = '45.7.0';
+export const DEFAULT_ELECTRON_VERSION = '45.8.1';
 // CastLabs publishes its own set of Electron patches.
 export const DEFAULT_CASTLABS_ELECTRON_VERSION = '45.5.0';
 // https://atom.io/download/atom-shell/index.json

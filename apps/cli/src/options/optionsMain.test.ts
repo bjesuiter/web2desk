@@ -124,8 +124,8 @@ test('Widevine selects a published CastLabs patch independently of the official 
     const { packager } = await getOptions({ widevine: true });
     expect(packager.electronVersion).toBe('45.5.0+wvcus');
     await expect(
-      getOptions({ widevine: true, electronVersion: '45.7.0' }),
-    ).rejects.toThrow('45.7.0+wvcus');
+      getOptions({ widevine: true, electronVersion: '45.8.1' }),
+    ).rejects.toThrow('45.8.1+wvcus');
   } finally {
     vi.unstubAllEnvs();
     lookup.mockRestore();
