@@ -31,7 +31,7 @@ COPY --from=icns-wasm --chown=node:node /build/dist/icns-wasm ./dist/icns-wasm
 RUN --mount=type=bind,from=bun,source=/usr/local/bin/bun,target=/usr/local/bin/bun \
     mkdir /tmp/web2desk-tests \
     && export TMPDIR=/tmp/web2desk-tests \
-    && npm_config_cache=/tmp/web2desk-vp npm exec --yes --package=vite-plus@1.8.0 -- vp install --frozen-lockfile \
+    && npm_config_cache=/tmp/web2desk-vp npm exec --yes --package=vite-plus@1.11.0 -- vp install --frozen-lockfile \
     && ./node_modules/.bin/vp run --no-cache test \
     && rm -rf /tmp/web2desk-tests /tmp/web2desk-vp ~/.bun/install/cache ~/.cache/electron \
     && chmod +x dist/cli/lib/cli.js
