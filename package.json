@@ -18,7 +18,9 @@
     "lint:fix": "vp lint --type-aware apps/cli/src apps/cli/shared/src apps/electron/src apps/electron/vite.config.mjs tools/project-files.mts vite.config.mjs --fix && vp run lint:format",
     "lint:format": "vp fmt -c .oxfmtrc.json --write \"apps/cli/src/**/*.ts\" \"apps/cli/shared/src/**/*.ts\" \"apps/electron/src/**/*.{js,ts}\" apps/electron/vite.config.mjs tools/project-files.mts vite.config.mjs",
     "lint": "vp lint --type-aware apps/cli/src apps/cli/shared/src apps/electron/src apps/electron/vite.config.mjs tools/project-files.mts vite.config.mjs && vp fmt -c .oxfmtrc.json --check \"apps/cli/src/**/*.ts\" \"apps/cli/shared/src/**/*.ts\" \"apps/electron/src/**/*.{js,ts}\" apps/electron/vite.config.mjs tools/project-files.mts vite.config.mjs",
-    "knip": "knip",
+    "knip": "knip --files --dependencies --exports --cycles",
+    "knip:production": "knip --production",
+    "knip:strict": "knip --strict --config knip.strict.mjs",
     "list-outdated-deps": "vp outdated --recursive",
     "test:playwright:vm": "bash tools/test-playwright-vm.sh",
     "test:noplaywright": "vp run test",
@@ -29,7 +31,6 @@
   },
   "devDependencies": {
     "@varlock/bumpy": "1.19.0",
-    "@types/debug": "^4.1.13",
     "@types/node": "24.19.5",
     "@types/tmp": "^0.2.3",
     "@vitest/coverage-v8": "catalog:",

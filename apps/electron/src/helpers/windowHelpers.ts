@@ -5,7 +5,6 @@ import {
   BrowserWindow,
   BrowserWindowConstructorOptions,
   Event,
-  MessageBoxReturnValue,
   WebPreferences,
   OnResponseStartedListenerDetails,
 } from 'electron';
@@ -17,6 +16,10 @@ import {
   nativeTabsSupported,
   openExternal,
 } from './helpers';
+import {
+  showNavigationBlockedMessage,
+  withFocusedWindow,
+} from './focusedWindow';
 import * as log from './loggingHelper';
 import {
   TrayValue,
@@ -26,29 +29,10 @@ import { randomUUID } from 'crypto';
 
 const ZOOM_INTERVAL = 0.1;
 
-export function adjustWindowZoom(adjustment: number): void {
+function adjustWindowZoom(adjustment: number): void {
   withFocusedWindow((focusedWindow: BrowserWindow) => {
     focusedWindow.webContents.zoomFactor =
       focusedWindow.webContents.zoomFactor + adjustment;
-  });
-}
-
-export function showNavigationBlockedMessage(
-  message: string,
-): Promise<MessageBoxReturnValue> {
-  return new Promise((resolve, reject) => {
-    withFocusedWindow((focusedWindow) => {
-      dialog
-        .showMessageBox(focusedWindow, {
-          message,
-          type: 'error',
-          title: 'Navigation blocked',
-        })
-        .then((result) => resolve(result))
-        .catch((err) => {
-          reject(err);
-        });
-    });
   });
 }
 
@@ -376,17 +360,6 @@ export function setProxyRules(
       proxyBypassRules: '',
     })
     .catch((err) => log.error('session.setProxy ERROR', err));
-}
-
-export function withFocusedWindow<T>(
-  block: (window: BrowserWindow) => T,
-): T | undefined {
-  const focusedWindow = BrowserWindow.getFocusedWindow();
-  if (focusedWindow) {
-    return block(focusedWindow);
-  }
-
-  return undefined;
 }
 
 export function zoomOut(): void {

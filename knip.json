@@ -1,23 +1,26 @@
 {
   "$schema": "./node_modules/knip/schema.json",
+  "rules": { "cycles": "error" },
   "workspaces": {
     ".": {
-      "entry": [".github/test-windows-fullscreen.mjs"]
+      "entry": [".github/test-windows-fullscreen.mjs", "knip.strict.mjs"],
+      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!", "!tools/**/*!"]
     },
     "apps/cli": {
       "entry": [
-        "src/cli.ts",
-        "src/main.ts",
+        "src/cli.ts!",
+        "src/main.ts!",
         "src/playwright-test.ts",
-        "shared/src/options/model.ts"
+        "shared/src/options/model.ts!"
       ],
       "ignoreBinaries": ["fltmc"]
     },
     "apps/electron": {
-      "entry": ["src/preload.ts", "src/static/login.js", "src/mocks/electron.ts"]
+      "entry": ["src/main.ts!", "src/preload.ts!", "src/static/login.js!", "src/mocks/electron.ts"]
     },
     "packages/icns-wasm": {
-      "entry": ["index.cjs", "make-fixtures.cjs"],
+      "entry": ["index.cjs!", "make-fixtures.cjs"],
+      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!", "!build.mjs!", "!verify.cjs!"],
       "ignoreBinaries": ["wasm-bindgen"],
       "ignoreUnresolved": ["./icns.js"]
     }

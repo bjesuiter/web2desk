@@ -4,7 +4,7 @@ import { DEFAULT_ELECTRON_VERSION } from '../../constants';
 import { getChromeVersionForElectronVersion } from '../../infer/browsers/inferChromeVersion';
 import { getLatestFirefoxVersion } from '../../infer/browsers/inferFirefoxVersion';
 import { getLatestSafariVersion } from '../../infer/browsers/inferSafariVersion';
-import { normalizePlatform } from '../optionsMain';
+import { normalizePlatform } from '../../infer/inferOs';
 
 export type UserAgentOpts = {
   packager: {

@@ -15,8 +15,8 @@ import {
   injectCSS,
   sendParamsOnDidFinishLoad,
   setProxyRules,
-  showNavigationBlockedMessage,
 } from './windowHelpers';
+import { showNavigationBlockedMessage } from './focusedWindow';
 import { WindowOptions } from '../../../cli/shared/lib/options/model';
 
 type NewWindowHandlerResult = ReturnType<
@@ -36,6 +36,7 @@ function shouldOpenInNativeTab({
   );
 }
 
+/** @internal Exported for unit tests. */
 export function onNewWindow(
   options: WindowOptions,
   details: HandlerDetails,
@@ -82,6 +83,7 @@ export function onNewWindow(
   }
 }
 
+/** @internal Exported for unit tests. */
 export function onWillNavigate(
   options: WindowOptions,
   event: Event,
@@ -115,6 +117,7 @@ export function onWillNavigate(
   return Promise.resolve(undefined);
 }
 
+/** @internal Exported for unit tests. */
 export function onWillPreventUnload(
   event: Event & { sender?: WebContents },
 ): void {

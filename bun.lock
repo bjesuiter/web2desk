@@ -5,7 +5,6 @@
     "": {
       "name": "web2desk-workspace",
       "devDependencies": {
-        "@types/debug": "^4.1.13",
         "@types/node": "24.19.5",
         "@types/tmp": "^0.2.3",
         "@varlock/bumpy": "1.19.0",

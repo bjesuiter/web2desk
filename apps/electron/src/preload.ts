@@ -72,7 +72,3 @@ ipcRenderer.on('params', (_event, message: string) => {
   const appArgs: unknown = JSON.parse(message);
   console.info('web2desk.json', appArgs);
 });
-
-ipcRenderer.on('debug', (_event, message: string) => {
-  console.debug('ipcRenderer.debug', message);
-});

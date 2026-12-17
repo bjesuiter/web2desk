@@ -72,6 +72,7 @@ export function createMenu(
   Menu.setApplicationMenu(menu);
 }
 
+/** @internal Exported for unit tests. */
 export function generateMenu(
   options: {
     disableDevTools: boolean;

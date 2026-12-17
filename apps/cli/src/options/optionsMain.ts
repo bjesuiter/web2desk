@@ -18,7 +18,7 @@ import {
   PLACEHOLDER_APP_DIR,
   ELECTRON_MAJOR_VERSION,
 } from '../constants';
-import { inferPlatform, inferArch } from '../infer/inferOs';
+import { normalizePlatform, inferArch } from '../infer/inferOs';
 import { asyncConfig } from './asyncConfig';
 import {
   AppOptions,
@@ -273,19 +273,4 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
   await asyncConfig(options);
 
   return options;
-}
-
-export function normalizePlatform(platform: string | undefined): string {
-  if (!platform) {
-    return inferPlatform();
-  }
-  if (platform.toLowerCase() === 'windows') {
-    return 'win32';
-  }
-
-  if (['osx', 'mac', 'macos'].includes(platform.toLowerCase())) {
-    return 'darwin';
-  }
-
-  return platform.toLowerCase();
 }
