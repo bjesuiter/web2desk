@@ -1,8 +1,10 @@
+import { existsSync } from 'node:fs';
+import * as fs from 'node:fs/promises';
 import * as path from 'path';
 
-import * as fs from 'fs-extra';
 import * as log from 'loglevel';
 
+import { copyAppFiles } from './copyAppFiles';
 import { isMacTarget, prepareIcon } from './buildIcon';
 import { getTempDir, isWindows, isWindowsAdmin } from '../helpers/helpers';
 import { useOldAppOptions, findUpgradeApp } from '../helpers/upgrade/upgrade';
@@ -36,7 +38,7 @@ async function copyIconsIfNecessary(
   const destIconPath = path.join(appPath, destFileName);
 
   log.debug(`Copying icon ${options.packager.icon} to`, destIconPath);
-  await fs.copy(options.packager.icon, destIconPath);
+  await copyAppFiles(options.packager.icon, destIconPath);
 }
 
 /**
@@ -192,13 +194,14 @@ export async function buildWeb2DeskApp(
       try {
         // This is needed due to a funky thing that happens when copying Squirrel.framework
         // over where it gets into a circular file reference somehow.
-        await fs.remove(
+        await fs.rm(
           path.join(
             finalOutDirectory,
             `${options.packager.name ?? ''}.app`,
             'Contents',
             'Frameworks',
           ),
+          { recursive: true, force: true },
         );
       } catch (err: unknown) {
         log.warn(
@@ -206,17 +209,17 @@ export async function buildWeb2DeskApp(
           err,
         );
       }
-      await fs.copy(
+      await copyAppFiles(
         path.join(appPath, `${options.packager.name ?? ''}.app`),
         path.join(finalOutDirectory, `${options.packager.name ?? ''}.app`),
         {
-          overwrite: options.packager.overwrite,
+          force: options.packager.overwrite,
           preserveTimestamps: true,
         },
       );
     } else {
-      await fs.copy(appPath, finalOutDirectory, {
-        overwrite: options.packager.overwrite,
+      await copyAppFiles(appPath, finalOutDirectory, {
+        force: options.packager.overwrite,
         preserveTimestamps: true,
       });
       const version = options.packager.electronVersion ?? '';
@@ -226,8 +229,10 @@ export async function buildWeb2DeskApp(
         const extension = options.packager.platform === 'win32' ? 'dll' : 'so';
         for (const library of ['libEGL', 'libGLESv2']) {
           const filename = `${library}.${extension}`;
-          if (!(await fs.pathExists(path.join(appPath, filename)))) {
-            await fs.remove(path.join(finalOutDirectory, filename));
+          if (!existsSync(path.join(appPath, filename))) {
+            await fs.rm(path.join(finalOutDirectory, filename), {
+              force: true,
+            });
           }
         }
       }
@@ -235,14 +240,12 @@ export async function buildWeb2DeskApp(
     // The overlay copy leaves the superseded config (possibly containing credentials).
     if (
       migratedResources &&
-      (await fs.pathExists(path.join(migratedResources, 'web2desk.json')))
+      existsSync(path.join(migratedResources, 'web2desk.json'))
     ) {
       const legacyConfig = path.join(migratedResources, 'nativefier.json');
-      await fs.unlink(legacyConfig).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== 'ENOENT') throw error;
-      });
+      await fs.rm(legacyConfig, { force: true });
     }
-    await fs.remove(appPath);
+    await fs.rm(appPath, { recursive: true, force: true });
     appPath = finalOutDirectory;
   }
 

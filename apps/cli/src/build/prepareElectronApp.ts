@@ -1,9 +1,11 @@
 import * as crypto from 'crypto';
-import * as fs from 'fs-extra';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import * as fs from 'node:fs/promises';
 import * as path from 'path';
 
 import * as log from 'loglevel';
 
+import { copyAppFiles } from './copyAppFiles';
 import { generateRandomSuffix } from '../helpers/helpers';
 import {
   AppOptions,
@@ -117,7 +119,7 @@ async function maybeCopyScripts(
 
   log.debug(`Copying ${srcs.length} files to inject in app.`);
   for (const src of srcs) {
-    if (!fs.existsSync(src)) {
+    if (!existsSync(src)) {
       throw new Error(
         `File ${src} not found. Note that Web2Desk expects *local* files, not URLs.`,
       );
@@ -132,7 +134,7 @@ async function maybeCopyScripts(
     const destFileName = `inject-${postFixHash}${path.extname(src)}`;
     const destPath = path.join(dest, 'inject', destFileName);
     log.debug(`Copying injection file "${src}" to "${destPath}"`);
-    await fs.copy(src, destPath);
+    await copyAppFiles(src, destPath);
   }
 }
 
@@ -165,7 +167,7 @@ function changeAppPackageJsonName(
 ): string {
   const packageJsonPath = path.join(appPath, '/package.json');
   const packageJson = parseJson<PackageJSON>(
-    fs.readFileSync(packageJsonPath).toString(),
+    readFileSync(packageJsonPath).toString(),
   );
   if (!packageJson) {
     throw new Error(`Could not load package.json from ${packageJsonPath}`);
@@ -174,7 +176,7 @@ function changeAppPackageJsonName(
   packageJson.name = normalizedAppName;
   log.debug(`Updating ${packageJsonPath} 'name' field to ${normalizedAppName}`);
 
-  fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
+  writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
 
   return normalizedAppName;
 }
@@ -191,7 +193,7 @@ export async function prepareElectronApp(
 ): Promise<void> {
   log.debug(`Copying electron app from ${src} to ${dest}`);
   try {
-    await fs.copy(src, dest);
+    await copyAppFiles(src, dest);
   } catch (err: unknown) {
     throw `Error copying electron app from ${src} to temp dir ${dest}. Error: ${
       (err as Error).message
@@ -216,7 +218,7 @@ export async function prepareElectronApp(
   if (options.web2desk.bookmarksMenu) {
     const bookmarksJsonPath = path.join(dest, '/bookmarks.json');
     try {
-      await fs.copy(options.web2desk.bookmarksMenu, bookmarksJsonPath);
+      await copyAppFiles(options.web2desk.bookmarksMenu, bookmarksJsonPath);
     } catch (err: unknown) {
       log.error('Error copying bookmarks menu config file.', err);
     }

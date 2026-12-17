@@ -51,7 +51,6 @@
     "@types/debug": "^4.1.13",
     "cheerio": "^1.2.0",
     "debug": "^4.4.3",
-    "fs-extra": "^11.4.1",
     "imagescript": "4.4.2",
     "ky": "^2.3.0",
     "loglevel": "^1.8.1",
