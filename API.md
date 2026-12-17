@@ -13,6 +13,7 @@
     - [[arch]](#arch)
     - [[conceal]](#conceal)
     - [[electron-version]](#electron-version)
+      - [Upgrading very old cookie profiles](#upgrading-very-old-cookie-profiles)
     - [[global-shortcuts]](#global-shortcuts)
     - [[icon]](#icon)
     - [[name]](#name)
@@ -160,7 +161,11 @@ The processor architecture to target when building.
     ```
     (See https://nodejs.org/api/os.html#os_os_arch)
   - Please note: On M1 Macs, unless an arm64 version of brew is used to install nodejs, the version installed will be an `x64` version run through Rosetta, and will result in an `x64` app being generated. If this is not desired, either specify `-a arm64` to build for M1, or re-install node with an arm64 version of brew. See https://github.com/nativefier/nativefier/issues/1089
-- Can be overridden by specifying one of: `x64`, `armv7l`, `arm64`, or `universal`
+- With the default runtime, use `x64` or `arm64`, or use `universal` for macOS.
+- The default runtime has no Linux `armv7l` or Windows `ia32` build.
+  For a legacy Linux ARM build, use `--arch armv7l --electron-version 43.9.2`
+  with the Linux target. For legacy 32-bit Windows, the JavaScript API accepts
+  `platform: 'win32', arch: 'ia32', electronVersion: '43.9.2'`.
 - When specifying `universal` you must be building for the `darwin`, `mas`, `mac`, or `osx` platforms. This will generate a universal (M1 and x86) app.
 
 Note: careful to not conflate _platform_ with _architecture_. If you want for example a Linux or Mac build, it's `--platform` you are looking for. See its documentation for details.
@@ -179,18 +184,44 @@ Specifies if the source code within the nativefied app should be packaged into a
 -e, --electron-version <value>
 ```
 
-Electron version without the `v`. The default, Electron 35.7.5, requires
-macOS 11 (Big Sur) or later on Intel and Apple Silicon to run a generated
-app. You can select an older Electron release
-explicitly when its target build is available. See the
+Electron version without the `v`. The default, Electron 45.7.0, requires
+macOS 13 (Ventura) or later on Intel and Apple Silicon to run a generated
+app. You can select an older Electron release when building a new app if
+its target binary is available. See the
 [Electron releases](https://github.com/electron/electron/releases)
-and [Electron 35 breaking changes](https://www.electronjs.org/docs/latest/breaking-changes/#breaking-api-changes-350).
+and [Electron 45 breaking changes](https://github.com/electron/electron/blob/v45.7.0/docs/breaking-changes.md#breaking-changes-in-450).
 
 Electron 32 deletes the WebSQL `databases` directory from the app's profile
 on first launch. If the site uses WebSQL, export its data with a runtime
 that can still read it and back up the entire profile before launching
 the upgraded app. Restore that full backup before running the older
 runtime again. See the [Electron 32 breaking changes](https://www.electronjs.org/docs/latest/breaking-changes/#breaking-api-changes-320).
+
+##### Upgrading very old cookie profiles
+
+Fully quit the old app and back up both the app and its entire profile,
+including any cookie database sidecar files. For portable apps, include the
+`appData` directory in the backup. Keep the backup untouched and use a separate
+working copy on the original OS account so OS-backed cookie encryption remains
+available. If the cookie store is readable with SQLite, open it read-only and
+check `SELECT value FROM meta WHERE key = 'version';`. Depending on the runtime,
+the database may be at `Cookies` or `Network/Cookies` inside the profile.
+
+A direct jump to Electron 40 can discard the cookies from a schema 19 profile.
+Use these staged paths for the tested old profiles:
+
+| Starting runtime and schema | Intermediate Electron runtimes to launch in order |
+| --- | --- |
+| Electron 26 or 27, schema 18 | 38.8.6 → 39.8.10 → 40.10.6 |
+| Electron 28.3.3, schema 19 | 39.8.10 → 40.10.6 |
+
+Use the matching intermediate app builds, with the same app identity and
+working profile, on the same OS. Start and fully quit each runtime in order,
+confirming the expected session survives each step, then try the current build.
+The current Web2Desk `--upgrade` path uses the default runtime even when given
+an explicit Electron version. Use separate intermediate builds for the profile
+stages. If a stage fails or your profile has a different old schema, keep the
+backup and verify a path on a fresh copy before upgrading the live app.
 
 #### [icon]
 
