@@ -6,6 +6,7 @@ import { load } from 'cheerio/slim';
 import * as log from 'loglevel';
 
 import { fetchPage, type PageInfo } from './fetchPage';
+import { decodeIcnsFile } from '../build/buildIcon';
 import { decodeIcon, getIconFormat } from '../build/iconCodecs';
 import { getTempDir, MAX_ICON_BYTES } from '../helpers/helpers';
 
@@ -130,6 +131,12 @@ async function storeIcon(targetUrl: string, signal: AbortSignal) {
   return best;
 }
 
+async function decodeCandidateIcns(data: Buffer) {
+  const filePath = path.join(getTempDir('iconinfer'), 'candidate.icns');
+  await writeFile(filePath, data);
+  return decodeIcnsFile(filePath);
+}
+
 async function readCandidate({ url, preview }: Candidate, signal: AbortSignal) {
   try {
     const { data } = await axios.get<Buffer>(url, {
@@ -139,7 +146,10 @@ async function readCandidate({ url, preview }: Candidate, signal: AbortSignal) {
     });
     const format = getIconFormat(data);
     if (!format) return;
-    const { width, height } = await decodeIcon(data);
+    const { width, height } =
+      format === 'icns'
+        ? await decodeCandidateIcns(data)
+        : await decodeIcon(data);
     if (width !== height) return;
     log.debug(`Found ${width}×${height} icon at ${url}`);
     return { data, format, size: width, preview };

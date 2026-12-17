@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import * as log from 'loglevel';
 
 import { AppOptions } from '../../shared/lib/options/model';
+import { PLACEHOLDER_APP_DIR } from '../constants';
 import { getTempDir, MAX_ICON_BYTES } from '../helpers/helpers';
 import {
   decodeIcon,
@@ -56,11 +57,11 @@ async function readIcon(filePath: string): Promise<Buffer> {
 }
 
 async function readIcns(
-  options: AppOptions,
+  appDirectory: string,
   filePath: string,
   mode: 'tray' | 'rgba' | 'validate',
 ): Promise<Buffer> {
-  const decoder = path.join(options.packager.dir, '../lib/icns-wasm/index.cjs');
+  const decoder = path.join(appDirectory, '../lib/icns-wasm/index.cjs');
   const args = mode === 'tray' ? [filePath] : [filePath, `--${mode}`];
   const { stdout } = await execFileAsync(process.execPath, [decoder, ...args], {
     encoding: 'buffer',
@@ -89,6 +90,13 @@ function readIcnsPixels(bytes: Buffer): IconPixels {
   return { width, height, data };
 }
 
+export async function decodeIcnsFile(
+  filePath: string,
+  appDirectory = PLACEHOLDER_APP_DIR,
+): Promise<IconPixels> {
+  return readIcnsPixels(await readIcns(appDirectory, filePath, 'rgba'));
+}
+
 function iconError(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
   const failure = error as Error & { stderr?: Buffer; killed?: boolean };
@@ -102,11 +110,11 @@ async function prepareMacIcns(
   wantsTray: boolean,
 ): Promise<Buffer | undefined> {
   if (!wantsTray) {
-    await readIcns(options, filePath, 'validate');
+    await readIcns(options.packager.dir, filePath, 'validate');
     return undefined;
   }
   try {
-    return await readIcns(options, filePath, 'tray');
+    return await readIcns(options.packager.dir, filePath, 'tray');
   } catch (error: unknown) {
     // Exit status 2 means the file is unreadable or its ICNS envelope is invalid.
     if (error instanceof Error && 'code' in error && error.code === 2) {
@@ -141,7 +149,7 @@ async function prepareIconFiles(
       options.packager.icon = sourcePath;
       return tray;
     }
-    pixels = readIcnsPixels(await readIcns(options, sourcePath, 'rgba'));
+    pixels = await decodeIcnsFile(sourcePath, options.packager.dir);
   } else {
     pixels = await decodeIcon(input);
   }

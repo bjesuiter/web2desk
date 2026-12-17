@@ -1,10 +1,12 @@
 import { readFile } from 'node:fs/promises';
 
+import { decodeIcnsFile } from '../build/buildIcon';
 import { decodeIcon, encodePng } from '../build/iconCodecs';
 import { inferIcon } from './inferIcon';
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock('axios', () => ({ default: { get } }));
+vi.mock('../build/buildIcon', () => ({ decodeIcnsFile: vi.fn() }));
 
 const origin = 'https://example.com';
 async function png(width: number, height = width) {
@@ -15,7 +17,7 @@ async function png(width: number, height = width) {
   });
 }
 
-async function infer(html: string, files: Record<string, Buffer | string>) {
+async function inferFile(html: string, files: Record<string, Buffer | string>) {
   get.mockImplementation(async (url: string) => {
     if (!(url in files)) throw new Error('Unavailable');
     return { data: files[url] };
@@ -26,7 +28,11 @@ async function infer(html: string, files: Record<string, Buffer | string>) {
     Promise.resolve({ html, url: origin + '/app/' }),
   );
   expect(result).toBeDefined();
-  return await decodeIcon(await readFile(result!));
+  return result!;
+}
+
+async function infer(html: string, files: Record<string, Buffer | string>) {
+  return await decodeIcon(await readFile(await inferFile(html, files)));
 }
 
 test('compares decoded dimensions of manifest and page icons after redirects', async () => {
@@ -66,4 +72,26 @@ test('falls back to favicon when the manifest is invalid', async () => {
     [origin + '/favicon.ico']: await png(32),
   });
   expect(icon.width).toBe(32);
+});
+
+test('ranks an ICNS icon by its decoded dimensions and preserves its bytes', async () => {
+  const icns = await readFile(
+    new URL(
+      '../../../../packages/icns-wasm/fixtures/png.icns',
+      import.meta.url,
+    ),
+  );
+  vi.mocked(decodeIcnsFile).mockImplementationOnce(async (filePath) => {
+    expect(await readFile(filePath)).toEqual(icns);
+    return { width: 512, height: 512, data: Buffer.alloc(512 * 512 * 4) };
+  });
+  const iconPath = await inferFile(
+    '<link rel="icon" href="/icon.icns"><link rel="icon" href="/icon.png">',
+    {
+      [origin + '/icon.icns']: icns,
+      [origin + '/icon.png']: await png(256),
+    },
+  );
+  expect(iconPath).toMatch(/\.icns$/);
+  expect(await readFile(iconPath)).toEqual(icns);
 });
