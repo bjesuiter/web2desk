@@ -1,54 +1,50 @@
 #!/usr/bin/env bash
 
-# Prepare a release from pending Changesets and create its commit and tag.
-set -eo pipefail
+set -euo pipefail
 
-if [[ $# != 0 ]]; then
-  echo 'Usage: vp run changelog (Changesets calculates the version)' >&2
+branch=$(git branch --show-current)
+if [[ $# != 0 || ( $branch != main && $branch != next ) ]]; then
+  echo 'Run vp run changelog on main (stable) or next (RC).' >&2
   exit 1
 fi
-
-if [[ $(git branch --show-current) != 'main' ]]; then
-  echo 'ERROR: not on main' >&2
-  exit 1
-fi
-
 if [[ -n $(git status --porcelain) ]]; then
   echo 'ERROR: there are uncommitted changes' >&2
   exit 1
 fi
 
-echo 'Check whether any dependencies need updates before releasing.'
-vp outdated --recursive || true
-echo 'Press Enter to continue, or Ctrl+C to abort.'
-read -r
-
-echo 'Did you run the pre-release smoke test (vp run test:manual)?'
-echo 'Press Enter to continue, or Ctrl+C to abort.'
-read -r
-
-previous_version=$(node -p "require('./apps/cli/package.json').version")
-vp run changeset version
-version=$(node -p "require('./apps/cli/package.json').version")
-if [[ "$version" == "$previous_version" ]]; then
-  echo 'ERROR: the pending changesets did not change the Web2Desk version' >&2
-  exit 1
-fi
+export GITHUB_REF_NAME="$branch"
+version=$(node_modules/.bin/bumpy status --json | node tools/release-plan.mjs "$branch")
 if git show-ref --verify --quiet "refs/tags/v$version"; then
   echo "ERROR: tag v$version already exists" >&2
   exit 1
 fi
-vp install --lockfile-only --ignore-scripts
 
-git --no-pager diff -- .changeset CHANGELOG.md apps/cli/package.json bun.lock
-echo "Press Enter to commit and tag v$version, or Ctrl+C to stop with the changes available for review."
+echo 'Check whether any dependencies need updates before releasing.'
+vp outdated --recursive || true
+echo "After running the manual smoke test, press Enter to prepare v$version on $branch or Ctrl+C to abort."
 read -r
 
-git add -A -- .changeset CHANGELOG.md apps/cli/package.json bun.lock
-git commit -m "Update changelog for \`v$version\`"
-git tag -a "v$version" -m "v$version"
+if [[ $branch == next ]]; then
+  node_modules/.bin/bumpy version --channel rc
+else
+  # Bumpy writes the changelog next to the package manifest.
+  if [[ -e apps/cli/CHANGELOG.md ]]; then
+    echo 'Review the existing apps/cli/CHANGELOG.md before retrying.' >&2
+    exit 1
+  fi
+  cp CHANGELOG.md apps/cli/CHANGELOG.md
+  node_modules/.bin/bumpy version
+  [[ $(node -p "require('./apps/cli/package.json').version") == "$version" ]]
+  mv apps/cli/CHANGELOG.md CHANGELOG.md
+  vp install --frozen-lockfile --ignore-scripts
+fi
 
-echo 'Please verify the commit and tag, then:'
-echo ' 1. Push: git push --follow-tags origin main'
-echo " 2. Create a GitHub Release at https://github.com/bjesuiter/web2desk/releases using tag v$version and the generated notes."
-echo 'The publish workflow will publish the staged Web2Desk package to npm.'
+git add -A -- .bumpy CHANGELOG.md apps/cli/package.json bun.lock
+git --no-pager diff --cached --find-renames
+echo "Press Enter to commit and tag v$version, or Ctrl+C to leave the changes staged."
+read -r
+
+git commit -m "Prepare Web2Desk v$version"
+git tag -a "v$version" -m "v$version"
+echo "Verify the commit and tag, then push: git push origin $branch refs/tags/v$version"
+echo "Create a GitHub Release from v$version. Mark RCs as pre-releases."
