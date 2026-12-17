@@ -32,7 +32,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
-    "@types/debug": "^4.1.8",
+    "@types/debug": "^4.1.13",
     "@types/fs-extra": "^11.0.1",
     "@types/hasbin": "^1.2.0",
     "@types/node": "24.19.5",
