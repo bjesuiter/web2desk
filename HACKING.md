@@ -1,50 +1,21 @@
 # Development Guide
 
-Welcome, soon-to-be contributor 🙂! This document sums up
-what you need to know to get started hacking on Web2Desk.
+Start with [setup](#setup), then run the [checks](#linting--formatting) and
+[tests](#tests). See [Contributing](.github/CONTRIBUTING.md) for bug reports
+and pull requests.
 
 ## Guidelines
 
-1. **Before starting work on a huge change, gauge the interest**
-   of community & maintainers through a GitHub issue. For big changes,
-   create a **[RFC](https://en.wikipedia.org/wiki/Request_for_Comments)**
-   issue to enable a good peer review.
-
-2. Do your best to **avoid adding new Web2Desk command-line options**.
-   If a new option is inevitable for what you want to do, sure,
-   but as much as possible try to see if you change works without.
-   Web2Desk already has a ton of them, making it hard to use.
-
-3. Do your best to **limit breaking changes**.
-   Only introduce breaking changes when necessary, when required by deps, or when
-   not breaking would be unreasonable. When you can, support the old thing forever.
-   For example, keep maintaining old flags; to "replace" an flag you want to replace
-   with a better version, you should keep honoring the old flag, and massage it
-   to pass parameters to the new flag, maybe using a wrapper/adapter.
-   Yes, our code will get a tiny bit uglier than it could have been with a hard
-   breaking change, but that would be to ignore our users.
-   Introducing breaking changes willy nilly is a comfort to us developers, but is
-   disrespectful to end users who must constantly bend to the flow of breaking changes
-   pushed by _all their software_ who think it's "just one breaking change".
-   See [Rich Hickey - Spec-ulation](https://www.youtube.com/watch?v=oyLBGkS5ICk).
-
-4. **Avoid adding npm dependencies**. Each new dep is a complexity & security liability.
-   You might be thinking your extra dep is _"just a little extra dep"_, and maybe
-   you found one that is high-quality & dependency-less. Still, it's an extra dep,
-   and over the life of Web2Desk we requested changes to _dozens_ of PRs to avoid
-   "just a little extra dep". Without this constant attention, Web2Desk would be
-   more bloated, less stable for users, more annoying to maintainers. Now, don't go
-   rewriting zlib if you need a zlib dep, for sure use a dep. But if you can write a
-   little helper function saving us a dep for a mundane task, go for the helper :) .
-   Also, an in-tree helper will always be less complex than a dep, as inherently
-   more tailored to our use case, and less complexity is good.
-
-5. Use **types**, avoid `any`, write **tests**.
-
-6. **Document for users** in `API.md`
-
-7. **Document for other devs** in comments, jsdoc, commits, PRs.
-   Say _why_ more than _what_, the _what_ is your code!
+- Discuss large changes in a [GitHub issue](https://github.com/bjesuiter/web2desk/issues)
+  before implementation. Check the [architecture decisions](docs/adr/README.md)
+  for constraints.
+- Try existing options before adding a CLI flag. When replacing a flag, keep
+  the old spelling as an alias where possible so existing scripts keep working.
+- Weigh new dependencies against their maintenance and security costs. Prefer
+  a small local helper for simple tasks.
+- Use explicit types, avoid `any`, and cover behavior changes with tests.
+- Update the [API reference](API.md) for user-facing changes. Explain design
+  decisions in comments or the pull request.
 
 ## Setup
 
@@ -86,12 +57,6 @@ build and reuses the outputs in the repository root's `dist/icns-wasm/`
 while the build inputs are unchanged. Run `vp run clean` to remove those
 outputs. The npm package includes the compiled decoder and runs without Rust.
 
-To rebuild:
-
-```bash
-vp run build
-```
-
 Vite+ caches the Electron bundle and standalone unit tests locally. TypeScript
 compilation, workspace links, and staging run on each build. Use
 `vp run --no-cache build` for a fresh bundle.
@@ -99,26 +64,26 @@ compilation, workspace links, and staging run on each build. Use
 To run the local CLI from a built checkout:
 
 ```bash
-vp exec node dist/cli/lib/cli.js --your-awesome-new-flag 'https://your-test-site.com'
+vp exec node dist/cli/lib/cli.js --name Example https://example.com/ .
 ```
 
-Then run your Web2Desk app _through the command line too_ (to see logs & errors):
+Launch the app from a terminal to see logs and errors. Use the directory
+for your platform and architecture. These examples assume x64.
 
 ```bash
-# Under Linux
-./your-test-site-linux-x64/your-test-site
+# Linux
+./Example-linux-x64/Example
 
-# Under Windows
-your-test-site-win32-x64/your-test-site.exe
+# Windows (PowerShell)
+./Example-win32-x64/Example.exe
 
-# Under macOS
-./YourTestSite-darwin-x64/YourTestSite.app/Contents/MacOS/YourTestSite --verbose
+# macOS
+./Example-darwin-x64/Example.app/Contents/MacOS/Example --verbose
 ```
 
 ## Linting & formatting
 
-Install the global [Vite+ CLI](https://viteplus.dev/guide/global-cli).
-CI pins its version in `.github/actions/setup-vite-plus/action.yml`.
+CI pins the Vite+ version in `.github/actions/setup-vite-plus/action.yml`.
 
 - `vp run lint` runs Oxlint with tsrs type-aware rules and checks formatting
   with Oxfmt.
@@ -205,7 +170,7 @@ the key type and the public key. Shut down the guest before running the tests.
 
 ## Maintainers corner
 
-### Deps: major-upgrading Electron
+### Upgrading Electron to a new major version
 
 When a new major [Electron release](https://github.com/electron/electron/releases) occurs,
 
@@ -224,23 +189,6 @@ When a new major [Electron release](https://github.com/electron/electron/release
 5. When confident enough, release it in a regression-spelunking-friendly way:
    1. If `main` has unreleased commits, make a patch/minor release with them, but without the major Electron bump.
    2. Add a major bump file for the Electron bump. Use a bold **[BREAKING]** marker in the bump file summary to highlight it in the release notes.
-
-### Deps updates
-
-It is important to stay afloat of dependencies upgrades.
-In packages ecosystems like npm, there's only one way: forward.
-The best time to do package upgrades is now / progressively, because:
-
-1. Slacking on doing these upgrades means you stay behind, and it becomes
-   risky to do them. Upgrading a woefully out-of-date dep from 3.x to 9.x is
-   scarier than 3.x to 4.x, release, then 4.x to 5.x, release, etc... to 9.x.
-
-2. Also, dependencies applying security patches to old major versions are rare
-   in npm. So, by slacking on upgrades, it becomes more and more probable that
-   we get impacted by a vulnerability. And when this happens, it then becomes
-   urgent & stressful to A. fix the vulnerability, B. do the required major upgrades.
-
-So: do upgrade CLI & App deps regularly! Our release script will remind you about it.
 
 ### Updating dependencies
 
@@ -297,71 +245,13 @@ Running Bumpy's standalone publish command bypasses Web2Desk's staged build.
 
 ### Triage
 
-These are the guidelines we (try to) follow when triaging [issues](https://github.com/bjesuiter/web2desk/issues):
-
-1. Do your best to conciliate **empathy & efficiency, and keep your cool**.
-   It’s not always easy 😄😬😭🤬. Get away from triaging if you feel grouchy.
-
-2. **Rename** issues. Most issues are badly named, with titles ranging from
-   unclear to flat out wrong. A good backlog is a backlog of issues with clear
-   concise titles, understandable with only the title after you read them once.
-   Rename and clarify.
-
-3. **Ask for clarification & details** when needed, and add a `need-info` label.
-
-   1. In particular, if the issue isn’t reproducible (e.g. a non-trivial bug
-      happening on an internal site), express that we can’t work without a
-      repro scenario, and flag as `need-info`.
-
-4. **Label** issues with _category/sorting_ labels (e.g. `mac` / `linux` / `windows`,
-   `bug` / `feature-request` ...) and _status_ labels (e.g. `upstream`, `wontfix`,
-   `need-info`, `cannot-reproduce`).
-
-5. **Close if needed, but not too much**. We _do_ want to close what deserves it,
-   but closing _too_ ruthlessly frustrates and disappoints users, and does us a
-   disservice of not having a clear honest backlog available to us & users. So,
-
-   1. When in doubt, leave issues open and triaged as `bug` / `feature-request`.
-      It’s okay, reaching 0 open issues is _not_ an objective. Or if it is,
-      it deserves to be a development objective, not a triage one.
-   2. That being said, do close what’s `upstream`, with a kind message.
-   3. Also do close bugs that have been `need-info` or `cannot-reproduce` for
-      too long (weeks / months), with a kind message explaining we’re okay to
-      re-open if the requested info / scenario is provided.
-   4. Finally, carefully close issues we do not want to address, e.g. requests
-      going against project goals, or bugs & feature requests that are so niche
-      or far-fetched that there’s zero chance of ever seeing them addressed.
-      But if in doubt, remain at point 1. above: leave open, renamed, labelled.
-
-6. **Close duplicates issues** and link to the original issue.
-
-   1. To be able to notice dups implies you must know the backlog (one more
-      reason to keep it tidy and palatable). Once in a blue moon, do a
-      "full pass" of the whole backlog from beginning to end, you’ll often
-      find lots of now-irrelevant bugs, and duplicates.
-
-7. **Use [GitHub saved replies](https://github.com/settings/replies)** to
-   automate asking for info and being nice on closing as noanswer / stale-needinfo.
-
-8. **Transform findings stemming from issues discussion** into documentation
-   (chiefly, [CATALOG.md](CATALOG.md) & [API.md](API.md)), or into code comments.
-
-9. **Don’t scold authors of lame "+1" comments**, this only adds to the noise
-   you’re trying to avoid. Instead, hide useless comments as `Off-topic`.
-   From personal experience, users do understand this signal, and such hidden
-   comments do avoid an avalanche of extra "+1" comments.
-
-   1. There are shades of lame. A literal `"+1"` comment is frankly useless and
-      is worth hiding. But a comment like `"same for me on Windows"` at least
-      brings an extra bit of information, so can remain visible.
-
-   2. In a perfect world, GitHub would let us add a note when hiding comments to
-      express _"Please use a 👍 reaction on the issue to vote for it instead of_
-      _posting a +1 comment"_. In a perfecter world, GitHub would use their AI
-      skillz to automatically detect such comments, discourage them and nudge
-      towards a 👍 reaction. We’re not there yet, so “hidden as off-topic” will do.
-
-10. **Don’t let yourself be abused** by abrasive / entitled users. There are
-    plenty of articles documenting open-source burnout and trolls-induced misery.
-    Find an article that speaks to you, and point problematic users to it.
-    I like [Brett Cannon - The social contract of open source](https://snarky.ca/the-social-contract-of-open-source/).
+1. Give each [issue](https://github.com/bjesuiter/web2desk/issues) a concise,
+   descriptive title. Link duplicates to the original before closing them.
+2. Follow the [triage labels](docs/agents/triage-labels.md). If a report lacks
+   reproduction steps, ask for a minimal example and apply `needs-info`.
+3. Leave uncertain cases open. When closing an upstream issue, an unsupported
+   request, or a stale report, explain why and what would justify reopening it.
+4. Keep comments that add evidence, such as a second affected platform. Hide
+   votes without details as off-topic. Step away from heated exchanges.
+5. Record reusable solutions in the [catalog](CATALOG.md), the
+   [API reference](API.md), or code comments.

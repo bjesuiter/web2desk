@@ -42,6 +42,9 @@ on all supported hosts.
 
 ## Script builds with Node.js or Bun
 
+Install the prerelease in your project with `npm install web2desk@rc` or
+`bun add web2desk@rc`.
+
 ```js
 import { buildWeb2DeskApp } from 'web2desk';
 
@@ -90,6 +93,7 @@ docker run --rm --platform linux/amd64 \
 - [Community recipes for individual sites](CATALOG.md)
 - [Report a bug or request a feature](https://github.com/bjesuiter/web2desk/issues)
 - [Build and development guide](HACKING.md)
+- [Contributing](.github/CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 
 Web2Desk is a fork of [Nativefier](https://github.com/nativefier/nativefier),
