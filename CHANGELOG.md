@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.2
+
+### Patch Changes
+
+- b5cb195: Preserve the opener for internal OAuth popups on macOS, including flows that start with `about:blank`. Use `web2desk@rc` with Vite+, pnpm, or npm to run the prerelease on demand.
+
 ## 1.0.0-rc.1
 
 ### Major Changes
