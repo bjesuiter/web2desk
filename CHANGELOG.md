@@ -1,5 +1,31 @@
 # Changelog
 
+
+## 1.0.0
+<sub>2026-12-17</sub>
+
+- *(major)*
+  **[BREAKING]** Update the default runtime to Electron 45. Generated macOS apps require macOS 13 or later. The default runtime no longer ships 32-bit Windows (`ia32`) or Linux (`armv7l`) builds. Use a 64-bit target or explicitly pin a legacy Electron runtime for a supported 32-bit target. Close the app and back up its full profile before upgrading. Very old cookie profiles may need intermediate Electron versions to preserve sign-ins. See the [runtime and profile upgrade guide](https://github.com/bjesuiter/web2desk/blob/main/API.md#upgrading-very-old-cookie-profiles).
+- *(major)*
+  Import `buildWeb2DeskApp` and the TypeScript type `BuildOptions` from `web2desk`. The callback API remains available through the CommonJS default export. Switch scripts to the new builder name and use public package exports instead of internal paths. The CLI now reports failed builds with a nonzero exit code.
+
+  Use `WEB2DESK_APPS_DIR` for the default CLI output directory. New apps store their settings in `web2desk.json`.
+- *(major)*
+  **[BREAKING]** Enable Chromium renderer sandboxing for new apps and upgrades without a saved sandbox choice. If a trusted site needs the compatibility exception, pass `--no-sandbox` to the Web2Desk build command or set `noSandbox: true` in the JavaScript API. Upgrades keep a saved opt-out. Pass `--sandbox` to restore the default. JavaScript injects run in the website context and can still use the DOM, with Node and session IPC access removed. See the [sandbox options](https://github.com/bjesuiter/web2desk/blob/main/API.md#no-sandbox).
+- *(minor)*
+  Choose higher-resolution website icons by their actual pixel dimensions and prefer dedicated icons over social previews. Infer short app names from static HTML titles. Metadata discovery runs without a browser or site JavaScript and skips SVG favicons. Empty, missing, or unsuitable titles fall back to the hostname with spaces in place of dots, so `https://bgf.center` yields `bgf center` when its HTML title is empty. Use `--name` to set the app name explicitly.
+- *(minor)*
+  Convert application icons in the Web2Desk CLI without installing image tools. `--icon` accepts PNG, ICO, ICNS, JPEG, JPEG XL, and static WebP. Windows builds can generate multi-size ICO files, and macOS builds can generate Retina ICNS files and transparent tray PNGs on other build hosts.
+- *(patch)* Preserve the opener for internal OAuth popups on macOS, including flows that start with `about:blank`.
+- *(patch)* Fix a startup error that prevented Electron from loading the preload script in generated apps.
+- *(patch)* Avoid the Node.js deprecation warning when parsing website URLs.
+- *(patch)*
+  Use native source maps for CLI stack traces. Generated apps omit source maps by default. Pass `--source-maps` to include Electron main process mappings for a debug build. Importing the library leaves the caller's stack trace settings unchanged. Custom Electron runtimes without native support keep JavaScript stack traces.
+- *(patch)*
+  Update the default Electron runtime to 45.8.1. Building apps now requires Node.js 24.24.0 or later and npm 11.21.3 or later.
+- *(patch)*
+  Windows upgrades now recover version and copyright information directly from the executable on macOS, Linux and Windows. The Docker image no longer needs Wine.
+
 ## 1.0.0-rc.2
 
 ### Patch Changes
