@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -323,6 +323,28 @@ function generateShortcutsFile(dir: string): string {
 }
 
 describe('Web2Desk upgrade', { timeout: 300000 }, () => {
+  test('CLI reports a failed upgrade for an empty directory', () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'web2desk-'));
+    try {
+      const cli = path.resolve(__dirname, '../../../dist/cli/lib/cli.js');
+      const result = spawnSync(
+        process.execPath,
+        [cli, '--upgrade', directory],
+        {
+          encoding: 'utf8',
+        },
+      );
+
+      expect(result.stderr).toContain(
+        'Could not find an existing Web2Desk app',
+      );
+      expect(result.stderr).toContain(directory);
+      expect(result.status).toBe(1);
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   test.each([
     { platform: 'darwin', arch: 'x64', noSandboxAfterUpgrade: true },
     {
