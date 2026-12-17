@@ -1,11 +1,11 @@
 # Contributing to Web2Desk
 
-## Issues
+## Bug reports
 
-Please include the following in your new issue:
+Include these details so others can reproduce the problem.
 
-- Version of Web2Desk (run `$ web2desk --version`)
-- Version of Node.js (run `$ node --version`)
+- Version of Web2Desk (run `web2desk --version`)
+- Version of Node.js (run `node --version`)
 - Command line parameters
 - OS and architecture you are running Web2Desk from
 - Stack trace from the error message (if any)
@@ -16,16 +16,10 @@ Please include the following in your new issue:
 See the [development guide](../HACKING.md) for setup instructions. For changes
 that should appear in the next Web2Desk release, [add a bump file](../HACKING.md#bump-files).
 
-We follow the [Airbnb Style Guide](https://github.com/airbnb/javascript), please make sure tests and lints pass when you submit your pull request. 
-
-The following commands might be helpful:
+Run [lint and formatting checks](../HACKING.md#linting--formatting) and the
+[test suite](../HACKING.md#tests) before submitting your changes.
 
 ```bash
-# Run specs only
-vp run test
-
-# Run linter only
 vp run lint
+vp run test
 ```
-
-Thank you so much for your contribution!

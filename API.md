@@ -2,10 +2,9 @@
 
 ## Table of Contents
 
-- [Table of Contents](#table-of-contents)
 - [Packaging Squirrel-based installers](#packaging-squirrel-based-installers)
 - [Command Line](#command-line)
-  - [Target Url](#target-url)
+  - [Target URL](#target-url)
   - [[dest]](#dest)
   - [Help](#help)
   - [Version](#version)
@@ -102,20 +101,13 @@ See [PR #744 - Support packaging Web2Desk applications into Squirrel-based insta
 web2desk [options] [targetUrl] [dest]
 ```
 
-You must provide:
+#### Target URL
 
-- Either a `targetUrl` to generate a new app from it.
-- Or option `--upgrade <pathOfAppToUpgrade>` to upgrade an existing app.
-
-Command line options are listed below.
-
-#### Target Url
-
-The url to point the application at.
+Pass a website URL to create an app, or use [`--upgrade`](#upgrade) with the path to an existing app.
 
 #### [dest]
 
-Specifies the destination directory to build the app to.
+Choose where to write the app.
 If you omit this directory, the CLI uses `WEB2DESK_APPS_DIR` when set and otherwise uses the current working directory.
 
 **Tip:** Add `export WEB2DESK_APPS_DIR=~/Applications/` to your
@@ -1075,6 +1067,19 @@ selected Electron runtime. Dark Mode first appeared in macOS 10.14.
 
 (macOS only) Specifies to quit the app after closing all windows, defaults to false.
 
+#### [win32metadata]
+
+```
+--win32metadata <json-string>
+```
+
+Pass a JSON object to embed application metadata in the Windows executable.
+
+```bash
+web2desk https://example.com/ --platform windows \
+  --win32metadata '{"ProductName":"Example","InternalName":"Example","FileDescription":"Example app"}'
+```
+
 ### Debug Options
 
 #### [crash-reporter]
@@ -1106,20 +1111,6 @@ Shows detailed logs in the console.
 ```
 
 Suppress all log output. If both `verbose` and `quiet` are passed to the CLI, `verbose` will take precedence.
-
-#### [win32metadata]
-
-```
---win32metadata <json-string>
-```
-
-a JSON string of key/value pairs of application metadata (ProductName, InternalName, FileDescription) to embed into the executable (Windows only).
-
-Example:
-
-```bash
-web2desk <your-geolocation-enabled-website> --win32metadata '{"ProductName": "Your Product Name", "InternalName", "Your Internal Name", "FileDescription": "Your File Description"}'
-```
 
 ### Flash Options (DEPRECATED)
 
@@ -1165,7 +1156,7 @@ The path can be found at [chrome://plugins](chrome://plugins), under
 
 ## Programmatic API
 
-Install with `npm install web2desk`. The named export `buildWeb2DeskApp` returns
+Install with `npm install web2desk@rc`. The named export `buildWeb2DeskApp` returns
 a promise that resolves to the output directory or rejects on failure. Use
 camelCase option names and pass the URL and destination as `targetUrl` and `out`.
 

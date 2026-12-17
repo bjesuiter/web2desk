@@ -1,13 +1,12 @@
 # Build Commands Catalog
 
-Below you'll find a list of build commands contributed by the Web2Desk community. They are here as examples, to help you package "complicated" apps that need a bit of elbow grease to work. We need your help to enrich it, as long as you follow these two guidelines:
+These community recipes cover sites that need extra [CLI options](API.md).
+Site behavior changes over time. When contributing a recipe, include only
+the options needed to reproduce the workaround.
 
-1. Only add sites that require something special! No need to document here that `simplesite.com` works with a simple `web2desk simplesite.com` 🙂.
-2. Please add commands with the _strict necessary_ to make an app work. For example,
-   - Yes to mention that `--widevine` or some `--browserwindow-options` are necessary...
-   - ... but don't add other flags that are pure personal preference (e.g. `--disable-dev-tools` or `--disk-cache-size`).
-
----
+Run the commands in a POSIX shell with `web2desk` on your path, or replace
+`web2desk` with `npx --yes web2desk@rc`. Save any referenced scripts and
+stylesheets in your working directory before building.
 
 ## General recipes
 
@@ -19,23 +18,26 @@ For those, try passing the [`--widevine`](API.md#widevine) option.
 
 ### Settings cached between app rebuilds
 
-You might be surprised to see settings persist after rebuilding your app.
-This occurs because the app cache lives separately from the app.
+Rebuilding an app can leave its settings intact because Web2Desk stores the
+profile separately. To test with a fresh profile, quit the app and back up
+its profile directory before moving it aside. This also resets sign-ins
+and local site data. Look for the app’s folder under the following locations.
 
-Try deleting your app's cache, found at `<your_app_name_lower_case>-web2desk-<random_id>` in your OS’s "App Data" directory (Linux: `$XDG_CONFIG_HOME` or `~/.config` , MacOS: `~/Library/Application Support/` , Windows: `%APPDATA%` or `C:\Users\yourprofile\AppData\Roaming`)
+| Platform | Profile location |
+| --- | --- |
+| Linux | `$XDG_CONFIG_HOME` or `~/.config` |
+| macOS | `~/Library/Application Support/` |
+| Windows | `%APPDATA%` |
 
 ### Window size and position
 
-This allows the last set window size and position to be remembered and applied
-after your app is restarted. Note: PR welcome for a built-in fix for that :) .
+Web2Desk remembers the window size. To try restoring the position as well,
+save the following script as `window.js` and [inject it](API.md#inject).
 
 ```sh
-web2desk 'https://open.google.com/'
-  --inject window.js
+web2desk https://example.com/ --inject window.js
 ```
 
-Note: [Inject](https://github.com/bjesuiter/web2desk/blob/main/API.md#inject)
-the following javascript as `windows.js` to prevent the window size and position to reset.
 ```javascript
 function storeWindowPos() {
   window.localStorage.setItem('windowX', window.screenX);
@@ -51,11 +53,8 @@ setInterval(storeWindowPos, 250);
 
 ### Google apps
 
-Lying about the User Agent is required, else Google Login will notice your
-"Chrome" isn't a real Chrome, and will: 1. Refuse login, 2. Break notifications.
-
-This example documents Google Sheets, but is applicable to other Google apps,
-e.g. Google Calendar, GMail, etc. If `firefox` doesn’t work, try `safari` .
+If sign-in or notifications fail in Google Sheets, try the Firefox user
+agent. You can also try `safari` for other Google apps.
 
 ```sh
 web2desk 'https://docs.google.com/spreadsheets' \
@@ -65,20 +64,20 @@ web2desk 'https://docs.google.com/spreadsheets' \
 ### Outlook
 
 ```sh
-web2desk 'https://outlook.office.com/mail'
-  --internal-urls '.*?(outlook.live.com|outlook.office365.com).*?'
+web2desk 'https://outlook.office.com/mail' \
+  --internal-urls '.*?(outlook.live.com|outlook.office365.com).*?' \
   --file-download-options '{"saveAs": true}'
-  --browserwindow-options '{"webPreferences": { "webviewTag": true, "nodeIntegration": true, "nodeIntegrationInSubFrames": true } }'
 ```
 
-Note: `--browserwindow-options` is needed to allow pop-outs when creating/editing an email.
+Web2Desk disables Node integration and webviews for website content. Older
+pop-out workarounds that enable them via `--browserwindow-options` have no effect.
 
 ### Udemy
 
 ```sh
-web2desk 'https://www.udemy.com/'
-  --internal-urls '.*?udemy.*?'
-  --file-download-options '{"saveAs": true}'
+web2desk 'https://www.udemy.com/' \
+  --internal-urls '.*?udemy.*?' \
+  --file-download-options '{"saveAs": true}' \
   --widevine
 ```
 
@@ -87,9 +86,9 @@ Note: most videos will work, but to play some DRMed videos you must pass `--wide
 ### HBO Max
 
 ```sh
-web2desk 'https://play.hbomax.com/'
-  --widevine
-  --enable-es3-apis
+web2desk 'https://play.hbomax.com/' \
+  --widevine \
+  --enable-es3-apis \
 && python -m castlabs_evs.vmp sign-pkg 'name_of_the_generated_hbo_app'
 ```
 
@@ -98,7 +97,7 @@ Note: as for Udemy, `--widevine` + [app signing](https://github.com/nativefier/n
 ### WhatsApp
 
 ```sh
-web2desk 'https://web.whatsapp.com/'
+web2desk 'https://web.whatsapp.com/' \
   --inject whatsapp.js
 ```
 
@@ -117,7 +116,7 @@ if ('serviceWorker' in navigator) {
 Another option to see WhatsApp or WhatsApp Business more macOS-like (macos only):
 
 ```sh
-web2desk https://web.whatsapp.com --name 'WhatsApp Business' --counter true --darwin-dark-mode-support true --title-bar-style hidden --inject whatsappmacos.css
+web2desk https://web.whatsapp.com --name 'WhatsApp Business' --counter --darwin-dark-mode-support --title-bar-style hidden --inject whatsappmacos.css
 ```
 
 with this `whatsappmacos.css` to make the window draggable, and move the user avatar to the right:
@@ -140,9 +139,9 @@ div#app > div.os-mac > span:first-child {
 ### Spotify
 
 ```sh
-web2desk 'https://open.spotify.com/'
-  --widevine
-  --inject spotify.js
+web2desk 'https://open.spotify.com/' \
+  --widevine \
+  --inject spotify.js \
   --inject spotify.css
 ```
 
@@ -214,20 +213,18 @@ a[href='/download'] {
 
 ### Notion
 
-You can use Notion pages with Web2Desk without much hassle, but Notion itself does not present an easy way to use HTML buttons. As such, if you want to use Notion Pages as a quick way to make dashboards and interactive panels, you will be restricted to only plain links and standard components.
-
-With Web2Desk you can now extend Notion's functionality and possibilities by adding HTML buttons that can call other javascript functions, since it enables you to inject custom Javascript and CSS.
+Save the snippets below as `notion.js` and `notion.css` to turn button
+placeholders on your Notion page into clickable buttons.
 
 ```sh
-web2desk 'YOUR_NOTION_PAGE_SHARE_URL'
-  --inject notion.js
+web2desk 'YOUR_NOTION_PAGE_SHARE_URL' \
+  --inject notion.js \
   --inject notion.css
 ```
 
-Notes:
+`[notionbutton]BUTTON_TEXT|BUTTON_ACTION[/notionbutton]` defines the button
+label and action on your page.
 
-- You can inject the notion.js and notion.css files by copying them to the resources/app/inject folder of your Web2Desk app.
-- In your Notion page, use [notionbutton]BUTTON_TEXT|BUTTON_ACTION[/notionbutton], where BUTTON_TEXT is the text contained in your button and BUTTON_ACTION is the action which will be called in your JS function.
 ```javascript
 /* notion.js */
 
@@ -285,7 +282,7 @@ After that, set your css file as follows:
 You can get an almost macOS look-alike using this:
 
 ```sh
-web2desk https://teams.microsoft.com --name 'Microsoft Teams' --counter true --darwin-dark-mode-support true --title-bar-style hidden --internal-urls "(.*)" --inject teamsapp.css
+web2desk https://teams.microsoft.com --name 'Microsoft Teams' --counter --darwin-dark-mode-support --title-bar-style hidden --internal-urls "(.*)" --inject teamsapp.css
 ```
 Note that the `--internal-urls` argument is necessary to login.
 
