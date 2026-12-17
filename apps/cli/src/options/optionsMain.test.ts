@@ -109,18 +109,16 @@ test('it should set the accessibility prompt option to true by default', async (
 });
 
 test('Widevine selects a published CastLabs patch independently of the official default', async () => {
-  const lookup = vi
-    .spyOn(globalThis, 'fetch')
-    .mockImplementation(async (request) => {
-      const url = new Request(request).url;
-      if (
-        url !==
-        'https://github.com/castlabs/electron-releases/releases/tag/v45.5.0+wvcus'
-      ) {
-        return new Response(null, { status: 404 });
-      }
-      return new Response();
-    });
+  const lookup = vi.spyOn(globalThis, 'fetch').mockImplementation((request) => {
+    const url = new Request(request).url;
+    if (
+      url !==
+      'https://github.com/castlabs/electron-releases/releases/tag/v45.5.0+wvcus'
+    ) {
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }
+    return Promise.resolve(new Response());
+  });
   vi.stubEnv('ELECTRON_MIRROR', undefined);
   try {
     const { packager } = await getOptions({ widevine: true });

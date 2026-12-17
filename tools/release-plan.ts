@@ -4,7 +4,13 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const [branch, tag] = process.argv.slice(2);
-const { channel, releases, bumpFiles } = JSON.parse(readFileSync(0, 'utf8'));
+const { channel, releases, bumpFiles } = JSON.parse(
+  readFileSync(0, 'utf8'),
+) as {
+  channel?: string;
+  releases: { name: string; newVersion: string }[];
+  bumpFiles: { shipped?: boolean; summary: string }[];
+};
 const [release] = releases;
 if (releases.length !== 1 || release.name !== 'web2desk') {
   throw new Error('Expected exactly one Web2Desk release.');
@@ -25,7 +31,7 @@ if (rc) {
     execFileSync('npm', ['view', 'web2desk', 'versions', '--json'], {
       encoding: 'utf8',
     }),
-  );
+  ) as string[];
   const [target, candidate] = release.newVersion.split('-rc.');
   const prefix = target + '-rc.';
   const stale = published.some(

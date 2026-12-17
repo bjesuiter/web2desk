@@ -209,14 +209,19 @@ function readPixels(image: {
   };
 }
 
-async function imageFromPixels(pixels: IconPixels) {
+async function imageFromPixels(
+  pixels: IconPixels,
+): Promise<import('imagescript').Image> {
   const { Image } = await import('imagescript');
   const image = new Image(pixels.width, pixels.height);
   image.bitmap = pixels.data;
   return image;
 }
 
-async function squareIcon(pixels: IconPixels, size: number) {
+async function squareIcon(
+  pixels: IconPixels,
+  size: number,
+): Promise<import('imagescript').Image> {
   const image = await imageFromPixels(pixels);
   return image.resize({ width: size, height: size, fit: 'contain' });
 }

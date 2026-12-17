@@ -18,7 +18,7 @@ const target = 'wasm32-unknown-unknown';
 const bindgenVersion = '0.2.114';
 const runtimeFiles = ['index.cjs', 'icns.js', 'icns_bg.wasm'];
 
-export function buildIcnsWasm() {
+export function buildIcnsWasm(): string {
   const sources = readdirSync(join(root, 'src'), {
     recursive: true,
     withFileTypes: true,
@@ -31,7 +31,7 @@ export function buildIcnsWasm() {
       'Cargo.toml',
       'Cargo.lock',
       'rust-toolchain.toml',
-      'build.mjs',
+      'build.ts',
       'index.cjs',
     ].map((file) => join(root, file)),
     ...sources,
@@ -45,7 +45,7 @@ export function buildIcnsWasm() {
 
   const cache = icnsWasmOutput;
   const output = join(cache, hash.digest('hex'));
-  const complete = () =>
+  const complete = (): boolean =>
     runtimeFiles.every((file) => existsSync(join(output, file)));
   if (complete()) {
     console.error('Reusing the local ICNS WASM build');
@@ -100,7 +100,7 @@ export function buildIcnsWasm() {
   }
 }
 
-function run(command, args) {
+function run(command: string, args: string[]): void {
   const result = spawnSync(command, args, {
     cwd: root,
     stdio: ['inherit', process.stderr, 'inherit'],
@@ -111,7 +111,7 @@ function run(command, args) {
   }
 }
 
-function hasPinnedBindgen() {
+function hasPinnedBindgen(): boolean {
   const result = spawnSync('wasm-bindgen', ['--version'], {
     cwd: root,
     encoding: 'utf8',

@@ -87,7 +87,9 @@ describe('Application launch', () => {
     const pid = String(app.process().pid);
     const window = await app.browserWindow(page);
     try {
-      await window.evaluate((browserWindow) => browserWindow.focus());
+      await window.evaluate((browserWindow: { focus(): void }) =>
+        browserWindow.focus(),
+      );
       await app.evaluate(({ app }) => app.focus({ steal: true }));
     } finally {
       await window.dispose();
@@ -374,7 +376,9 @@ describe('Application launch', () => {
     const initialScale = await mainWindow.evaluate(
       () => window.devicePixelRatio,
     );
-    const waitForZoom = (zoom: number) =>
+    const waitForZoom = (
+      zoom: number,
+    ): Promise<import('playwright').JSHandle<boolean>> =>
       mainWindow.waitForFunction(
         ({ initialScale, zoom }) =>
           Math.abs(window.devicePixelRatio / initialScale - zoom) < 0.01,

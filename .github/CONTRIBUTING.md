@@ -20,6 +20,6 @@ Run [lint and formatting checks](../HACKING.md#linting--formatting) and the
 [test suite](../HACKING.md#tests) before submitting your changes.
 
 ```bash
-vp run lint
+vp check
 vp run test
 ```

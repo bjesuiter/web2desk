@@ -5,7 +5,12 @@ import { runCli } from './runCli';
 
 const url = 'https://example.com';
 
-async function invoke(...argv: string[]) {
+async function invoke(...argv: string[]): Promise<{
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  build: import('vitest').Mock<(_options: RawOptions) => Promise<void>>;
+}> {
   let stdout = '';
   let stderr = '';
   const build = vi
@@ -14,13 +19,13 @@ async function invoke(...argv: string[]) {
   const exitCode = await runCli(argv, {
     process: {
       stdout: new Writable({
-        write(chunk: Buffer, _encoding, done) {
+        write(chunk: Buffer, _encoding, done): void {
           stdout += chunk.toString();
           done();
         },
       }),
       stderr: new Writable({
-        write(chunk: Buffer, _encoding, done) {
+        write(chunk: Buffer, _encoding, done): void {
           stderr += chunk.toString();
           done();
         },

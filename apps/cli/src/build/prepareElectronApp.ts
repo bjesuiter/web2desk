@@ -208,11 +208,13 @@ export async function prepareElectronApp(
   }
 
   if (!sourceMaps) {
-    // The development template embeds its map so it also works inside ASAR.
-    const bundle = path.join(dest, 'lib', 'app.js');
-    const js = await fs.readFile(bundle);
-    const marker = js.lastIndexOf('\n//# sourceMappingURL=data:');
-    if (marker >= 0) await fs.truncate(bundle, marker + 1);
+    // The development bundles embed their maps for use inside ASAR.
+    for (const file of ['app.js', 'preload.js']) {
+      const bundle = path.join(dest, 'lib', file);
+      const js = await fs.readFile(bundle);
+      const marker = js.lastIndexOf('\n//# sourceMappingURL=data:');
+      if (marker >= 0) await fs.truncate(bundle, marker + 1);
+    }
   }
 
   // Preserve the profile directory and bundle ID on every subsequent upgrade.

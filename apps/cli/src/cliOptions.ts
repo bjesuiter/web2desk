@@ -9,9 +9,19 @@ import { camelCased, isArgFormatInvalid } from './helpers/helpers';
 import { supportedArchs, supportedPlatforms } from './infer/inferOs';
 import { parseJson } from './utils/parseUtils';
 
-function toggle(brief: string, defaultValue = false, hidden = false) {
+function toggle(
+  brief: string,
+  defaultValue = false,
+  hidden = false,
+): {
+  kind: 'boolean';
+  brief: string;
+  default: boolean;
+  hidden: boolean;
+  withNegated: boolean;
+} {
   return {
-    kind: 'boolean' as const,
+    kind: 'boolean',
     brief,
     default: defaultValue,
     hidden,
@@ -19,12 +29,22 @@ function toggle(brief: string, defaultValue = false, hidden = false) {
   };
 }
 
-function value<T>(brief: string, parse: (input: string) => T, hidden = false) {
+function value<T>(
+  brief: string,
+  parse: (input: string) => T,
+  hidden = false,
+): {
+  kind: 'parsed';
+  brief: string;
+  parse: (input: string) => T;
+  optional: true;
+  hidden: boolean;
+} {
   return {
-    kind: 'parsed' as const,
+    kind: 'parsed',
     brief,
     parse,
-    optional: true as const,
+    optional: true,
     hidden,
   };
 }
@@ -33,12 +53,18 @@ function choice<const T extends string>(
   brief: string,
   values: readonly T[],
   defaultValue?: T,
-) {
+): {
+  kind: 'enum';
+  brief: string;
+  values: readonly T[];
+  optional: true;
+  default: T | undefined;
+} {
   return {
-    kind: 'enum' as const,
+    kind: 'enum',
     brief,
     values,
-    optional: true as const,
+    optional: true,
     default: defaultValue,
   };
 }
@@ -65,7 +91,7 @@ export const flags = {
   ),
   conceal: toggle('package the app source code into an asar archive'),
   sourceMaps: toggle(
-    'include Electron main process source maps for this build',
+    'include Electron main process and preload source maps for this build',
   ),
   electronVersion: value(
     `specify the electron version to use (without the 'v'); see https://github.com/electron/electron/releases (default: ${DEFAULT_ELECTRON_VERSION})`,

@@ -13,7 +13,7 @@ import {
   type CopySyncOptions,
 } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { buildIcnsWasm, icnsWasmOutput } from '../packages/icns-wasm/build.mjs';
+import { buildIcnsWasm, icnsWasmOutput } from '../packages/icns-wasm/build.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = resolve(root, 'dist');
@@ -123,12 +123,11 @@ switch (action) {
       resolve(electronOutput, 'lib/static'),
       copyOptions,
     );
-    for (const file of ['main.js', 'preload.js']) {
-      cpSync(
-        resolve(electronIntermediate, file),
-        resolve(electronOutput, 'lib', file),
-      );
-    }
+    // Vite emits app.js and preload.js as CommonJS. Keep the bootstrap separate.
+    cpSync(
+      resolve(electronIntermediate, 'main.js'),
+      resolve(electronOutput, 'lib', 'main.js'),
+    );
     for (const asset of ['inject', 'web2desk.json', 'package.json']) {
       cpSync(
         resolve(electron, asset),
@@ -144,7 +143,9 @@ switch (action) {
     const tag = process.env.WEB2DESK_RELEASE_TAG;
     if (tag) {
       const manifest = resolve(cliOutput, 'package.json');
-      const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
+      const pkg = JSON.parse(readFileSync(manifest, 'utf8')) as {
+        version: string;
+      };
       if (/^v\d+\.\d+\.\d+-rc\.\d+$/.test(tag)) {
         pkg.version = tag.slice(1);
         writeFileSync(manifest, JSON.stringify(pkg, null, 2) + '\n');

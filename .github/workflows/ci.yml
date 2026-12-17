@@ -30,7 +30,7 @@ jobs:
       - env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
         run: vp install --frozen-lockfile
-      - run: vp run lint
+      - run: vp check
 
   playwright:
     runs-on: windows-latest # Doesn't work on headless ubuntu, and is slow on mac
@@ -88,7 +88,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm install --prefix $stage --no-audit --no-fund (Join-Path $stage $tarball)
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node .github/test-windows-fullscreen.mjs $stage
+          bun .github/test-windows-fullscreen.ts $stage
 
   tests:
     strategy:

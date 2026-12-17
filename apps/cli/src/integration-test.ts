@@ -61,11 +61,13 @@ async function checkApp(
   expect(fs.readdirSync(lib).filter((file) => file.endsWith('.map'))).toEqual(
     [],
   );
-  expect(
-    fs
-      .readFileSync(path.join(lib, 'app.js'), 'utf8')
-      .includes('//# sourceMappingURL=data:'),
-  ).toBe(inputOptions.sourceMaps ?? false);
+  for (const file of ['app.js', 'preload.js']) {
+    expect(
+      fs
+        .readFileSync(path.join(lib, file), 'utf8')
+        .includes('//# sourceMappingURL=data:'),
+    ).toBe(inputOptions.sourceMaps ?? false);
+  }
 
   const configPath = path.join(appPath, 'web2desk.json');
   const web2deskConfig: Web2DeskOptions | undefined =

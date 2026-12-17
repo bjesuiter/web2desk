@@ -26,9 +26,9 @@ export default defineConfig({
     // Node cannot read an external map inside app.asar.
     sourcemap: 'inline',
     lib: {
-      entry: 'src/app.ts',
+      entry: { app: 'src/app.ts', preload: 'src/preload.ts' },
       formats: ['cjs'],
-      fileName: () => 'app.js',
+      fileName: (_format, name) => name + '.js',
     },
     rolldownOptions: {
       platform: 'node',

@@ -1,13 +1,13 @@
 FROM --platform=linux/amd64 oven/bun:1.4.5-alpine AS bun
-FROM --platform=linux/amd64 node:24-bookworm AS build-node
+FROM --platform=linux/amd64 oven/bun:1.4.5 AS build-bun
 FROM --platform=linux/amd64 rust:1.100.1-bookworm AS icns-wasm
-COPY --from=build-node /usr/local/bin/node /usr/local/bin/node
+COPY --from=build-bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /build/packages/icns-wasm
-COPY packages/icns-wasm/rust-toolchain.toml packages/icns-wasm/build.mjs ./
-RUN node build.mjs --install-toolchain
+COPY packages/icns-wasm/rust-toolchain.toml packages/icns-wasm/build.ts ./
+RUN bun build.ts --install-toolchain
 COPY packages/icns-wasm/Cargo.* packages/icns-wasm/index.cjs ./
 COPY packages/icns-wasm/src ./src
-RUN node build.mjs
+RUN bun build.ts
 
 FROM --platform=linux/amd64 node:24-alpine
 LABEL description="Alpine image to build Web2Desk apps"
@@ -29,9 +29,9 @@ ARG WEB2DESK_RELEASE_TAG
 RUN --mount=type=bind,from=bun,source=/usr/local/bin/bun,target=/usr/local/bin/bun \
     mkdir /tmp/web2desk-tests \
     && export TMPDIR=/tmp/web2desk-tests \
-    && npm_config_cache=/tmp/web2desk-vp npm exec --yes --package=vite-plus@1.11.0 -- vp install --frozen-lockfile \
+    && bun install --frozen-lockfile \
     && ./node_modules/.bin/vp run --no-cache test \
-    && rm -rf /tmp/web2desk-tests /tmp/web2desk-vp ~/.bun/install/cache ~/.cache/electron \
+    && rm -rf /tmp/web2desk-tests ~/.bun/install/cache ~/.cache/electron \
     && chmod +x dist/cli/lib/cli.js
 
 # Verify icon conversion for all three targets and keep the Electron downloads cached.

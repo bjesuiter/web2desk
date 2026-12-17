@@ -1,18 +1,19 @@
-'use strict';
-
-const assert = require('node:assert/strict');
-const { execFileSync, spawnSync } = require('node:child_process');
-const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
-const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
-const { PNG } = require('pngjs');
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { PNG } from 'pngjs';
 const decoderPath = resolve(process.argv[3]);
-const { decodeIcnsRgba, decodeTrayPng } = require(decoderPath);
+const { decodeIcnsRgba, decodeTrayPng } = (await import(decoderPath)) as {
+  decodeIcnsRgba: (input: Uint8Array) => Buffer;
+  decodeTrayPng: (input: unknown) => Buffer;
+};
 
 const fixtures = process.argv[2];
-const inputs = {};
-const output = {};
-const rawOutput = {};
+const inputs: Record<string, Buffer> = {};
+const output: Record<string, Buffer> = {};
+const rawOutput: Record<string, Buffer> = {};
 
 const sizes = { legacy: 16, argb: 32, png: 512, jp2: 256 };
 for (const [name, size] of Object.entries(sizes)) {
@@ -36,7 +37,7 @@ for (const [name, size] of Object.entries(sizes)) {
   const png = PNG.sync.read(output[name]);
   assert.deepEqual([png.width, png.height], [256, 256], name);
 
-  const pixel = (x, y) => {
+  const pixel = (x: number, y: number): number[] => {
     const offset = (y * png.width + x) * 4;
     return [...png.data.subarray(offset, offset + 4)];
   };
@@ -47,12 +48,12 @@ for (const [name, size] of Object.entries(sizes)) {
   if (name === 'legacy' || name === 'argb') assert(boundary[3] > 0, name);
   assert(
     boundary[3] < 128 && (boundary[3] === 0 || boundary[2] <= 34),
-    `${name} edge: ${boundary}`,
+    `${name} edge: ${boundary.join(',')}`,
   );
   console.log(`${name}: ${png.width}x${png.height}, alpha ${alphas.join('/')}`);
 }
 
-function record(type, ...parts) {
+function record(type: string, ...parts: Buffer[]): Buffer {
   const header = Buffer.alloc(8);
   header.write(type, 0, 4, 'ascii');
   header.writeUInt32BE(
@@ -62,7 +63,7 @@ function record(type, ...parts) {
   return Buffer.concat([header, ...parts]);
 }
 
-function family(...elements) {
+function family(...elements: Buffer[]): Buffer {
   return record('icns', ...elements);
 }
 
@@ -87,7 +88,9 @@ assert.throws(
 assert.deepEqual(decodeTrayPng(family(mismatchedPng, legacy)), output.legacy);
 assert.throws(
   () =>
-    decodeTrayPng(family(...Array(257).fill(record('test', Buffer.alloc(0))))),
+    decodeTrayPng(
+      family(...Array<Buffer>(257).fill(record('test', Buffer.alloc(0)))),
+    ),
   /256 element limit/,
 );
 
@@ -107,7 +110,8 @@ const rectangular = family(
   record('icm#', Buffer.alloc(48, 255)),
 );
 const padded = PNG.sync.read(decodeTrayPng(rectangular));
-const alphaAt = (x, y) => padded.data[(y * padded.width + x) * 4 + 3];
+const alphaAt = (x: number, y: number): number =>
+  padded.data[(y * padded.width + x) * 4 + 3];
 assert.deepEqual([padded.width, padded.height], [256, 256]);
 assert.deepEqual(
   [31, 32, 223, 224].map((y) => alphaAt(128, y)),
@@ -135,15 +139,15 @@ assert.throws(
 );
 const legacyPath = join(fixtures, 'legacy.icns');
 assert.deepEqual(
-  execFileSync(process.execPath, [decoderPath, legacyPath, '--rgba']),
+  execFileSync('node', [decoderPath, legacyPath, '--rgba']),
   rawOutput.legacy,
 );
 const work = mkdtempSync(join(tmpdir(), 'icns-verify-'));
 try {
   const file = join(work, 'missing-pixels.icns');
   writeFileSync(file, family(badExact));
-  const validate = () =>
-    spawnSync(process.execPath, [decoderPath, file, '--validate']);
+  const validate = (): import('node:child_process').SpawnSyncReturns<Buffer> =>
+    spawnSync('node', [decoderPath, file, '--validate']);
   const valid = validate();
   assert.equal(valid.status, 0, valid.stderr.toString());
   assert.equal(valid.stdout.length, 0);

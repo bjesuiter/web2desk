@@ -31,7 +31,7 @@ function mixedIco(
   return Buffer.concat([directory, ...frames.map((frame) => frame.bytes)]);
 }
 
-function coreDib() {
+function coreDib(): Buffer<ArrayBuffer> {
   const dib = Buffer.alloc(24);
   dib.writeUInt32LE(12, 0); // BITMAPCOREHEADER length
   dib.writeUInt16LE(2, 4);
