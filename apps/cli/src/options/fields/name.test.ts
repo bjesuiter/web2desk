@@ -141,3 +141,11 @@ test('keeps a short title and normalizes whitespace', async () => {
   vi.mocked(inferTitle).mockResolvedValue('  InfoCenter\n');
   expect(await name(NAME_PARAMS_NEEDS_INFER)).toBe('InfoCenter');
 });
+
+test('keeps long hostname fallbacks within the executable name limit', async () => {
+  vi.mocked(inferTitle).mockResolvedValue('');
+  const targetUrl = `https://${'a'.repeat(60)}.${'b'.repeat(60)}.example`;
+  expect(await name({ packager: { platform: 'linux', targetUrl } })).toBe(
+    'a'.repeat(60) + ' ' + 'b'.repeat(39),
+  );
+});

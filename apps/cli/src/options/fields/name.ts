@@ -43,6 +43,10 @@ export async function name(
     log.warn('Unable to read the page title. Using the hostname.', error);
   }
 
-  const host = URL.parse(targetUrl)?.hostname.replaceAll('.', ' ').trim();
+  // Match Electron Packager's 100-character executable name limit.
+  const host = URL.parse(targetUrl)
+    ?.hostname.replaceAll('.', ' ')
+    .slice(0, 100)
+    .trim();
   return sanitizeFilename(undefined, host || DEFAULT_APP_NAME);
 }
