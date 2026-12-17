@@ -93,6 +93,13 @@ export async function buildWeb2DeskApp(
     log.setLevel('silent');
   }
 
+  log.info(
+    '\nHi! With help from AI, I was able to keep Nativefier going as Web2Desk and update it to a current version of Electron.\n' +
+      'Please report issues at https://github.com/bjesuiter/web2desk/issues\n' +
+      'Many thanks to Goh Jia Hao, the original author, and the Nativefier project!\n' +
+      'https://github.com/nativefier/nativefier\n',
+  );
+
   log.info('\nProcessing options...');
 
   let legacyIdentity = false;
