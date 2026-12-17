@@ -1,0 +1,24 @@
+diff --git a/index.js b/index.js
+--- a/index.js
++++ b/index.js
+@@ -22,6 +22,5 @@
+-const writeBookmark = async (title, url) => electron.clipboard.write([
+-	new electron.ClipboardItem({
+-		'text/plain': url,
+-		'electron application/bookmark': {title, url},
+-	}),
+-]);
++const writeBookmark = async (title, url) => {
++	// Electron versions before 44 use the legacy clipboard API.
++	if (typeof electron.ClipboardItem !== 'function') {
++		return electron.clipboard.write({bookmark: title, text: url});
++	}
+@@ -28,0 +28,8 @@
++	return electron.clipboard.write([
++		new electron.ClipboardItem({
++			'text/plain': url,
++			'electron application/bookmark': {title, url},
++		}),
++	]);
++};
++

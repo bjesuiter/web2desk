@@ -46,6 +46,6 @@
     "vitest": "5.1.2"
   },
   "patchedDependencies": {
-    "electron-context-menu@3.6.1": "patches/electron-context-menu@3.6.1.patch"
+    "electron-context-menu@5.1.0": "patches/electron-context-menu@5.1.0.patch"
   }
 }
