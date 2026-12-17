@@ -3,6 +3,7 @@
   "compilerOptions": {
     "outDir": "../../dist/intermediate/electron",
     "rootDir": "./src",
+    "sourceMap": false,
     "tsBuildInfoFile": "../../dist/intermediate/electron.tsbuildinfo",
     // Here we want to set the `target` and `lib` keys to
     // the "best" values for the version of Node **coming with the chosen Electron**.

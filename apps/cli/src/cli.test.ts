@@ -65,6 +65,11 @@ describe('Web2Desk CLI', () => {
     expect(result.build).not.toHaveBeenCalled();
   });
 
+  test('includes app source maps only on request', async () => {
+    expect((await parse(url, '--verbose')).sourceMaps).toBe(false);
+    expect((await parse(url, '--source-maps')).sourceMaps).toBe(true);
+  });
+
   test('reads URL and destination as strings and accepts interleaved options', async () => {
     expect(await parse('-n', 'A site', url, '--conceal', '001')).toMatchObject({
       targetUrl: url,

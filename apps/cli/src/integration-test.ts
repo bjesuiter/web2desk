@@ -55,6 +55,16 @@ async function checkApp(
 
   const appPath = path.join(appRoot, relativeResourcesDir, 'app');
 
+  const lib = path.join(appPath, 'lib');
+  expect(fs.readdirSync(lib).filter((file) => file.endsWith('.map'))).toEqual(
+    [],
+  );
+  expect(
+    fs
+      .readFileSync(path.join(lib, 'app.js'), 'utf8')
+      .includes('//# sourceMappingURL=data:'),
+  ).toBe(inputOptions.sourceMaps ?? false);
+
   const configPath = path.join(appPath, 'web2desk.json');
   const web2deskConfig: Web2DeskOptions | undefined =
     parseJson<Web2DeskOptions>(fs.readFileSync(configPath).toString());
@@ -411,6 +421,7 @@ describe('Web2Desk upgrade', { timeout: 300000 }, () => {
       const shortcuts = generateShortcutsFile(tempDirectory);
       const options: RawOptions = {
         electronVersion: '11.2.3',
+        sourceMaps: true,
         globalShortcuts: shortcuts,
         noSandbox: true,
         out: tempDirectory,
@@ -426,6 +437,11 @@ describe('Web2Desk upgrade', { timeout: 300000 }, () => {
       const legacyConfig = path.join(resources, 'nativefier.json');
       if (baseAppOptions.platform === 'linux') {
         fs.renameSync(path.join(resources, 'web2desk.json'), legacyConfig);
+        fs.writeFileSync(
+          path.join(resources, 'lib/main.js.map'),
+          JSON.stringify({ version: 3, file: 'main.js' }),
+        );
+        fs.writeFileSync(path.join(resources, 'lib/custom.txt'), 'keep');
       }
       const upgradeOptions: RawOptions = {
         upgrade: appPath,
@@ -437,10 +453,14 @@ describe('Web2Desk upgrade', { timeout: 300000 }, () => {
       options.electronVersion = DEFAULT_ELECTRON_VERSION;
       options.userAgent = baseAppOptions.userAgent;
       options.noSandbox = noSandboxAfterUpgrade;
+      options.sourceMaps = false;
       expect(upgradeAppPath).not.toBeUndefined();
       await checkApp(upgradeAppPath, options);
       if (baseAppOptions.platform === 'linux') {
         expect(fs.existsSync(legacyConfig)).toBe(false);
+        expect(
+          fs.readFileSync(path.join(resources, 'lib/custom.txt'), 'utf8'),
+        ).toBe('keep');
       }
     },
   );

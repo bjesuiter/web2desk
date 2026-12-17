@@ -12,6 +12,7 @@
   - [App Creation Options](#app-creation-options)
     - [[arch]](#arch)
     - [[conceal]](#conceal)
+    - [[source-maps]](#source-maps)
     - [[electron-version]](#electron-version)
       - [Upgrading very old cookie profiles](#upgrading-very-old-cookie-profiles)
     - [[global-shortcuts]](#global-shortcuts)
@@ -176,6 +177,12 @@ Note: careful to not conflate _platform_ with _architecture_. If you want for ex
 ```
 
 Specifies if the source code within the packaged app should be packaged into an archive, defaults to false, [read more](https://www.electronjs.org/docs/latest/glossary#asar).
+
+#### [source-maps]
+
+Use `--source-maps` (API option `sourceMaps: true`) to include an inline source map for the Electron main process when debugging a generated app. This also works with `--conceal`. The map omits original source text.
+
+By default, generated apps omit source maps. Request them again on each upgrade. This setting is independent of CLI diagnostics and `--verbose`.
 
 #### [electron-version]
 
