@@ -18,7 +18,7 @@ export default {
         cache: false,
       },
       'build-app': {
-        command: 'vite build apps/electron',
+        command: 'vp build apps/electron',
         dependsOn: ['build:compile'],
         cache: {
           input: [
