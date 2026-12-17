@@ -14,7 +14,7 @@ Please include the following in your new issue:
 ## Pull Requests
 
 See the [development guide](../HACKING.md) for setup instructions. For changes
-that should appear in the next Web2Desk release, [add a changeset](../HACKING.md#changesets).
+that should appear in the next Web2Desk release, [add a bump file](../HACKING.md#bump-files).
 
 We follow the [Airbnb Style Guide](https://github.com/airbnb/javascript), please make sure tests and lints pass when you submit your pull request. 
 
