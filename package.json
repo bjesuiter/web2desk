@@ -39,7 +39,7 @@
     "@types/tmp": "^0.2.3",
     "@vitest/coverage-v8": "5.1.2",
     "electron": "45.7.0",
-    "playwright": "^1.36.2",
+    "playwright": "^1.66.0",
     "typescript": "~5.9.3",
     "vite": "^8.4.2",
     "vite-plus": "1.8.0",
