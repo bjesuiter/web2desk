@@ -3,11 +3,13 @@ import {
   lstatSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   readlinkSync,
   rmSync,
   statSync,
   symlinkSync,
   unlinkSync,
+  writeFileSync,
   type CopySyncOptions,
 } from 'node:fs';
 import { relative, resolve } from 'node:path';
@@ -137,6 +139,18 @@ switch (action) {
     cpSync(electronOutput, resolve(cliOutput, 'app'), copyOptions);
     for (const asset of ['.npmignore', 'package.json']) {
       cpSync(resolve(cli, asset), resolve(cliOutput, asset), copyOptions);
+    }
+    // Bumpy keeps the stable version in Git throughout an RC cycle.
+    const tag = process.env.WEB2DESK_RELEASE_TAG;
+    if (tag) {
+      const manifest = resolve(cliOutput, 'package.json');
+      const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
+      if (/^v\d+\.\d+\.\d+-rc\.\d+$/.test(tag)) {
+        pkg.version = tag.slice(1);
+        writeFileSync(manifest, JSON.stringify(pkg, null, 2) + '\n');
+      } else if (tag !== 'v' + pkg.version || pkg.version === '0.0.0') {
+        throw new Error(`Invalid Web2Desk release tag: ${tag}`);
+      }
     }
     for (const file of ['LICENSE.md', 'README.md']) {
       cpSync(resolve(root, file), resolve(cliOutput, file));

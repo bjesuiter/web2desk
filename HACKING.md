@@ -223,7 +223,7 @@ When a new major [Electron release](https://github.com/electron/electron/release
    2. With extra manual testing
 5. When confident enough, release it in a regression-spelunking-friendly way:
    1. If `main` has unreleased commits, make a patch/minor release with them, but without the major Electron bump.
-   2. Add a major changeset for the Electron bump. Use a bold **[BREAKING]** marker in the changeset summary to highlight it in the release notes.
+   2. Add a major bump file for the Electron bump. Use a bold **[BREAKING]** marker in the bump file summary to highlight it in the release notes.
 
 ### Deps updates
 
@@ -250,32 +250,50 @@ package you want to update, then commit changes to the lockfile. Keep the Bun
 image in `Dockerfile` in sync with `packageManager`, and the Vite+ version in the
 Docker bootstrap and CI setup in sync with the root dev dependency.
 
-### Changesets
+### Bump files
 
-For changes that should appear in the next Web2Desk release, run
-`vp run changeset add` from the repository root. Select `web2desk`, choose
-`patch` for fixes, `minor` for new features, or `major` for breaking changes,
-and write a user-facing summary. Commit the new `.changeset/*.md` file with
-your change. The Electron workspace is bundled with Web2Desk, so use
-`web2desk` for user-facing Electron changes too. See the [Changesets guide](https://changesets.dev/guide/writing-changesets).
+For each user-facing change, run `vp run bumpy add` at the repository root.
+Select `web2desk` for CLI and bundled Electron changes. Choose `patch` for a fix,
+`minor` for a feature, or `major` for a breaking change. Write a summary for
+users and commit the new `.bumpy/*.md` file with your change. Both private
+workspaces are excluded from releases.
 
 ### Release
 
-After running the manual smoke test, start with a clean checkout of `main`:
+Web2Desk uses [Bumpy channels](https://github.com/dmno-dev/bumpy/blob/main/docs/prereleases.md).
+Start the long-lived `next` branch from `main` once the migration has landed.
+Target `next` with changes destined for the next RC. Keep the four migrated
+notes in `.bumpy/rc/` for the first stable release. They already shipped in
+RCs 1 and 2. The initial manifest baseline is `0.0.0` because Web2Desk has
+yet to publish its first stable version.
 
-```bash
-vp run changelog
-```
+| Branch | Read-only preview | npm and Docker channel |
+| --- | --- | --- |
+| `next` | `vp run bumpy status --channel rc` | `rc` |
+| `main` | `vp run bumpy status` | `latest` |
 
-The release script runs `vp run changeset version` to consume the pending
-changesets, bump `apps/cli/package.json`, and write the new entry to the root
-`CHANGELOG.md`. The repository's Changesets command handles the package-local
-changelog path. Review the diff before confirming the release commit and
-`v<version>` tag.
+1. On a clean, up-to-date checkout of the release branch, run the manual
+   smoke test and review the preview. RC numbering uses npm's published
+   versions. Finish publishing each RC before preparing another one.
+2. Run `vp run changelog`. Review the summaries, version and staged diff.
+   On `next`, Bumpy moves new files into `.bumpy/rc/`. The manifest and root
+   changelog stay unchanged. On `main`, Bumpy consumes the entire cycle,
+   updates the CLI version and lockfile, and writes the stable release notes
+   to the root `CHANGELOG.md`.
+3. Confirm to create the local commit and annotated `v<version>` tag.
+   Ctrl+C at the final prompt leaves the diff staged. Verify the commit
+   and tag, then use the push command printed by the script.
+4. Publish a [GitHub Release](https://github.com/bjesuiter/web2desk/releases)
+   for that tag. For RCs, use the new summaries and **mark it as a pre-release**.
+   For stable releases, use the new changelog entry. The workflow tests and
+   publishes `dist/cli/` with npm provenance, then pushes the Docker image
+   under both the version tag and the channel. The RC version travels in
+   the tag and is written only to the built package.
+5. To promote an RC, merge `next` into `main` and follow steps 1–4 on `main`.
+   Merge the stable release commit back into `next` before the next cycle.
 
-Push the commit and tag, then create the [GitHub Release](https://github.com/bjesuiter/web2desk/releases)
-from that tag using the generated notes. The publish workflow builds and
-publishes the staged package in `dist/cli/`.
+Use the release script for versioning and GitHub Releases for publishing.
+Running Bumpy's standalone publish command bypasses Web2Desk's staged build.
 
 ### Triage
 

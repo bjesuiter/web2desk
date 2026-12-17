@@ -11,7 +11,7 @@
     "build-app-static": "node tools/project-files.mts stage-package-assets",
     "build:watch": "vp run build && vp run watch:compile",
     "watch:compile": "vp run compile --watch",
-    "changeset": "node tools/changeset.mjs",
+    "bumpy": "bumpy",
     "changelog": "./.github/generate-changelog",
     "clean": "node tools/project-files.mts clean",
     "clean:full": "node tools/project-files.mts clean:full",
@@ -28,7 +28,7 @@
     "test:since-last-run": "vp test run --since-last-run --coverage.enabled=false"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.2.0",
+    "@varlock/bumpy": "1.19.0",
     "@types/debug": "^4.1.13",
     "@types/node": "24.19.5",
     "@types/tmp": "^0.2.3",

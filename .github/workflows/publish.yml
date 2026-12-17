@@ -2,7 +2,11 @@ name: publish
 on:
   release:
     types:
-      - created
+      - published
+
+env:
+  WEB2DESK_RELEASE_TAG: ${{ github.event.release.tag_name }}
+  RELEASE_CHANNEL: ${{ github.event.release.prerelease && 'rc' || 'latest' }}
 
 permissions:
   contents: read
@@ -42,23 +46,34 @@ jobs:
       - run: vp run setup:icns-wasm
       - run: vp run test
       - run: vp run lint
+      - name: Verify the release against the prepared commit
+        shell: bash
+        run: |
+          if [[ $RELEASE_CHANNEL == rc ]]; then
+            node_modules/.bin/bumpy status --channel rc --json | node tools/release-plan.mjs next "$WEB2DESK_RELEASE_TAG"
+          else
+            [[ $WEB2DESK_RELEASE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            [[ $WEB2DESK_RELEASE_TAG == "v$(node -p "require('./apps/cli/package.json').version")" ]]
+          fi
+          [[ $WEB2DESK_RELEASE_TAG == "v$(node -p "require('./dist/cli/package.json').version")" ]]
       - name: Publish to npm with provenance
-        run: npm publish ./dist/cli --provenance
+        run: npm publish ./dist/cli --provenance --tag "$RELEASE_CHANNEL"
 
   docker:
     needs: [playwright, build]
     runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/web2desk
     steps:
       - uses: actions/checkout@v7
       - name: Build Docker image
-        run: docker build . --file Dockerfile --tag "${{ secrets.DOCKERHUB_USERNAME }}/web2desk:latest"
+        run: docker build . --build-arg WEB2DESK_RELEASE_TAG --tag "$IMAGE:$RELEASE_CHANNEL" --tag "$IMAGE:$WEB2DESK_RELEASE_TAG"
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Tag and push Docker image
+      - name: Push Docker image
         run: |
-          docker tag "${{ secrets.DOCKERHUB_USERNAME }}/web2desk:latest" "${{ secrets.DOCKERHUB_USERNAME }}/web2desk:${GITHUB_REF_NAME}"
-          docker push "${{ secrets.DOCKERHUB_USERNAME }}/web2desk:latest"
-          docker push "${{ secrets.DOCKERHUB_USERNAME }}/web2desk:${GITHUB_REF_NAME}"
+          docker push "$IMAGE:$WEB2DESK_RELEASE_TAG"
+          docker push "$IMAGE:$RELEASE_CHANNEL"
