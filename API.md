@@ -1145,62 +1145,33 @@ The path can be found at [chrome://plugins](chrome://plugins), under
 
 ## Programmatic API
 
-In addition to CLI flags, Web2Desk offers a programmatic Node.js API.
+Install with `npm install web2desk`. The named export `buildWeb2DeskApp` returns
+a promise that resolves to the output directory or rejects on failure. Use
+camelCase option names and pass the URL and destination as `targetUrl` and `out`.
 
-```bash
-# install and save to package.json
-npm install --save web2desk
-```
+```js
+import { buildWeb2DeskApp } from 'web2desk';
 
-In your `.js` file:
-
-```javascript
-var web2desk = require('web2desk').default;
-
-// possible options, defaults unless specified otherwise
-var options = {
-  name: 'Web WhatsApp', // will be inferred if not specified
-  targetUrl: 'http://web.whatsapp.com', // required
-  platform: 'darwin', // defaults to the current system
-  arch: 'x64', // defaults to the current system
-  version: '0.36.4',
-  out: '.',
-  overwrite: false,
-  asar: false, // see conceal
-  icon: '~/Desktop/icon.png',
-  counter: false,
-  bounce: false,
-  width: 1280,
-  height: 800,
-  showMenuBar: false,
-  fastQuit: false,
-  userAgent: 'Mozilla ...', // will infer a default for your current system
-  ignoreCertificate: false,
-  ignoreGpuBlacklist: false,
-  enableEs3Apis: false,
-  internalUrls: '.*?',
-  blockExternalUrls: false,
-  insecure: false,
-  honest: false,
-  zoom: 1.0,
-  singleInstance: false,
-  clearCache: false,
-  fileDownloadOptions: {
-    saveAs: true, // always show "Save As" dialog
-  },
-  processEnvs: {
-    GOOGLE_API_KEY: '<your-google-api-key>',
-  },
-};
-
-web2desk(options, function (error, appPath) {
-  if (error) {
-    console.error(error);
-    return;
-  }
-  console.log('App has been packaged to', appPath);
+const directory = await buildWeb2DeskApp({
+  name: 'Example',
+  targetUrl: 'https://example.com',
+  out: './build',
+  platform: 'darwin',
+  arch: 'arm64',
+  lang: 'de-DE',
 });
+console.log(directory);
 ```
+
+To upgrade an installed app in place, pass its path and enable overwriting.
+
+```js
+await buildWeb2DeskApp({ upgrade: '/Applications/Example.app', overwrite: true });
+```
+
+TypeScript users can import `type BuildOptions` from `web2desk`. In CommonJS,
+use `const { buildWeb2DeskApp } = require('web2desk')`. The callback API
+remains available as `require('web2desk').default(options, callback)`.
 
 ## Accessing The Electron Session
 

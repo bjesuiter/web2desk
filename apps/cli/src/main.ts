@@ -1,21 +1,22 @@
 import 'source-map-support/register';
 
-import { buildWeb2DeskApp } from './build/buildWeb2DeskApp';
-import { RawOptions } from '../shared/lib/options/model';
+import { buildWeb2DeskApp as build } from './build/buildWeb2DeskApp';
+import type { RawOptions } from '../shared/lib/options/model';
 
-export { buildWeb2DeskApp };
+export type BuildOptions = RawOptions;
 
-/**
- * Legacy callback API.
- * Use the better, modern async `buildWeb2DeskApp` instead if you can!
- */
-function buildWeb2DeskAppOldCallbackStyle(
-  options: RawOptions,
-  callback: (err?: Error, result?: string) => void,
-): void {
-  buildWeb2DeskApp(options)
-    .then((result) => callback(undefined, result))
-    .catch((err: Error) => callback(err));
+/** Package a website or upgrade an existing app and return the output directory. */
+export function buildWeb2DeskApp(options: BuildOptions): Promise<string> {
+  return build({ ...options });
 }
 
-export default buildWeb2DeskAppOldCallbackStyle;
+/** @deprecated Use the promise returned by buildWeb2DeskApp instead. */
+export default function buildWithCallback(
+  options: BuildOptions,
+  callback: (err?: Error, result?: string) => void,
+): void {
+  void buildWeb2DeskApp(options).then(
+    (result) => callback(undefined, result),
+    (err: Error) => callback(err),
+  );
+}

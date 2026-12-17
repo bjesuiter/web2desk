@@ -123,6 +123,28 @@ async function checkApp(
   }
 }
 
+test('the staged package exposes the builder to ESM and CommonJS scripts', () => {
+  execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '--eval',
+      `
+        import assert from 'node:assert/strict';
+        import { createRequire } from 'node:module';
+        import { buildWeb2DeskApp } from 'web2desk';
+
+        const api = createRequire(import.meta.url)('web2desk');
+        assert.equal(api.buildWeb2DeskApp, buildWeb2DeskApp);
+        assert.equal(typeof api.default, 'function');
+        const options = Object.freeze({ upgrade: 'lib' });
+        await assert.rejects(buildWeb2DeskApp(options), /Could not find an existing Web2Desk app/);
+      `,
+    ],
+    { cwd: path.resolve(__dirname, '../../../dist/cli') },
+  );
+});
+
 describe('Web2Desk', { timeout: 300000 }, () => {
   test.each(['darwin', 'linux'])(
     'builds a Web2Desk app for platform %s',

@@ -40,6 +40,21 @@ Web2Desk handles [icon conversion](API.md#icon) in the CLI. Upgrading a Windows
 app from macOS or Linux can require [Wine](https://www.winehq.org/) to read
 version information from the existing executable.
 
+## Script builds with Node.js or Bun
+
+```js
+import { buildWeb2DeskApp } from 'web2desk';
+
+const directory = await buildWeb2DeskApp({
+  name: 'Example',
+  targetUrl: 'https://example.com',
+  out: './build',
+});
+```
+
+See the [programmatic API](API.md#programmatic-api) for TypeScript options,
+CommonJS usage and in-place upgrades.
+
 ## Build a Windows x64 app with Docker
 
 Build the image from the repository root. The image includes Wine. On Apple
