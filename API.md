@@ -226,9 +226,8 @@ backup and verify a path on a fresh copy before upgrading the live app.
 
 Without an explicit icon, Web2Desk compares the actual pixel dimensions of
 square icons from the page, its web app manifest, common icon paths and the
-icon store. It prefers dedicated icons over social previews. When rendering a
-dynamic title, the browser can also turn a same-origin SVG favicon into a
-1024 × 1024 PNG.
+icon store. It prefers dedicated icons over social previews. Automatic icon
+discovery skips SVG favicons.
 
 ```
 -i, --icon <path>
@@ -251,16 +250,13 @@ already suitable for Windows keeps all its representations.
 
 Set the application name explicitly to override automatic naming.
 
-With just a URL, Web2Desk reads the page title. If a scripted page has an empty
-title, Web2Desk tries to load it in a temporary, sandboxed browser profile using
-locally installed Chrome or a compatible Playwright Chromium installation.
-This runs the site's JavaScript. No browser is downloaded. Pass `--name` to skip
-this step.
+With just a URL, Web2Desk reads the `<title>` from the fetched HTML without
+launching a browser or running the site's JavaScript.
 
-If the title is missing, longer than 40 characters, generic (such as “Webapp”),
-or unsuitable as a filename, Web2Desk uses the hostname with dots replaced by
-spaces. For example, `https://bgf.center` becomes `InfoCenter` when the dynamic
-title is available and `bgf center` otherwise.
+If the title is empty, missing, longer than 40 characters, generic (such as
+“Webapp”), or unsuitable as a filename, Web2Desk uses the hostname with dots
+replaced by spaces. For example, an empty HTML title at `https://bgf.center`
+yields `bgf center`.
 
 Note to Linux users: do not put spaces if you define the app name yourself with `--name`, as this will cause problems (tested on Ubuntu 14.04) when pinning a packaged app to the launcher.
 
