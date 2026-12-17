@@ -892,8 +892,8 @@ web2desk https://google.com --proxy-rules http://127.0.0.1:1080
 Electron 45 separates an opener and a popup when their renderer sandbox
 settings differ. In that case `window.open()` returns `null`, and the popup
 has no `window.opener`. Web2Desk applies the app's sandbox policy to the main
-window and its direct internal popups. Website opener policies, detached macOS
-tabs, and the exact `about:blank` path can still break an opener-based callback.
+window and its internal popups, including those that start with `about:blank`
+on macOS. Chromium still honors website opener policies and `noopener`.
 
 If you control the login flow, navigate the current window to the authorization
 endpoint. Include that endpoint in the app's internal URL policy and use a
@@ -979,8 +979,6 @@ URL explicitly matched by `--internal-urls`. `--strict-internal-urls` limits the
 default match to the configured URL. List any separate OAuth provider origin
 that needs to open inside the app. A launch-time URL override uses the same
 policy and keeps the packaged origin as the reference for later requests.
-The separately implemented macOS tabs still open detached from the page that
-created them.
 
 The API equivalent is `noSandbox: true`. An upgrade retains the saved choice
 unless you pass `--sandbox`, `--no-sandbox`, or an explicit `noSandbox` boolean
@@ -996,8 +994,8 @@ legacy `--insecure` option still applies when the renderer sandbox is enabled.
 
 In Electron 45, a directly opened internal popup can retain its opener when
 both renderers have the same sandbox policy and website headers allow it.
-Web2Desk's detached tabs and exact `about:blank` path keep their existing
-behavior. See [OAuth redirects in Electron 45](#oauth-redirects-in-electron-45).
+This also applies to internal macOS popups that start with `about:blank`.
+See [OAuth redirects in Electron 45](#oauth-redirects-in-electron-45).
 
 ### Platform Specific Options
 
