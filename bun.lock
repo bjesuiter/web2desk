@@ -23,7 +23,7 @@
     },
     "apps/cli": {
       "name": "web2desk",
-      "version": "52.0.0",
+      "version": "1.0.0-rc.1",
       "bin": {
         "web2desk": "lib/cli.js",
       },

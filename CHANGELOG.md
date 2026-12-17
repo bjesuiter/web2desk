@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0-rc.1
+
+### Major Changes
+
+- ee43d2a: **[BREAKING]** Update the default runtime to Electron 45.7.0. Generated macOS apps require macOS 13 or later. The default runtime no longer ships 32-bit Windows (`ia32`) or Linux (`armv7l`) builds. Use a 64-bit target or explicitly pin a legacy Electron runtime for a supported 32-bit target. Close the app and back up its full profile before upgrading. Very old cookie profiles may need intermediate Electron versions to preserve sign-ins. See the [runtime and profile upgrade guide](https://github.com/bjesuiter/web2desk/blob/main/API.md#upgrading-very-old-cookie-profiles).
+- ee43d2a: **[BREAKING]** Enable Chromium renderer sandboxing for new apps and upgrades without a saved sandbox choice. If a trusted site needs the compatibility exception, pass `--no-sandbox` to the Web2Desk build command or set `noSandbox: true` in the JavaScript API. Upgrades keep a saved opt-out. Pass `--sandbox` to restore the default. JavaScript injects run in the website context and can still use the DOM, with Node and session IPC access removed. See the [sandbox options](https://github.com/bjesuiter/web2desk/blob/main/API.md#no-sandbox).
+
+### Minor Changes
+
+- 7782951: Convert application icons in the Web2Desk CLI without installing image tools. `--icon` accepts PNG, ICO, ICNS, JPEG, JPEG XL, and static WebP. Windows builds can generate multi-size ICO files, and macOS builds can generate Retina ICNS files and transparent tray PNGs on other build hosts.
+
 52.0.0 / 2023-08-25
 ===================
   **[BREAKING]**
