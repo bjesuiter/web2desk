@@ -208,11 +208,11 @@ check `SELECT value FROM meta WHERE key = 'version';`. Depending on the runtime,
 the database may be at `Cookies` or `Network/Cookies` inside the profile.
 
 A direct jump to Electron 40 can discard the cookies from a schema 19 profile.
-Use these staged paths for the tested old profiles:
+These staged paths preserved the fixture cookies on Linux arm64:
 
 | Starting runtime and schema | Intermediate Electron runtimes to launch in order |
 | --- | --- |
-| Electron 26 or 27, schema 18 | 38.8.6 → 39.8.10 → 40.10.6 |
+| Electron 27.3.11, schema 18 | 38.8.6 → 39.8.10 → 40.10.6 |
 | Electron 28.3.3, schema 19 | 39.8.10 → 40.10.6 |
 
 Use the matching intermediate app builds, with the same app identity and
