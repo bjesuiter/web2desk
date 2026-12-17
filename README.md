@@ -26,8 +26,8 @@ npx --yes web2desk@rc --version
 npx --yes web2desk@rc https://web.whatsapp.com/
 ```
 
-The CLI requires [Node.js](https://nodejs.org/) 24.22.3 or later and npm
-11.19.1 or later. To run it from a checkout, follow the
+The CLI requires [Node.js](https://nodejs.org/) 24.24.0 or later and npm
+11.21.3 or later. To run it from a checkout, follow the
 [source build instructions](HACKING.md#setup), then run
 `node dist/cli/lib/cli.js https://web.whatsapp.com/`.
 

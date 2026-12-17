@@ -10,8 +10,8 @@
   "engines_README": "When changing the minimum supported Node version, update engines.node and review the workspace root @types/node and the CLI TypeScript target and lib. .node-version configures Node for local development and GitHub Actions.",
   "engines_READMEforEnginesNode": "The minimum Node.js version tracks security releases in the Node 24 LTS line. The minimum npm version matches the version bundled with that Node.js release.",
   "engines": {
-    "node": ">= 24.22.3",
-    "npm": ">= 11.19.1"
+    "node": ">= 24.24.0",
+    "npm": ">= 11.21.3"
   },
   "keywords": [
     "web2desk",
