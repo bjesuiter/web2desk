@@ -1,6 +1,7 @@
 {
   "extends": "../../../tsconfig-base.json",
   "compilerOptions": {
+    "module": "Node20",
     "outDir": "../../../dist/cli/lib",
     "rootDir": ".",
     "tsBuildInfoFile": "../../../dist/intermediate/cli.tsbuildinfo",
