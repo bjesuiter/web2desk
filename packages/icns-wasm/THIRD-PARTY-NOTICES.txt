@@ -29,7 +29,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 Additional Rust library notices are available at:
-https://doc.rust-lang.org/1.100.0/COPYRIGHT-library.html
+https://doc.rust-lang.org/1.100.1/COPYRIGHT-library.html
 
 -------------------------------------------------------------------------------
 

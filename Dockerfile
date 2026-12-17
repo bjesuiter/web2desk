@@ -1,6 +1,6 @@
 FROM --platform=linux/amd64 oven/bun:1.4.5-alpine AS bun
 FROM --platform=linux/amd64 node:24-bookworm AS build-node
-FROM --platform=linux/amd64 rust:1.100.0-bookworm AS icns-wasm
+FROM --platform=linux/amd64 rust:1.100.1-bookworm AS icns-wasm
 COPY --from=build-node /usr/local/bin/node /usr/local/bin/node
 WORKDIR /build/packages/icns-wasm
 COPY packages/icns-wasm/rust-toolchain.toml packages/icns-wasm/build.mjs ./
