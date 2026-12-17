@@ -8,16 +8,28 @@ and icon from the site when possible, and supports custom JavaScript and CSS.
 
 ## Use the CLI
 
-The first Web2Desk npm release is pending. Follow the
-[source build instructions](HACKING.md#setup) and run the CLI from the checkout.
+Run the Web2Desk prerelease on demand with Vite+, pnpm, or npm. Each command
+fetches the package without adding it to your project. Use the `@rc` tag to
+select the prerelease.
 
 ```bash
-node dist/cli/lib/cli.js https://web.whatsapp.com/
+# Vite+
+vpx web2desk@rc --version
+vpx web2desk@rc https://web.whatsapp.com/
+
+# pnpm
+pnpm dlx web2desk@rc --version
+pnpm dlx web2desk@rc https://web.whatsapp.com/
+
+# npm
+npx --yes web2desk@rc --version
+npx --yes web2desk@rc https://web.whatsapp.com/
 ```
 
-Once the package is published, run `npx web2desk https://web.whatsapp.com/`
-or install the command globally with `npm install -g web2desk`. The CLI
-requires [Node.js](https://nodejs.org/) 24.22.3 or later and npm 11.19.1 or later.
+The CLI requires [Node.js](https://nodejs.org/) 24.22.3 or later and npm
+11.19.1 or later. To run it from a checkout, follow the
+[source build instructions](HACKING.md#setup), then run
+`node dist/cli/lib/cli.js https://web.whatsapp.com/`.
 
 The CLI defaults to the OS and architecture of the running Node process. For
 example, with native Node on Apple Silicon it creates a macOS ARM64 app. Use
