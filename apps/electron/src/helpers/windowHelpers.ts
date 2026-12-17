@@ -74,27 +74,6 @@ export async function clearCache(window: BrowserWindow): Promise<void> {
   await session.clearCache();
 }
 
-export function createAboutBlankWindow(
-  options: WindowOptions,
-  setupWindow: (options: WindowOptions, window: BrowserWindow) => void,
-  parent?: BrowserWindow,
-): BrowserWindow | undefined {
-  const window = createNewWindow(
-    { ...options, show: false },
-    setupWindow,
-    'about:blank',
-    nativeTabsSupported() ? undefined : parent,
-  );
-  window?.webContents.once('did-stop-loading', () => {
-    if (window.webContents.getURL() === 'about:blank') {
-      window.close();
-    } else {
-      window.show();
-    }
-  });
-  return window;
-}
-
 export function createNewTab(
   options: WindowOptions,
   setupWindow: (options: WindowOptions, window: BrowserWindow) => void,

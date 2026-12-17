@@ -39,6 +39,7 @@ describe('Application launch', () => {
   const INTERNAL_LINK_SELECTOR = '#internal-test-link';
   const EXTERNAL_LINK_SELECTOR = '#external-test-link';
   const INTERNAL_PATH = '/internal-test';
+  const POPUP_CALLBACK_PATH = '/popup-callback';
   const AUTH_PATH = '/basic-auth';
   const AUTH_HEADER = `Basic ${Buffer.from('user:pass').toString('base64')}`;
   const EXTERNAL_URL = 'https://www.iana.org/domains/example';
@@ -59,6 +60,12 @@ describe('Application launch', () => {
       response.end(
         `<!doctype html><p id="auth-result">${authenticated ? 'Success' : 'Failure'}</p>`,
       );
+      return;
+    }
+    if (request.url === POPUP_CALLBACK_PATH) {
+      response.end(`<!doctype html><script>
+        window.opener?.postMessage('popup callback', location.origin);
+      </script>`);
       return;
     }
 
@@ -289,6 +296,44 @@ describe('Application launch', () => {
     });
     expect(app.windows()).toHaveLength(1);
   });
+
+  test.each([false, true])(
+    'can receive the callback from a popup (blank startup: %s)',
+    async (startBlank) => {
+      const mainWindow = (await spawnApp()) as Page;
+      const callbackUrl = new URL(POPUP_CALLBACK_PATH, fixtureUrl).href;
+      const hasOpener = await mainWindow.evaluate(
+        ({ callbackUrl, startBlank }) =>
+          new Promise<boolean>((resolve) => {
+            const popup = startBlank
+              ? window.open('', 'test-popup')
+              : window.open(callbackUrl, 'test-popup', 'popup,width=430');
+            if (!popup) {
+              resolve(false);
+              return;
+            }
+            const timeout = setTimeout(() => resolve(false), 5000);
+            window.addEventListener('message', (event) => {
+              if (
+                event.origin === location.origin &&
+                event.source === popup &&
+                event.data === 'popup callback'
+              ) {
+                clearTimeout(timeout);
+                popup.close();
+                resolve(true);
+              }
+            });
+            if (startBlank) {
+              popup.document.title = 'Starting';
+              popup.location.href = callbackUrl;
+            }
+          }),
+        { callbackUrl, startBlank },
+      );
+      expect(hasOpener).toBe(true);
+    },
+  );
 
   test('tries to open external links', async () => {
     const mainWindow = (await spawnApp()) as Page;
