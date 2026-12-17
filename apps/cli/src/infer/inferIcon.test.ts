@@ -5,8 +5,9 @@ import { decodeIcnsFile } from '../build/buildIcon';
 import { decodeIcon, encodePng } from '../build/iconCodecs';
 import { inferIcon } from './inferIcon';
 
-const get = vi.hoisted(() => vi.fn());
-vi.mock('axios', () => ({ default: { get } }));
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 vi.mock('../build/buildIcon', () => ({ decodeIcnsFile: vi.fn() }));
 
 const origin = 'https://example.com';
@@ -19,9 +20,11 @@ async function png(width: number, height = width) {
 }
 
 async function inferFile(html: string, files: Record<string, Buffer | string>) {
-  get.mockImplementation(async (url: string) => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (request) => {
+    const url = new Request(request).url;
     if (!(url in files)) throw new Error('Unavailable');
-    return { data: files[url] };
+    const response = new Response(new Uint8Array(Buffer.from(files[url])));
+    return Object.defineProperty(response, 'url', { value: url });
   });
   const result = await inferIcon(
     origin,

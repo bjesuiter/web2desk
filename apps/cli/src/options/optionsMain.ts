@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 
-import axios from 'axios';
+import { http } from '../http';
 import * as debug from 'debug';
 import * as log from 'loglevel';
 
@@ -196,9 +196,11 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
     const widevineElectronVersion = `${castLabsVersion}${widevineSuffix}`;
 
     try {
-      await axios.get(
-        `https://github.com/castlabs/electron-releases/releases/tag/v${widevineElectronVersion}`,
-      );
+      await http
+        .get(
+          `https://github.com/castlabs/electron-releases/releases/tag/v${widevineElectronVersion}`,
+        )
+        .text();
     } catch {
       throw new Error(
         `\nERROR: castLabs Electron version "${widevineElectronVersion}" does not exist. \nVerify versions at https://github.com/castlabs/electron-releases/releases. \nAborting.`,
