@@ -1,6 +1,6 @@
 {
   "name": "web2desk",
-  "version": "1.0.0-rc.2",
+  "version": "0.0.0",
   "description": "Wrap web apps natively into desktop apps",
   "license": "MIT",
   "author": "Benjamin Jesuiter",
