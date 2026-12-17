@@ -2,10 +2,35 @@ import axios from 'axios';
 import { load } from 'cheerio/slim';
 import * as log from 'loglevel';
 
-export type PageInfo = { html: string; url: string };
+export type PageInfo = { html: string; url: string; renderedIcon?: Buffer };
 
 export function pageTitle(html: string): string {
   return load(html)('title').not('svg title').first().text().trim();
+}
+
+// Run inside the temporary browser. Decode SVG as an image, never as a document.
+async function renderVectorIcon(): Promise<string | undefined> {
+  const link = document.querySelector<HTMLLinkElement>(
+    'link[rel~="icon"][href]',
+  );
+  if (!link || new URL(link.href).origin !== location.origin) return;
+  const response = await fetch(link.href, {
+    signal: AbortSignal.timeout(3000),
+  });
+  if (
+    !response.ok ||
+    !response.headers.get('content-type')?.startsWith('image/svg+xml')
+  )
+    return;
+  const image = new Image();
+  image.src = URL.createObjectURL(await response.blob());
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1024;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.drawImage(image, 0, 0, 1024, 1024);
+  return canvas.toDataURL('image/png').split(',')[1];
 }
 
 async function renderHead(url: string): Promise<PageInfo> {
@@ -20,8 +45,11 @@ async function renderHead(url: string): Promise<PageInfo> {
     await page.waitForFunction(() => document.title.trim(), undefined, {
       timeout: 5000,
     });
+    const html = await page.evaluate(() => document.head.outerHTML);
+    const png = await page.evaluate(renderVectorIcon).catch(() => undefined);
     return {
-      html: await page.evaluate(() => document.head.outerHTML),
+      html,
+      renderedIcon: png ? Buffer.from(png, 'base64') : undefined,
       url: page.url(),
     };
   } finally {

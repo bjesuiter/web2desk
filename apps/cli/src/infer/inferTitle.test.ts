@@ -29,13 +29,17 @@ test('shares the rendered title and icon and closes the temporary browser', asyn
   const page = {
     goto: vi.fn(),
     waitForFunction: vi.fn(),
-    evaluate: vi.fn().mockResolvedValue(head),
+    evaluate: vi
+      .fn()
+      .mockResolvedValueOnce(head)
+      .mockResolvedValueOnce('aWNvbg=='),
     url: () => url,
   };
   launch.mockResolvedValue({ newPage: async () => page, close });
   const result = fetchPage(url);
   expect(await inferTitle(url, result)).toBe('InfoCenter');
   expect((await result).html).toBe(head);
+  expect((await result).renderedIcon).toEqual(Buffer.from('icon'));
   expect(close).toHaveBeenCalledOnce();
   expect(get).toHaveBeenCalledOnce();
 });
