@@ -1,5 +1,3 @@
-import 'source-map-support/register';
-
 import { buildWeb2DeskApp as build } from './build/buildWeb2DeskApp';
 import type { RawOptions } from '../shared/lib/options/model';
 

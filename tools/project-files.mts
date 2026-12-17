@@ -121,7 +121,7 @@ switch (action) {
       resolve(electronOutput, 'lib/static'),
       copyOptions,
     );
-    for (const file of ['preload.js', 'preload.js.map']) {
+    for (const file of ['main.js', 'preload.js']) {
       cpSync(
         resolve(electronIntermediate, file),
         resolve(electronOutput, 'lib', file),

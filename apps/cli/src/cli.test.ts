@@ -1,7 +1,7 @@
 import { Writable } from 'node:stream';
 
 import type { RawOptions } from '../shared/lib/options/model';
-import { runCli } from './cli';
+import { runCli } from './runCli';
 
 const url = 'https://example.com';
 
@@ -63,6 +63,11 @@ describe('Web2Desk CLI', () => {
     expect(result.stdout).toMatch(/^\d+\.\d+\.\d+[^\n]*\n$/);
     expect(result.stderr).toBe('');
     expect(result.build).not.toHaveBeenCalled();
+  });
+
+  test('includes app source maps only on request', async () => {
+    expect((await parse(url, '--verbose')).sourceMaps).toBe(false);
+    expect((await parse(url, '--source-maps')).sourceMaps).toBe(true);
   });
 
   test('reads URL and destination as strings and accepts interleaved options', async () => {

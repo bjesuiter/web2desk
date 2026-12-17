@@ -56,7 +56,6 @@
     "loglevel": "^1.8.1",
     "resedit": "^2.0.3",
     "sanitize-filename": "^1.6.5",
-    "source-map-support": "^0.5.21",
     "tmp": "^0.2.7",
     "undici": "^7.30.5"
   }

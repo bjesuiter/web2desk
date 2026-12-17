@@ -136,6 +136,7 @@ export type OutputOptions = Web2DeskOptions & {
 };
 
 export type PackageJSON = {
+  main?: string;
   name: string;
 };
 
@@ -156,6 +157,7 @@ export type RawOptions = {
   buildVersion?: string;
   clearCache?: boolean;
   conceal?: boolean;
+  sourceMaps?: boolean;
   counter?: boolean;
   crashReporter?: string;
   darwinDarkModeSupport?: boolean;

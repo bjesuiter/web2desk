@@ -159,11 +159,12 @@ export function normalizeAppName(
   return `${normalized}-${namespace}-${postFixHash}`;
 }
 
-function changeAppPackageJsonName(
+function configureAppPackage(
   appPath: string,
   name: string,
   url: string,
   namespace: string,
+  sourceMaps: boolean,
 ): string {
   const packageJsonPath = path.join(appPath, '/package.json');
   const packageJson = parseJson<PackageJSON>(
@@ -174,6 +175,8 @@ function changeAppPackageJsonName(
   }
   const normalizedAppName = normalizeAppName(name, url, namespace);
   packageJson.name = normalizedAppName;
+  // Skip the native source map bootstrap entirely in production.
+  if (!sourceMaps) packageJson.main = 'lib/app.js';
   log.debug(`Updating ${packageJsonPath} 'name' field to ${normalizedAppName}`);
 
   writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
@@ -189,7 +192,10 @@ export async function prepareElectronApp(
   src: string,
   dest: string,
   options: AppOptions,
-  legacyIdentity = false,
+  {
+    legacyIdentity,
+    sourceMaps,
+  }: { legacyIdentity: boolean; sourceMaps: boolean },
 ): Promise<void> {
   log.debug(`Copying electron app from ${src} to ${dest}`);
   try {
@@ -200,13 +206,22 @@ export async function prepareElectronApp(
     }`;
   }
 
+  if (!sourceMaps) {
+    // The development template embeds its map so it also works inside ASAR.
+    const bundle = path.join(dest, 'lib', 'app.js');
+    const js = await fs.readFile(bundle);
+    const marker = js.lastIndexOf('\n//# sourceMappingURL=data:');
+    if (marker >= 0) await fs.truncate(bundle, marker + 1);
+  }
+
   // Preserve the profile directory and bundle ID on every subsequent upgrade.
   const namespace = legacyIdentity ? 'nativefier' : 'web2desk';
-  const normalizedAppName = changeAppPackageJsonName(
+  const normalizedAppName = configureAppPackage(
     dest,
     options.packager.name as string,
     options.packager.targetUrl,
     namespace,
+    sourceMaps,
   );
   options.packager.appBundleId = `com.electron.${namespace}.${normalizedAppName}`;
 

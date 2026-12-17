@@ -1,5 +1,5 @@
-import { existsSync } from 'node:fs';
-import * as fs from 'node:fs/promises';
+import * as fs from "node:fs/promises";
+import { existsSync, lstatSync } from 'node:fs';
 import * as path from 'path';
 
 import * as log from 'loglevel';
@@ -63,6 +63,24 @@ function getAppPath(appPath: string | string[]): string | undefined {
   return appPath[0];
 }
 
+async function removeLegacySourceMaps(resources: string): Promise<void> {
+  const lib = path.join(resources, 'lib');
+  if (!lstatSync(lib, { throwIfNoEntry: false })?.isDirectory()) return;
+  for (const script of ['main.js', 'preload.js']) {
+    const file = path.join(lib, script + '.map');
+    if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue;
+    // Keep unrelated files even if they happen to have the same name.
+    const contents = await fs.readFile(file, 'utf8');
+    let map: { version?: number; file?: string } | null;
+    try {
+      map = JSON.parse(contents) as typeof map;
+    } catch {
+      continue;
+    }
+    if (map?.version === 3 && map.file === script) await fs.unlink(file);
+  }
+}
+
 function isUpgrade(rawOptions: RawOptions): boolean {
   if (
     rawOptions.upgrade !== undefined &&
@@ -104,8 +122,10 @@ export async function buildWeb2DeskApp(
 
   log.info('\nProcessing options...');
 
+  // Debug artifacts must be requested on each build, including upgrades.
+  const sourceMaps = rawOptions.sourceMaps === true;
   let legacyIdentity = false;
-  let migratedResources: string | undefined;
+  let upgradeResources: string | undefined;
   let finalOutDirectory = rawOptions.out ?? process.cwd();
 
   if (isUpgrade(rawOptions)) {
@@ -120,7 +140,7 @@ export async function buildWeb2DeskApp(
     rawOptions = useOldAppOptions(rawOptions, oldApp);
     if (rawOptions.out === undefined && rawOptions.overwrite) {
       finalOutDirectory = oldApp.appRoot;
-      if (legacyIdentity) migratedResources = oldApp.appResourcesDir;
+      upgradeResources = oldApp.appResourcesDir;
       rawOptions.out = getTempDir('appUpgrade', 0o755);
     }
   }
@@ -150,12 +170,10 @@ export async function buildWeb2DeskApp(
 
   log.info('\nPreparing Electron app...');
   const tmpPath = getTempDir('app', 0o755);
-  await prepareElectronApp(
-    options.packager.dir,
-    tmpPath,
-    options,
+  await prepareElectronApp(options.packager.dir, tmpPath, options, {
     legacyIdentity,
-  );
+    sourceMaps,
+  });
 
   options.packager.dir = tmpPath;
   await copyIconsIfNecessary(options, tmpPath, trayIcon);
@@ -237,13 +255,18 @@ export async function buildWeb2DeskApp(
         }
       }
     }
-    // The overlay copy leaves the superseded config (possibly containing credentials).
+    // The overlay copy leaves old generated files behind.
     if (
-      migratedResources &&
-      existsSync(path.join(migratedResources, 'web2desk.json'))
+      upgradeResources &&
+      existsSync(path.join(upgradeResources, 'web2desk.json'))
     ) {
-      const legacyConfig = path.join(migratedResources, 'nativefier.json');
-      await fs.rm(legacyConfig, { force: true });
+      await removeLegacySourceMaps(upgradeResources);
+      if (legacyIdentity) {
+        const legacyConfig = path.join(upgradeResources, 'nativefier.json');
+        await fs.unlink(legacyConfig).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT') throw error;
+        });
+      }
     }
     await fs.rm(appPath, { recursive: true, force: true });
     appPath = finalOutDirectory;

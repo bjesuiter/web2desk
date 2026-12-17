@@ -68,6 +68,9 @@ export const flags = {
     supportedArchs,
   ),
   conceal: toggle('package the app source code into an asar archive'),
+  sourceMaps: toggle(
+    'include Electron main process source maps for this build',
+  ),
   electronVersion: value(
     `specify the electron version to use (without the 'v'); see https://github.com/electron/electron/releases (default: ${DEFAULT_ELECTRON_VERSION})`,
     String,
