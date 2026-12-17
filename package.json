@@ -1,14 +1,10 @@
 {
   "name": "web2desk-workspace",
   "private": true,
-  "packageManager": "bun@1.4.5",
   "workspaces": [
     "apps/cli",
     "apps/electron",
     "packages/icns-wasm"
-  ],
-  "trustedDependencies": [
-    "electron"
   ],
   "scripts": {
     "setup:icns-wasm": "vp run -F @web2desk/icns-wasm setup",
@@ -25,10 +21,10 @@
     "list-outdated-deps": "vp outdated --recursive",
     "test:playwright:vm": "bash tools/test-playwright-vm.sh",
     "test:noplaywright": "vp run test",
-    "test:watch": "vitest --watch --coverage.enabled=false",
-    "test:watch:unit": "vitest --watch --project unit --coverage.enabled=false",
+    "test:watch": "vp test --watch --coverage.enabled=false",
+    "test:watch:unit": "vp test --watch --project unit --coverage.enabled=false",
     "test:withlog": "LOGLEVEL=trace vp run test",
-    "test:since-last-run": "vitest run --since-last-run --coverage.enabled=false"
+    "test:since-last-run": "vp test run --since-last-run --coverage.enabled=false"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
@@ -37,15 +33,29 @@
     "@types/hasbin": "^1.2.0",
     "@types/node": "24.19.4",
     "@types/tmp": "^0.2.3",
-    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "electron": "45.7.0",
     "playwright": "^1.36.2",
     "typescript": "~5.9.3",
-    "vite": "^8.4.2",
-    "vite-plus": "1.8.0",
-    "vitest": "5.1.2"
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
+  },
+  "overrides": {
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "packageManager": "bun@1.4.5",
+  "catalog": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000",
+    "vitest": "5.1.2",
+    "vite-plus": "1.11.0",
+    "@vitest/coverage-v8": "5.1.2"
   },
   "patchedDependencies": {
     "electron-context-menu@3.6.1": "patches/electron-context-menu@3.6.1.patch"
-  }
+  },
+  "trustedDependencies": [
+    "electron"
+  ]
 }

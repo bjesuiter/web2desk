@@ -1,7 +1,6 @@
-import { resolve } from 'node:path';
+import { resolve } from "node:path";
 
-import { normalizePath } from 'vite';
-import { defineConfig } from 'vitest/config';
+import { normalizePath, defineConfig } from "vite-plus";
 
 export default defineConfig({
   resolve: {
@@ -9,22 +8,18 @@ export default defineConfig({
       {
         // TypeScript resolves the shared build with rootDirs. Track the source in Vitest.
         find: /^(?:\.\.\/)+(?:cli\/)?shared\/lib\//,
-        replacement: `${normalizePath(resolve(import.meta.dirname, 'apps/cli/shared/src'))}/`,
+        replacement: `${normalizePath(resolve(import.meta.dirname, "apps/cli/shared/src"))}/`,
       },
     ],
   },
   test: {
     globals: true,
-    setupFiles: ['apps/cli/src/testSetup.ts'],
+    setupFiles: ["apps/cli/src/testSetup.ts"],
     testTimeout: 15000,
     coverage: {
       enabled: true,
-      include: [
-        'apps/cli/src/**/*.ts',
-        'apps/cli/shared/src/**/*.ts',
-        'apps/electron/src/**/*.ts',
-      ],
-      exclude: ['**/*test.ts', '**/testSetup.ts', 'apps/electron/src/mocks/**'],
+      include: ["apps/cli/src/**/*.ts", "apps/cli/shared/src/**/*.ts", "apps/electron/src/**/*.ts"],
+      exclude: ["**/*test.ts", "**/testSetup.ts", "apps/electron/src/mocks/**"],
     },
     projects: [
       {
@@ -32,26 +27,23 @@ export default defineConfig({
         resolve: {
           alias: [
             {
-              find: 'electron',
+              find: "electron",
               replacement: normalizePath(
-                resolve(
-                  import.meta.dirname,
-                  'apps/electron/src/mocks/electron.ts',
-                ),
+                resolve(import.meta.dirname, "apps/electron/src/mocks/electron.ts"),
               ),
             },
           ],
         },
         test: {
-          name: 'unit',
-          include: ['apps/{cli,electron}/src/**/*.test.ts'],
+          name: "unit",
+          include: ["apps/{cli,electron}/src/**/*.test.ts"],
         },
       },
       {
         extends: true,
         test: {
-          name: 'integration',
-          include: ['apps/cli/src/integration-test.ts'],
+          name: "integration",
+          include: ["apps/cli/src/integration-test.ts"],
         },
       },
     ],

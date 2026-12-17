@@ -68,3 +68,4 @@ web2desk*.tgz
 
 tsconfig.tsbuildinfo
 scripts
+.vitest/

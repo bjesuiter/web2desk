@@ -1,29 +1,24 @@
-import { dialog, BrowserWindow, Session } from 'electron';
-import type { MockInstance } from 'vitest';
-import { WindowOptions } from '../../../cli/shared/lib/options/model';
+import { dialog, BrowserWindow, Session } from "electron";
+import type { MockInstance } from "vite-plus/test";
+import { WindowOptions } from "../../../cli/shared/lib/options/model";
 
-vi.mock('./helpers');
-import { getCSSToInject, linkIsInternal, openExternal } from './helpers';
-vi.mock('./windowEvents');
-import {
-  clearAppData,
-  createNewTab,
-  getDefaultWindowOptions,
-  injectCSS,
-} from './windowHelpers';
+vi.mock("./helpers");
+import { getCSSToInject, linkIsInternal, openExternal } from "./helpers";
+vi.mock("./windowEvents");
+import { clearAppData, createNewTab, getDefaultWindowOptions, injectCSS } from "./windowHelpers";
 
-describe('website renderer preferences', () => {
+describe("website renderer preferences", () => {
   const options: WindowOptions = {
     autoHideMenuBar: true,
     blockExternalUrls: false,
     insecure: false,
-    name: 'Test App',
-    targetUrl: 'https://example.com/',
+    name: "Test App",
+    targetUrl: "https://example.com/",
     zoom: 1,
   };
 
   test.each([undefined, false, true])(
-    'honors app sandbox policy %s and retains compatible window overrides',
+    "honors app sandbox policy %s and retains compatible window overrides",
     (noSandbox) => {
       expect(
         getDefaultWindowOptions({
@@ -38,7 +33,7 @@ describe('website renderer preferences', () => {
               nodeIntegrationInWorker: true,
               contextIsolation: false,
               webviewTag: true,
-              defaultFontFamily: { standard: 'serif' },
+              defaultFontFamily: { standard: "serif" },
             },
           },
         }),
@@ -52,13 +47,13 @@ describe('website renderer preferences', () => {
           contextIsolation: true,
           webSecurity: true,
           webviewTag: false,
-          defaultFontFamily: { standard: 'serif' },
+          defaultFontFamily: { standard: "serif" },
         },
       });
     },
   );
 
-  test('keeps web security active for the app-level sandbox opt-out', () => {
+  test("keeps web security active for the app-level sandbox opt-out", () => {
     expect(
       getDefaultWindowOptions({
         ...options,
@@ -75,19 +70,16 @@ describe('website renderer preferences', () => {
   });
 });
 
-describe('clearAppData', () => {
+describe("clearAppData", () => {
   let window: BrowserWindow;
-  let mockClearCache: MockInstance<Session['clearCache']>;
-  let mockClearStorageData: MockInstance<Session['clearStorageData']>;
-  const mockShowDialog = vi.spyOn(dialog, 'showMessageBox');
+  let mockClearCache: MockInstance<Session["clearCache"]>;
+  let mockClearStorageData: MockInstance<Session["clearStorageData"]>;
+  const mockShowDialog = vi.spyOn(dialog, "showMessageBox");
 
   beforeEach(() => {
     window = new BrowserWindow();
-    mockClearCache = vi.spyOn(window.webContents.session, 'clearCache');
-    mockClearStorageData = vi.spyOn(
-      window.webContents.session,
-      'clearStorageData',
-    );
+    mockClearCache = vi.spyOn(window.webContents.session, "clearCache");
+    mockClearStorageData = vi.spyOn(window.webContents.session, "clearStorageData");
     mockShowDialog.mockReset();
   });
 
@@ -97,7 +89,7 @@ describe('clearAppData', () => {
     mockShowDialog.mockRestore();
   });
 
-  test('will not clear app data if dialog canceled', async () => {
+  test("will not clear app data if dialog canceled", async () => {
     mockShowDialog.mockResolvedValue({ response: 1, checkboxChecked: false });
 
     await clearAppData(window);
@@ -107,7 +99,7 @@ describe('clearAppData', () => {
     expect(mockClearStorageData).not.toHaveBeenCalled();
   });
 
-  test('will clear app data if ok is clicked', async () => {
+  test("will clear app data if ok is clicked", async () => {
     mockShowDialog.mockResolvedValue({ response: 0, checkboxChecked: false });
 
     await clearAppData(window);
@@ -118,26 +110,23 @@ describe('clearAppData', () => {
   });
 });
 
-describe('createNewTab', () => {
+describe("createNewTab", () => {
   // const window = new BrowserWindow();
   const options: WindowOptions = {
     autoHideMenuBar: true,
     blockExternalUrls: false,
     insecure: false,
-    name: 'Test App',
-    targetUrl: 'https://github.com/bjesuiter/web2desk/issues',
+    name: "Test App",
+    targetUrl: "https://github.com/bjesuiter/web2desk/issues",
     zoom: 1.0,
   };
   const setupWindow = vi.fn();
-  const url = 'https://github.com/bjesuiter/web2desk';
-  const mockAddTabbedWindow = vi.spyOn(
-    BrowserWindow.prototype,
-    'addTabbedWindow',
-  );
-  const mockFocus = vi.spyOn(BrowserWindow.prototype, 'focus');
-  const mockLoadURL = vi.spyOn(BrowserWindow.prototype, 'loadURL');
+  const url = "https://github.com/bjesuiter/web2desk";
+  const mockAddTabbedWindow = vi.spyOn(BrowserWindow.prototype, "addTabbedWindow");
+  const mockFocus = vi.spyOn(BrowserWindow.prototype, "focus");
+  const mockLoadURL = vi.spyOn(BrowserWindow.prototype, "loadURL");
 
-  test('creates new foreground tab', () => {
+  test("creates new foreground tab", () => {
     const foreground = true;
 
     const tab = createNewTab(options, setupWindow, url, foreground);
@@ -148,7 +137,7 @@ describe('createNewTab', () => {
     expect(mockFocus).not.toHaveBeenCalled();
   });
 
-  test('creates new background tab', () => {
+  test("creates new background tab", () => {
     const foreground = false;
 
     const tab = createNewTab(
@@ -165,47 +154,40 @@ describe('createNewTab', () => {
     expect(mockFocus).toHaveBeenCalledTimes(1);
   });
 
-  test('routes an external tab URL to the browser for a sandbox opt-out', () => {
-    const externalURL = 'https://example.com/';
+  test("routes an external tab URL to the browser for a sandbox opt-out", () => {
+    const externalURL = "https://example.com/";
     vi.mocked(linkIsInternal).mockReturnValueOnce(false);
     vi.mocked(openExternal).mockResolvedValueOnce(undefined);
     const configure = vi.fn();
     expect(
-      createNewTab(
-        { ...options, noSandbox: true },
-        configure,
-        externalURL,
-        true,
-      ),
+      createNewTab({ ...options, noSandbox: true }, configure, externalURL, true),
     ).toBeUndefined();
     expect(configure).not.toHaveBeenCalled();
     expect(openExternal).toHaveBeenCalledWith(externalURL);
   });
 });
 
-describe('injectCSS', { timeout: 10000 }, () => {
+describe("injectCSS", { timeout: 10000 }, () => {
   const mockGetCSSToInject = vi.mocked(getCSSToInject);
 
-  const css = 'body { color: white; }';
+  const css = "body { color: white; }";
   let responseHeaders: Record<string, string[]>;
 
   beforeEach(() => {
-    mockGetCSSToInject.mockReset().mockReturnValue('');
-    responseHeaders = { 'x-header': ['value'], 'content-type': ['test/other'] };
+    mockGetCSSToInject.mockReset().mockReturnValue("");
+    responseHeaders = { "x-header": ["value"], "content-type": ["test/other"] };
   });
 
   afterAll(() => {
     mockGetCSSToInject.mockRestore();
   });
 
-  test('will not inject if getCSSToInject is empty', () => {
+  test("will not inject if getCSSToInject is empty", () => {
     const window = new BrowserWindow();
     const mockWebContentsInsertCSS = vi
-      .spyOn(window.webContents, 'insertCSS')
-      .mockResolvedValue('');
-    vi.spyOn(window.webContents, 'getURL').mockReturnValue(
-      'https://example.com',
-    );
+      .spyOn(window.webContents, "insertCSS")
+      .mockResolvedValue("");
+    vi.spyOn(window.webContents, "getURL").mockReturnValue("https://example.com");
 
     injectCSS(window);
 
@@ -213,24 +195,22 @@ describe('injectCSS', { timeout: 10000 }, () => {
     expect(mockWebContentsInsertCSS).not.toHaveBeenCalled();
   });
 
-  test('will inject on did-navigate + onResponseStarted', () => {
+  test("will inject on did-navigate + onResponseStarted", () => {
     mockGetCSSToInject.mockReturnValue(css);
     const window = new BrowserWindow();
     const mockWebContentsInsertCSS = vi
-      .spyOn(window.webContents, 'insertCSS')
-      .mockResolvedValue('');
-    vi.spyOn(window.webContents, 'getURL').mockReturnValue(
-      'https://example.com',
-    );
+      .spyOn(window.webContents, "insertCSS")
+      .mockResolvedValue("");
+    vi.spyOn(window.webContents, "getURL").mockReturnValue("https://example.com");
 
     injectCSS(window);
 
     expect(mockGetCSSToInject).toHaveBeenCalled();
 
-    window.webContents.emit('did-navigate');
+    window.webContents.emit("did-navigate");
     // @ts-expect-error this function doesn't exist in the actual electron version, but will in our mock
     // oxlint-disable-next-line typescript/no-unsafe-call
-    window.webContents.session.webRequest.send('onResponseStarted', {
+    window.webContents.session.webRequest.send("onResponseStarted", {
       responseHeaders,
       webContents: window.webContents,
     });
@@ -238,29 +218,27 @@ describe('injectCSS', { timeout: 10000 }, () => {
     expect(mockWebContentsInsertCSS).toHaveBeenCalledWith(css);
   });
 
-  test.each(['application/json', 'font/woff2', 'image/png'])(
-    'will not inject for content-type %s',
+  test.each(["application/json", "font/woff2", "image/png"])(
+    "will not inject for content-type %s",
     (contentType: string) => {
       mockGetCSSToInject.mockReturnValue(css);
       const window = new BrowserWindow();
       const mockWebContentsInsertCSS = vi
-        .spyOn(window.webContents, 'insertCSS')
-        .mockResolvedValue('');
-      vi.spyOn(window.webContents, 'getURL').mockReturnValue(
-        'https://example.com',
-      );
+        .spyOn(window.webContents, "insertCSS")
+        .mockResolvedValue("");
+      vi.spyOn(window.webContents, "getURL").mockReturnValue("https://example.com");
 
-      responseHeaders['content-type'] = [contentType];
+      responseHeaders["content-type"] = [contentType];
 
       injectCSS(window);
 
       expect(mockGetCSSToInject).toHaveBeenCalled();
 
-      expect(window.webContents.emit('did-navigate')).toBe(true);
+      expect(window.webContents.emit("did-navigate")).toBe(true);
       mockWebContentsInsertCSS.mockClear();
       // @ts-expect-error this function doesn't exist in the actual electron version, but will in our mock
       // oxlint-disable-next-line typescript/no-unsafe-call
-      window.webContents.session.webRequest.send('onResponseStarted', {
+      window.webContents.session.webRequest.send("onResponseStarted", {
         responseHeaders,
         webContents: window.webContents,
         url: `test-${contentType}`,
@@ -270,59 +248,52 @@ describe('injectCSS', { timeout: 10000 }, () => {
     },
   );
 
-  test.each(['text/html'])(
-    'will inject for content-type %s',
-    (contentType: string) => {
-      mockGetCSSToInject.mockReturnValue(css);
-      const window = new BrowserWindow();
-      const mockWebContentsInsertCSS = vi
-        .spyOn(window.webContents, 'insertCSS')
-        .mockResolvedValue('');
-      vi.spyOn(window.webContents, 'getURL').mockReturnValue(
-        'https://example.com',
-      );
+  test.each(["text/html"])("will inject for content-type %s", (contentType: string) => {
+    mockGetCSSToInject.mockReturnValue(css);
+    const window = new BrowserWindow();
+    const mockWebContentsInsertCSS = vi
+      .spyOn(window.webContents, "insertCSS")
+      .mockResolvedValue("");
+    vi.spyOn(window.webContents, "getURL").mockReturnValue("https://example.com");
 
-      responseHeaders['content-type'] = [contentType];
+    responseHeaders["content-type"] = [contentType];
 
-      injectCSS(window);
+    injectCSS(window);
 
-      expect(mockGetCSSToInject).toHaveBeenCalled();
+    expect(mockGetCSSToInject).toHaveBeenCalled();
 
-      window.webContents.emit('did-navigate');
-      mockWebContentsInsertCSS.mockClear();
-      // @ts-expect-error this function doesn't exist in the actual electron version, but will in our mock
-      // oxlint-disable-next-line typescript/no-unsafe-call
-      window.webContents.session.webRequest.send('onResponseStarted', {
-        responseHeaders,
-        webContents: window.webContents,
-        url: `test-${contentType}`,
-      });
+    window.webContents.emit("did-navigate");
+    mockWebContentsInsertCSS.mockClear();
+    // @ts-expect-error this function doesn't exist in the actual electron version, but will in our mock
+    // oxlint-disable-next-line typescript/no-unsafe-call
+    window.webContents.session.webRequest.send("onResponseStarted", {
+      responseHeaders,
+      webContents: window.webContents,
+      url: `test-${contentType}`,
+    });
 
-      expect(mockWebContentsInsertCSS).toHaveBeenCalledTimes(1);
-    },
-  );
+    expect(mockWebContentsInsertCSS).toHaveBeenCalledTimes(1);
+  });
 
-  test.each(['image', 'script', 'stylesheet', 'xhr'])(
-    'will not inject for resource type %s',
+  test.each(["image", "script", "stylesheet", "xhr"])(
+    "will not inject for resource type %s",
     (resourceType: string) => {
       mockGetCSSToInject.mockReturnValue(css);
       const window = new BrowserWindow();
       const mockWebContentsInsertCSS = vi
-        .spyOn(window.webContents, 'insertCSS')
-        .mockResolvedValue('');
-      vi.spyOn(window.webContents, 'getURL').mockReturnValue(
-        'https://example.com',
-      );
+        .spyOn(window.webContents, "insertCSS")
+        .mockResolvedValue("");
+      vi.spyOn(window.webContents, "getURL").mockReturnValue("https://example.com");
 
       injectCSS(window);
 
       expect(mockGetCSSToInject).toHaveBeenCalled();
 
-      window.webContents.emit('did-navigate');
+      window.webContents.emit("did-navigate");
       mockWebContentsInsertCSS.mockClear();
       // @ts-expect-error this function doesn't exist in the actual electron version, but will in our mock
       // oxlint-disable-next-line typescript/no-unsafe-call
-      window.webContents.session.webRequest.send('onResponseStarted', {
+      window.webContents.session.webRequest.send("onResponseStarted", {
         responseHeaders,
         webContents: window.webContents,
         resourceType,
@@ -333,33 +304,28 @@ describe('injectCSS', { timeout: 10000 }, () => {
     },
   );
 
-  test.each(['html', 'other'])(
-    'will inject for resource type %s',
-    (resourceType: string) => {
-      mockGetCSSToInject.mockReturnValue(css);
-      const window = new BrowserWindow();
-      const mockWebContentsInsertCSS = vi
-        .spyOn(window.webContents, 'insertCSS')
-        .mockResolvedValue('');
-      vi.spyOn(window.webContents, 'getURL').mockReturnValue(
-        'https://example.com',
-      );
+  test.each(["html", "other"])("will inject for resource type %s", (resourceType: string) => {
+    mockGetCSSToInject.mockReturnValue(css);
+    const window = new BrowserWindow();
+    const mockWebContentsInsertCSS = vi
+      .spyOn(window.webContents, "insertCSS")
+      .mockResolvedValue("");
+    vi.spyOn(window.webContents, "getURL").mockReturnValue("https://example.com");
 
-      injectCSS(window);
+    injectCSS(window);
 
-      expect(mockGetCSSToInject).toHaveBeenCalled();
+    expect(mockGetCSSToInject).toHaveBeenCalled();
 
-      window.webContents.emit('did-navigate');
-      mockWebContentsInsertCSS.mockClear();
-      // @ts-expect-error this function doesn't exist in the actual electron version, but will in our mock
-      // oxlint-disable-next-line typescript/no-unsafe-call
-      window.webContents.session.webRequest.send('onResponseStarted', {
-        responseHeaders,
-        webContents: window.webContents,
-        resourceType,
-        url: `test-${resourceType}`,
-      });
-      expect(mockWebContentsInsertCSS).toHaveBeenCalledTimes(1);
-    },
-  );
+    window.webContents.emit("did-navigate");
+    mockWebContentsInsertCSS.mockClear();
+    // @ts-expect-error this function doesn't exist in the actual electron version, but will in our mock
+    // oxlint-disable-next-line typescript/no-unsafe-call
+    window.webContents.session.webRequest.send("onResponseStarted", {
+      responseHeaders,
+      webContents: window.webContents,
+      resourceType,
+      url: `test-${resourceType}`,
+    });
+    expect(mockWebContentsInsertCSS).toHaveBeenCalledTimes(1);
+  });
 });
