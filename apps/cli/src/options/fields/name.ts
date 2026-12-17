@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { PageInfo } from '../../infer/fetchPage';
 import * as log from 'loglevel';
 import sanitize = require('sanitize-filename');
@@ -44,9 +45,13 @@ export async function name(
   }
 
   // Match Electron Packager's 100-character executable name limit.
-  const host = URL.parse(targetUrl)
-    ?.hostname.replaceAll('.', ' ')
-    .slice(0, 100)
-    .trim();
+  const host = URL.parse(targetUrl)?.hostname.replaceAll('.', ' ').trim();
+  if (host && host.length > 100) {
+    const suffix = createHash('sha256').update(host).digest('hex').slice(0, 10);
+    return sanitizeFilename(
+      undefined,
+      host.slice(0, 89).trimEnd() + '-' + suffix,
+    );
+  }
   return sanitizeFilename(undefined, host || DEFAULT_APP_NAME);
 }

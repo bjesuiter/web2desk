@@ -145,7 +145,10 @@ test('keeps a short title and normalizes whitespace', async () => {
 test('keeps long hostname fallbacks within the executable name limit', async () => {
   vi.mocked(inferTitle).mockResolvedValue('');
   const targetUrl = `https://${'a'.repeat(60)}.${'b'.repeat(60)}.example`;
-  expect(await name({ packager: { platform: 'linux', targetUrl } })).toBe(
-    'a'.repeat(60) + ' ' + 'b'.repeat(39),
-  );
+  const fallback = (url: string) =>
+    name({ packager: { platform: 'linux', targetUrl: url } });
+  const result = await fallback(targetUrl);
+  expect(result).toHaveLength(100);
+  expect(await fallback(targetUrl)).toBe(result);
+  expect(await fallback(targetUrl + '.org')).not.toBe(result);
 });
