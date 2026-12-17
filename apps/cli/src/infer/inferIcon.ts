@@ -2,84 +2,200 @@ import { writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 
 import axios from 'axios';
-import gitCloud = require('gitcloud');
+import { load } from 'cheerio/slim';
 import * as log from 'loglevel';
-import pageIcon from 'page-icon';
 
-import { getIconFormat } from '../build/iconCodecs';
+import { decodeIcon, getIconFormat } from '../build/iconCodecs';
 import { getTempDir, MAX_ICON_BYTES } from '../helpers/helpers';
 
-const GITCLOUD_URL = 'https://nativefier.github.io/nativefier-icons/';
-const STORE_EXTENSIONS = new Set(['.ico', '.icns', '.png']);
+const STORE_URL = 'https://nativefier.github.io/nativefier-icons/';
+const MAX_CANDIDATES = 8;
 
-async function inferIconFromStore(
-  targetUrl: string,
-  preferredExtension: string,
-): Promise<Buffer | undefined> {
-  const normalizedUrl = targetUrl.toLowerCase();
-  const cloudIcons = await gitCloud(GITCLOUD_URL);
-  let best: { score: number; ext: string; url: string } | undefined;
+type Candidate = { url: string; size: number; preview: boolean };
 
-  for (const { name, url } of cloudIcons) {
-    const ext = path.extname(new URL(url).pathname).toLowerCase();
-    if (!STORE_EXTENSIONS.has(ext)) continue;
-    const score = name
-      .split('-')
-      .filter((word) => normalizedUrl.includes(word)).length;
-    if (
-      score > (best?.score ?? 0) ||
-      (score === best?.score &&
-        ext === preferredExtension &&
-        best.ext !== preferredExtension)
-    ) {
-      best = { score, ext, url };
-    }
-  }
-
-  if (!best) return undefined;
-  const { data } = await axios.get<Buffer>(best.url, {
-    responseType: 'arraybuffer',
-    maxContentLength: MAX_ICON_BYTES,
-    signal: AbortSignal.timeout(10_000),
-  });
-  return data;
+function resolveUrl(value: unknown, base: string): string | undefined {
+  if (typeof value !== 'string' || !value || !URL.canParse(value, base)) return;
+  const url = new URL(value, base);
+  if (!['http:', 'https:'].includes(url.protocol)) return;
+  url.hash = '';
+  return url.href;
 }
 
-function checkInferredIcon(
-  bytes: Buffer | undefined,
-):
-  | { data: Buffer; format: NonNullable<ReturnType<typeof getIconFormat>> }
-  | undefined {
-  if (!bytes || bytes.length > MAX_ICON_BYTES) return undefined;
-  const format = getIconFormat(bytes);
-  if (!format) return undefined;
-  return { data: bytes, format };
+function declaredSize(sizes: unknown): number {
+  if (typeof sizes !== 'string') return 0;
+  let largest = 0;
+  for (const match of sizes.matchAll(/(\d+)x(\d+)/gi)) {
+    if (match[1] === match[2]) largest = Math.max(largest, Number(match[1]));
+  }
+  return largest;
+}
+
+async function getDocument(url: string, signal: AbortSignal) {
+  const { data, request } = await axios.get<string>(url, {
+    responseType: 'text',
+    maxContentLength: 4 * 1024 * 1024,
+    signal,
+  });
+  const finalUrl =
+    (request as { res?: { responseUrl?: string } } | undefined)?.res
+      ?.responseUrl ?? url;
+  return { data, finalUrl };
+}
+
+async function pageIcons(
+  { html, url: finalUrl }: { html: string; url: string },
+  signal: AbortSignal,
+): Promise<Candidate[]> {
+  const $ = load(html);
+  const base =
+    resolveUrl($('base[href]').first().attr('href'), finalUrl) ?? finalUrl;
+  const candidates: Candidate[] = [];
+  function add(url: string | undefined, sizes?: unknown, preview = false) {
+    if (!url || /\.svg$/i.test(new URL(url).pathname)) return;
+    const size = declaredSize(sizes);
+    // Some sites, including Google, only advertise their standard-density asset.
+    const retina = new URL(url);
+    if (retina.pathname.includes('/1x/')) {
+      retina.pathname = retina.pathname.replace('/1x/', '/2x/');
+      candidates.push({ url: retina.href, size: size * 2, preview });
+    }
+    candidates.push({ url, size, preview });
+  }
+  $('link[rel][href]').each((_, el) => {
+    const rel = $(el).attr('rel')?.toLowerCase().split(/\s+/);
+    if (
+      rel?.some((token) =>
+        ['icon', 'apple-touch-icon', 'apple-touch-icon-precomposed'].includes(
+          token,
+        ),
+      )
+    ) {
+      add(resolveUrl($(el).attr('href'), base), $(el).attr('sizes'));
+    }
+  });
+  const manifest = resolveUrl(
+    $('link[rel~="manifest"]').first().attr('href'),
+    base,
+  );
+  if (manifest) {
+    try {
+      const result = await getDocument(manifest, signal);
+      const { icons } = JSON.parse(result.data) as { icons?: unknown };
+      if (Array.isArray(icons)) {
+        for (const icon of icons) {
+          const entry = icon as {
+            src?: unknown;
+            sizes?: unknown;
+            purpose?: string;
+          };
+          if (entry?.purpose !== 'monochrome')
+            add(resolveUrl(entry?.src, result.finalUrl), entry?.sizes);
+        }
+      }
+    } catch {
+      log.debug('Could not read the web app manifest.');
+    }
+  }
+  $(
+    'meta[itemprop="image"],meta[property="og:image"],meta[name="msapplication-TileImage"]',
+  ).each((_, el) => {
+    add(
+      resolveUrl($(el).attr('content'), base),
+      undefined,
+      $(el).attr('property') === 'og:image',
+    );
+  });
+  return candidates;
+}
+
+// The icon store offers each design as PNG, ICO and ICNS. Compare the PNG
+// against the site's artwork before converting the winner for the target OS.
+async function storeIcon(targetUrl: string, signal: AbortSignal) {
+  const { data } = await getDocument(STORE_URL, signal);
+  const $ = load(data);
+  const target = new URL(targetUrl);
+  const words = new Set(
+    (target.hostname + target.pathname).toLowerCase().split(/[^a-z0-9]+/),
+  );
+  let best: string | undefined;
+  let score = 0;
+  $('#file-index a[href$=".png"]').each((_, el) => {
+    const parts = $(el).text().trim().split('-');
+    if (parts.length > score && parts.every((word) => words.has(word))) {
+      best = resolveUrl($(el).attr('href'), STORE_URL);
+      score = parts.length;
+    }
+  });
+  return best;
+}
+
+async function readCandidate({ url, preview }: Candidate, signal: AbortSignal) {
+  try {
+    const { data } = await axios.get<Buffer>(url, {
+      responseType: 'arraybuffer',
+      maxContentLength: MAX_ICON_BYTES,
+      signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
+    });
+    const format = getIconFormat(data);
+    if (!format) return;
+    const { width, height } = await decodeIcon(data);
+    if (width !== height) return;
+    log.debug(`Found ${width}×${height} icon at ${url}`);
+    return { data, format, size: width, preview };
+  } catch {
+    log.debug('Skipping unavailable or invalid icon', url);
+    return;
+  }
 }
 
 export async function inferIcon(
   targetUrl: string,
   platform: string,
+  page?: Promise<{ html: string; url: string }>,
 ): Promise<string | undefined> {
   log.debug(`Inferring icon for ${targetUrl} on ${platform}`);
-  const pageExtension = platform === 'win32' ? '.ico' : '.png';
-  const storeExtension =
-    platform === 'darwin' || platform === 'mas' ? '.icns' : pageExtension;
-  let icon;
-  try {
-    icon = checkInferredIcon(
-      await inferIconFromStore(targetUrl, storeExtension),
+  const source = await (
+    page ??
+    getDocument(targetUrl, AbortSignal.timeout(10_000)).then(
+      ({ data, finalUrl }) => ({ html: data, url: finalUrl }),
+    )
+  ).catch(() => ({ html: '', url: targetUrl }));
+  const signal = AbortSignal.timeout(10_000);
+  const [links, store] = await Promise.all([
+    pageIcons(source, AbortSignal.timeout(3000)).catch(() => []),
+    storeIcon(targetUrl, AbortSignal.timeout(3000)).catch(() => undefined),
+  ]);
+  const candidates = new Map<string, Candidate>();
+  for (const item of links.sort((a, b) => b.size - a.size)) {
+    if (!candidates.has(item.url)) candidates.set(item.url, item);
+    if (candidates.size === MAX_CANDIDATES - 3) break;
+  }
+  for (const url of [
+    store,
+    resolveUrl('/apple-touch-icon.png', source.url),
+    resolveUrl('/favicon.ico', source.url),
+  ]) {
+    if (url && !candidates.has(url))
+      candidates.set(url, { url, size: 0, preview: false });
+  }
+  let best: Awaited<ReturnType<typeof readCandidate>>;
+  const queue = [...candidates.values()];
+  while (queue.length) {
+    const batch = await Promise.all(
+      queue.splice(0, 3).map((item) => readCandidate(item, signal)),
     );
-  } catch (error: unknown) {
-    log.debug('Could not infer icon from store.', error);
+    for (const icon of batch) {
+      if (
+        icon &&
+        (!best ||
+          (best.preview && !icon.preview) ||
+          (best.preview === icon.preview && icon.size > best.size))
+      )
+        best = icon;
+    }
   }
-  if (!icon) {
-    log.debug(`Trying to extract a ${pageExtension} icon from the page.`);
-    const pageResult = await pageIcon(targetUrl, { ext: pageExtension });
-    icon = checkInferredIcon(pageResult?.data);
-  }
-  if (!icon) return undefined;
-
-  const iconPath = path.join(getTempDir('iconinfer'), `icon.${icon.format}`);
-  await writeFile(iconPath, icon.data);
+  if (!best) return undefined;
+  const iconPath = path.join(getTempDir('iconinfer'), `icon.${best.format}`);
+  await writeFile(iconPath, best.data);
   return iconPath;
 }

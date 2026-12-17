@@ -36,7 +36,6 @@
     "@types/fs-extra": "^11.0.1",
     "@types/hasbin": "^1.2.0",
     "@types/node": "24.19.4",
-    "@types/page-icon": "^0.3.4",
     "@types/tmp": "^0.2.3",
     "@vitest/coverage-v8": "5.1.2",
     "electron": "45.7.0",
