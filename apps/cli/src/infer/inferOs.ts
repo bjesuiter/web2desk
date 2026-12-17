@@ -15,7 +15,7 @@ export const supportedPlatforms = [
   'windows',
 ] as const;
 
-export function inferPlatform(): string {
+function inferPlatform(): string {
   const platform = os.platform();
   if (['darwin', 'linux', 'win32'].includes(platform)) {
     log.debug('Inferred platform', platform);
@@ -23,6 +23,21 @@ export function inferPlatform(): string {
   }
 
   throw new Error(`Untested platform ${platform} detected`);
+}
+
+export function normalizePlatform(platform: string | undefined): string {
+  if (!platform) {
+    return inferPlatform();
+  }
+  if (platform.toLowerCase() === 'windows') {
+    return 'win32';
+  }
+
+  if (['osx', 'mac', 'macos'].includes(platform.toLowerCase())) {
+    return 'darwin';
+  }
+
+  return platform.toLowerCase();
 }
 
 export function inferArch(): string {

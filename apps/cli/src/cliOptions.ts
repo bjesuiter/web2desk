@@ -5,11 +5,7 @@ import type {
   RawOptions,
 } from '../shared/lib/options/model';
 import { DEFAULT_ELECTRON_VERSION } from './constants';
-import {
-  camelCased,
-  getProcessEnvs,
-  isArgFormatInvalid,
-} from './helpers/helpers';
+import { camelCased, isArgFormatInvalid } from './helpers/helpers';
 import { supportedArchs, supportedPlatforms } from './infer/inferOs';
 import { parseJson } from './utils/parseUtils';
 
@@ -57,7 +53,7 @@ function parseJsonOption<T>(input: string): T {
 
 function parseProcessEnvs(input: string): string {
   // Validate user input here and keep the JSON string expected by RawOptions.
-  getProcessEnvs(input);
+  parseJson(input);
   return input;
 }
 

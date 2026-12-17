@@ -143,6 +143,7 @@ async function maybeCopyScripts(
  * so that an upgrade (same URL) of an app keeps using the same appData folder.
  * Warning! Changing this normalizing & hashing will change the way appNames are generated,
  *          changing appData folder, and users will get logged out of their apps after an upgrade.
+ * @internal Exported for unit tests.
  */
 export function normalizeAppName(
   appName: string,

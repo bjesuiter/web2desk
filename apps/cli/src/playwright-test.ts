@@ -13,7 +13,7 @@ import {
   Page,
 } from 'playwright';
 
-import { getTempDir, isLinux } from './helpers/helpers';
+import { getTempDir } from './helpers/helpers';
 import { Web2DeskOptions } from '../shared/lib/options/model';
 
 const INJECT_DIR = path.join(__dirname, '..', 'app', 'inject');
@@ -167,10 +167,11 @@ describe('Application launch', () => {
         })
         .catch(() => log.log('window.console', consoleMessage));
     };
+    const isLinux = process.platform === 'linux';
     const profile = `--user-data-dir=${getTempDir('playwright-profile')}`;
     app = await _electron.launch({
       // On Linux the tests use the unprivileged user-namespace sandbox.
-      args: isLinux()
+      args: isLinux
         ? ['--disable-setuid-sandbox', profile, appMainJSPath]
         : [profile, appMainJSPath],
       env: {
@@ -181,9 +182,9 @@ describe('Application launch', () => {
           // disableGpu and process.env.DISPLAY forwarding solve the following errors on Linux:
           // pw:browser [pid=286188][err] [286188:0724/102939.938248:ERROR:ozone_platform_x11.cc(248)] Missing X server or $DISPLAY +77ms
           // pw:browser [pid=286188][err] [286188:0724/102939.938299:ERROR:env.cc(225)] The platform failed to initialize.  Exiting. +2ms
-          disableGpu: isLinux() ? true : undefined,
+          disableGpu: isLinux ? true : undefined,
           processEnvs:
-            isLinux() && process.env.DISPLAY
+            isLinux && process.env.DISPLAY
               ? JSON.stringify({ DISPLAY: process.env.DISPLAY })
               : undefined,
         }),

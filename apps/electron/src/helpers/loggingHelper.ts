@@ -59,21 +59,11 @@ export function info(...args: unknown[]): void {
   _logger(loglevel.info, loglevel.levels.INFO, ...args);
 }
 
-export function log(...args: unknown[]): void {
-  // oxlint-disable-next-line typescript/unbound-method
-  _logger(loglevel.info, loglevel.levels.INFO, ...args);
-}
-
 export function setLevel(
   level: loglevel.LogLevelDesc,
   persist?: boolean,
 ): void {
   loglevel.setLevel(level, persist);
-}
-
-export function trace(...args: unknown[]): void {
-  // oxlint-disable-next-line typescript/unbound-method
-  _logger(loglevel.trace, loglevel.levels.TRACE, ...args);
 }
 
 export function warn(...args: unknown[]): void {

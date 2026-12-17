@@ -141,6 +141,7 @@ const app = buildApplication<CliContext>(
   },
 );
 
+/** @internal Exported for unit tests. */
 export async function runCli(
   argv: readonly string[],
   context: CliContext,

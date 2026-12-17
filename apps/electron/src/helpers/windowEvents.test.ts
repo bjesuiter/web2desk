@@ -3,13 +3,14 @@ import { WindowOptions } from '../../../cli/shared/lib/options/model';
 import { linkIsInternal, openExternal, nativeTabsSupported } from './helpers';
 import * as windowEvents from './windowEvents';
 import {
-  showNavigationBlockedMessage,
   getDefaultWindowOptions,
   getWebsiteSecurityPreferences,
 } from './windowHelpers';
+import { showNavigationBlockedMessage } from './focusedWindow';
 
 vi.mock('./helpers');
 vi.mock('./windowHelpers');
+vi.mock('./focusedWindow');
 
 type WindowEventHandlers = {
   onNewWindow: (
@@ -28,8 +29,12 @@ type WindowEventHandlers = {
   onWillPreventUnload: (event: unknown) => void;
 };
 
-const { onNewWindow, onWillNavigate, onWillPreventUnload } =
-  windowEvents as unknown as WindowEventHandlers;
+const onNewWindow =
+  windowEvents.onNewWindow as WindowEventHandlers['onNewWindow'];
+const onWillNavigate =
+  windowEvents.onWillNavigate as WindowEventHandlers['onWillNavigate'];
+const onWillPreventUnload =
+  windowEvents.onWillPreventUnload as WindowEventHandlers['onWillPreventUnload'];
 
 describe('onNewWindow', () => {
   const originalURL = 'https://medium.com/';

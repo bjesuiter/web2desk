@@ -1,5 +1,5 @@
 import { shell } from 'electron';
-vi.mock('./windowHelpers');
+vi.mock('./focusedWindow');
 
 import {
   cleanupPlainText,
@@ -8,7 +8,7 @@ import {
   openExternal,
   removeUserAgentSpecifics,
 } from './helpers';
-import { showNavigationBlockedMessage } from './windowHelpers';
+import { showNavigationBlockedMessage } from './focusedWindow';
 
 const internalUrl = 'https://medium.com/';
 const internalUrlWww = 'https://www.medium.com/';

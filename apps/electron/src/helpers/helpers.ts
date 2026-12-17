@@ -2,10 +2,10 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-import { BrowserWindow, OpenExternalOptions, shell } from 'electron';
+import { OpenExternalOptions, shell } from 'electron';
 
 import * as log from '../helpers/loggingHelper';
-import { showNavigationBlockedMessage } from './windowHelpers';
+import { showNavigationBlockedMessage } from './focusedWindow';
 
 export const INJECT_DIR = path.join(__dirname, '..', 'inject');
 
@@ -64,7 +64,7 @@ const SHELL_SAFETY_FEEDBACK_STR =
   'If you believe this URL should open, you might be right, and our validation might be excessive.' +
   'Please share this error & URL at https://github.com/bjesuiter/web2desk/issues/new';
 
-export function isUrlShellSafe(
+function isUrlShellSafe(
   urlToGo: string,
 ): { blocked: false } | { blocked: true; reason: string } {
   let url: URL;
@@ -99,17 +99,6 @@ export function isUrlShellSafe(
   }
 
   return { blocked: false };
-}
-
-/**
- * Helper to print debug messages from the main process in the browser window
- */
-export function debugLog(browserWindow: BrowserWindow, message: string): void {
-  // Need a delay, as it takes time for the preloaded js to be loaded by the window
-  setTimeout(() => {
-    browserWindow.webContents.send('debug', message);
-  }, 3000);
-  log.debug(message);
 }
 
 /**

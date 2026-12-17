@@ -6,8 +6,6 @@ import * as dns from 'dns';
 import * as log from 'loglevel';
 import * as tmp from 'tmp';
 
-import { parseJson } from '../utils/parseUtils';
-
 tmp.setGracefulCleanup(); // cleanup temp dirs even when an uncaught exception occurs
 
 const now = new Date();
@@ -15,18 +13,12 @@ const TMP_TIME = `${now.getHours()}-${now.getMinutes()}-${now.getSeconds()}`;
 
 export const MAX_ICON_BYTES = 16 * 1024 * 1024;
 
-type ProcessEnvs = Record<string, unknown>;
-
 // I tried to place this (and the other is* functions) in
 // a new shared helpers, but alas eslint gets real confused
 // about the type signatures and thinks they're all any.
 // TODO: Figure out a way to refactor duplicate code from
 // apps/cli/src/helpers/helpers.ts and apps/electron/src/helpers/helpers.ts
 // into the shared module
-
-export function isLinux(): boolean {
-  return os.platform() === 'linux';
-}
 
 export function isWindows(): boolean {
   return os.platform() === 'win32';
@@ -71,13 +63,6 @@ export function generateRandomSuffix(length = 6): string {
   // Add a random salt to help avoid collisions
   hash.update(crypto.randomBytes(256));
   return hash.digest('hex').substring(0, length);
-}
-
-export function getProcessEnvs(val: string): ProcessEnvs | undefined {
-  if (!val) {
-    return undefined;
-  }
-  return parseJson<ProcessEnvs>(val);
 }
 
 export function checkInternet(): void {

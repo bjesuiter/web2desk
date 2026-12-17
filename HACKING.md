@@ -90,9 +90,16 @@ CI pins the Vite+ version in `.github/actions/setup-vite-plus/action.yml`.
 - `vp run lint:fix` applies safe lint fixes and formats the source.
 - `vp run lint:format` runs only the formatter.
 - `bun run knip` (or `vp run knip`) checks all workspaces for unused files,
-  exports and dependencies after `bun install --frozen-lockfile`. No build is
+  exports, dependencies and import cycles after `bun install --frozen-lockfile`. No build is
   required. This optional check exits nonzero on findings. Check local callers
   before deleting a function whose export is unused.
+- `bun run knip:production` checks the shipped code without tests and build
+  tools. A trailing `!` marks production entries in `knip.json`. Use
+  `@internal` for functions that are used locally and exported only for tests.
+  The regular check still verifies that tests use those exports.
+- `bun run knip:strict` checks production imports against each workspace's
+  direct dependencies. Only this check exempts Electron's built-in module
+  in the app and the type-only `@electron/asar` import in the CLI.
 
 Knip reads package scripts and Vite+/Vitest configs. `knip.json` adds source
 entries for the published CLI, API and shared declarations, the compiled

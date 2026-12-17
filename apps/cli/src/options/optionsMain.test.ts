@@ -1,7 +1,7 @@
-import { getOptions, normalizePlatform } from './optionsMain';
+import { getOptions } from './optionsMain';
 import type { MockInstance } from 'vite-plus/test';
 import * as asyncConfig from './asyncConfig';
-import { inferPlatform } from '../infer/inferOs';
+import { normalizePlatform } from '../infer/inferOs';
 import { AppOptions, RawOptions } from '../../shared/lib/options/model';
 
 let asyncConfigMock: MockInstance<typeof asyncConfig.asyncConfig>;
@@ -172,11 +172,8 @@ test.each([
   { platform: 'mas', expectedPlatform: 'mas' },
   { platform: 'WIN32', expectedPlatform: 'win32' },
   { platform: 'windows', expectedPlatform: 'win32' },
-  {},
+  { platform: undefined, expectedPlatform: process.platform },
 ])('it should be able to normalize the platform %s', (platformOptions) => {
-  if (!platformOptions.expectedPlatform) {
-    platformOptions.expectedPlatform = inferPlatform();
-  }
   expect(normalizePlatform(platformOptions.platform)).toBe(
     platformOptions.expectedPlatform,
   );
