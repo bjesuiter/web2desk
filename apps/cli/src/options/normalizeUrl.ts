@@ -1,10 +1,7 @@
-import * as url from 'url';
-
 import * as log from 'loglevel';
 
 function appendProtocol(inputUrl: string): string {
-  const parsed = url.parse(inputUrl);
-  if (!parsed.protocol) {
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(inputUrl.trimStart())) {
     const urlWithProtocol = `https://${inputUrl}`;
     log.warn(
       `URL "${inputUrl}" lacks a protocol.`,
@@ -19,9 +16,9 @@ function appendProtocol(inputUrl: string): string {
 export function normalizeUrl(urlToNormalize: string): string {
   const urlWithProtocol = appendProtocol(urlToNormalize);
 
-  let parsedUrl: url.URL;
+  let parsedUrl: URL;
   try {
-    parsedUrl = new url.URL(urlWithProtocol);
+    parsedUrl = new URL(urlWithProtocol);
   } catch (err: unknown) {
     log.error('normalizeUrl ERROR', err);
     throw new Error(`Your url "${urlWithProtocol}" is invalid`);
