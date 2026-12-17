@@ -16,6 +16,7 @@
     "build:watch": "vp run build && vp run watch:compile",
     "watch:compile": "vp run compile --watch",
     "changeset": "node tools/changeset.mjs",
+    "bumpy:preview": "node tools/bumpy-preview.mjs",
     "changelog": "./.github/generate-changelog",
     "clean": "node tools/project-files.mts clean",
     "clean:full": "node tools/project-files.mts clean:full",

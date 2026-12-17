@@ -248,6 +248,20 @@ and write a user-facing summary. Commit the new `.changeset/*.md` file with
 your change. The Electron workspace is bundled with Web2Desk, so use
 `web2desk` for user-facing Electron changes too. See the [Changesets guide](https://changesets.dev/guide/writing-changesets).
 
+### Preview pending changes with Bumpy
+
+Run `vp run bumpy:preview` from the repository root to see the stable version
+and release notes that [Bumpy](https://bumpy.varlock.dev/) would suggest.
+The command reads pending `.changeset/*.md` files in memory. It skips the
+README, previously shipped RC notes in `.changeset/pre/`, and private
+workspaces. It writes no files and creates no commits or tags.
+
+Changesets still determines the actual release. For example, Bumpy can show
+`1.0.0` for a major change on `1.0.0-rc.2` while Changesets is in RC mode.
+Use `vp run changeset status` to check the pending bump levels. Keep adding
+entries with `vp run changeset add`. The standalone Bumpy CLI looks in
+`.bumpy/` for entries, and `bumpy init` would migrate the Changesets directory.
+
 ### Release
 
 After running the manual smoke test, start with a clean checkout of `main`:
