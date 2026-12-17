@@ -3,7 +3,6 @@ import * as crypto from 'crypto';
 import * as os from 'os';
 
 import * as dns from 'dns';
-import * as hasbin from 'hasbin';
 import * as log from 'loglevel';
 import * as tmp from 'tmp';
 

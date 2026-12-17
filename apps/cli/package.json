@@ -53,7 +53,6 @@
     "cheerio": "^1.2.0",
     "debug": "^4.4.3",
     "fs-extra": "^11.1.1",
-    "hasbin": "^1.2.3",
     "imagescript": "4.3.0",
     "loglevel": "^1.8.1",
     "rcedit": "^3.1.0",
