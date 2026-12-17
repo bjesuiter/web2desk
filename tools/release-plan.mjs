@@ -26,9 +26,17 @@ if (rc) {
       encoding: 'utf8',
     }),
   );
-  const target = release.newVersion.split('-')[0];
-  if (published.includes(target) || published.includes(release.newVersion)) {
-    throw new Error('Already published. Sync next with main and recheck npm.');
+  const [target, candidate] = release.newVersion.split('-rc.');
+  const prefix = target + '-rc.';
+  const stale = published.some(
+    (version) =>
+      version.startsWith(prefix) &&
+      Number(version.slice(prefix.length)) >= Number(candidate),
+  );
+  if (published.includes(target) || stale) {
+    throw new Error(
+      'Version already published or outdated. Sync next with main and recheck npm.',
+    );
   }
 }
 if (tag) {
