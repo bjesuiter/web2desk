@@ -124,6 +124,17 @@ CI pins its version in `.github/actions/setup-vite-plus/action.yml`.
   with Oxfmt.
 - `vp run lint:fix` applies safe lint fixes and formats the source.
 - `vp run lint:format` runs only the formatter.
+- `bun run knip` (or `vp run knip`) checks all workspaces for unused files,
+  exports and dependencies after `bun install --frozen-lockfile`. No build is
+  required. This optional check exits nonzero on findings. Check local callers
+  before deleting a function whose export is unused.
+
+Knip reads package scripts and Vite+/Vitest configs. `knip.json` adds source
+entries for the published CLI, API and shared declarations, the compiled
+Playwright test, Electron runtime assets and test mock, the Windows CI helper,
+and the ICNS wrapper and fixture generator. The binary exceptions cover
+Windows' `fltmc` and the Rust toolchain's `wasm-bindgen`, which generates
+`icns.js` alongside the staged wrapper.
 
 Oxlint carries over the previous recommended and project rules where it
 supports them. Oxfmt handles type annotation spacing. Oxlint has no direct

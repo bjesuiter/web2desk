@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [".github/test-windows-fullscreen.mjs"]
+    },
+    "apps/cli": {
+      "entry": [
+        "src/cli.ts",
+        "src/main.ts",
+        "src/playwright-test.ts",
+        "shared/src/options/model.ts"
+      ],
+      "ignoreBinaries": ["fltmc"]
+    },
+    "apps/electron": {
+      "entry": ["src/preload.ts", "src/static/login.js", "src/mocks/electron.ts"]
+    },
+    "packages/icns-wasm": {
+      "entry": ["index.cjs", "make-fixtures.cjs"],
+      "ignoreBinaries": ["wasm-bindgen"],
+      "ignoreUnresolved": ["./icns.js"]
+    }
+  }
+}
