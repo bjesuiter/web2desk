@@ -12,10 +12,7 @@ RUN node build.mjs
 FROM --platform=linux/amd64 node:24-alpine
 LABEL description="Alpine image to build Web2Desk apps"
 
-
-# Windows upgrades use Wine to read metadata from the existing executable.
-RUN apk add --no-cache wine \
-    && mkdir /web2desk && chown node:node /web2desk \
+RUN mkdir /web2desk && chown node:node /web2desk \
     && ln -s /web2desk/dist/cli/lib/cli.js /usr/local/bin/web2desk
 
 # Use node (1000) as default user not root

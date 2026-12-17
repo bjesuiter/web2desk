@@ -36,9 +36,9 @@ example, with native Node on Apple Silicon it creates a macOS ARM64 app. Use
 `--platform` and `--arch` to choose another target. Use `--name` or `--icon` to
 override what Web2Desk finds on the site.
 
-Web2Desk handles [icon conversion](API.md#icon) in the CLI. Upgrading a Windows
-app from macOS or Linux can require [Wine](https://www.winehq.org/) to read
-version information from the existing executable.
+Web2Desk handles [icon conversion](API.md#icon) in the CLI. Windows upgrades
+read version and copyright information directly from the existing executable
+on all supported hosts.
 
 ## Script builds with Node.js or Bun
 
@@ -57,7 +57,7 @@ CommonJS usage and in-place upgrades.
 
 ## Build a Windows x64 app with Docker
 
-Build the image from the repository root. The image includes Wine. On Apple
+Build the image from the repository root. On Apple
 Silicon, use a Docker setup that can run Linux amd64 containers.
 
 ```bash

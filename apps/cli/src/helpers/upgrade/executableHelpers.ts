@@ -4,15 +4,7 @@ import * as path from 'path';
 import * as log from 'loglevel';
 
 import { Web2DeskOptions } from '../../../shared/lib/options/model';
-import { getVersionString } from './rceditGet';
-import { fileExists } from '../fsHelpers';
-type ExecutableInfo = {
-  arch?: string;
-};
-
-function getExecutableBytes(executablePath: string): Uint8Array {
-  return fs.readFileSync(executablePath);
-}
+import { readWindowsExecutable } from './windowsExecutable';
 
 function getExecutableArch(
   exeBytes: Uint8Array,
@@ -44,35 +36,9 @@ function getExecutableArch(
         default:
           return undefined;
       }
-    case 'win32':
-      // https://en.wikibooks.org/wiki/X86_Disassembly/Windows_Executable_Files#COFF_Header
-      switch ((exeBytes[0x7d] << 8) + exeBytes[0x7c]) {
-        case 0x014c:
-          return 'ia32';
-        case 0x8664:
-          return 'x64';
-        case 0xaa64:
-          return 'arm64';
-        default:
-          return undefined;
-      }
     default:
       return undefined;
   }
-}
-
-function getExecutableInfo(
-  executablePath: string,
-  platform: string,
-): ExecutableInfo | undefined {
-  if (!fileExists(executablePath)) {
-    return undefined;
-  }
-
-  const exeBytes = getExecutableBytes(executablePath);
-  return {
-    arch: getExecutableArch(exeBytes, platform),
-  };
 }
 
 export function getOptionsFromExecutable(
@@ -93,6 +59,7 @@ export function getOptionsFromExecutable(
   const looksLikeMacOS =
     children.filter((c) => c.name === 'MacOS' && c.isDirectory()).length > 0;
   const looksLikeWindows =
+    !looksLikeMacOS &&
     children.filter((c) => c.name.toLowerCase().endsWith('.exe') && c.isFile())
       .length > 0;
   const looksLikeLinux =
@@ -119,48 +86,10 @@ export function getOptionsFromExecutable(
     if (newOptions.platform === undefined) {
       newOptions.platform = 'win32';
     }
-    executablePath = path.join(
-      appRoot,
-      children.filter(
-        (c) =>
-          c.name.toLowerCase() === `${name.toLowerCase()}.exe` && c.isFile(),
-      )[0].name,
+    const executable = children.find(
+      (c) => c.name.toLowerCase() === `${name.toLowerCase()}.exe` && c.isFile(),
     );
-
-    if (newOptions.appVersion === undefined) {
-      // https://github.com/electron/electron-packager/blob/f1c159f4c844d807968078ea504fba40ca7d9c73/src/win32.js#L46-L48
-      newOptions.appVersion = getVersionString(
-        executablePath,
-        'ProductVersion',
-      );
-      log.debug(
-        `Extracted app version from executable: ${newOptions.appVersion as string}`,
-      );
-    }
-
-    if (newOptions.buildVersion === undefined) {
-      //https://github.com/electron/electron-packager/blob/f1c159f4c844d807968078ea504fba40ca7d9c73/src/win32.js#L50-L52
-      newOptions.buildVersion = getVersionString(executablePath, 'FileVersion');
-
-      if (newOptions.appVersion == newOptions.buildVersion) {
-        newOptions.buildVersion = undefined;
-      } else {
-        log.debug(
-          `Extracted build version from executable: ${newOptions.buildVersion as string}`,
-        );
-      }
-    }
-
-    if (newOptions.appCopyright === undefined) {
-      // https://github.com/electron/electron-packager/blob/f1c159f4c844d807968078ea504fba40ca7d9c73/src/win32.js#L54-L56
-      newOptions.appCopyright = getVersionString(
-        executablePath,
-        'LegalCopyright',
-      );
-      log.debug(
-        `Extracted app copyright from executable: ${newOptions.appCopyright as string}`,
-      );
-    }
+    if (executable) executablePath = path.join(appRoot, executable.name);
   } else if (looksLikeLinux) {
     log.debug('This looks like a Linux app...');
     if (newOptions.platform === undefined) {
@@ -180,21 +109,22 @@ export function getOptionsFromExecutable(
 
   log.debug(`Executable path: ${executablePath}`);
 
-  if (newOptions.arch === undefined) {
-    const executableInfo = getExecutableInfo(
-      executablePath,
+  if (looksLikeWindows) {
+    const info = readWindowsExecutable(fs.readFileSync(executablePath));
+    newOptions.arch ??= info.arch;
+    newOptions.appVersion ??= info.appVersion;
+    newOptions.appCopyright ??= info.appCopyright;
+    // Packager defaults FileVersion to ProductVersion.
+    if (info.buildVersion !== newOptions.appVersion) {
+      newOptions.buildVersion ??= info.buildVersion;
+    }
+  } else if (newOptions.arch === undefined) {
+    newOptions.arch = getExecutableArch(
+      fs.readFileSync(executablePath),
       newOptions.platform,
     );
-    if (!executableInfo) {
-      throw new Error(
-        `Could not get executable info for executable path: ${executablePath}`,
-      );
-    }
-
-    newOptions.arch = executableInfo.arch;
-    log.debug(`Extracted arch from executable: ${newOptions.arch as string}`);
   }
-  if (newOptions.platform === undefined || newOptions.arch == undefined) {
+  if (newOptions.arch === undefined) {
     throw Error(`Could not determine platform / arch of app in ${appRoot}`);
   }
 

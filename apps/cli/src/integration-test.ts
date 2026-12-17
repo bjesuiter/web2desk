@@ -3,6 +3,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
+import { NtExecutable, NtExecutableResource, Resource } from 'resedit';
+
 import { DEFAULT_ELECTRON_VERSION } from './constants';
 import { getTempDir, isWindowsAdmin } from './helpers/helpers';
 import { getChromeVersionForElectronVersion } from './infer/browsers/inferChromeVersion';
@@ -399,86 +401,67 @@ describe('Web2Desk upgrade', { timeout: 300000 }, () => {
     },
   );
 
-  test.skipIf(process.platform !== 'win32')(
-    'recovers Windows version metadata from the executable during an upgrade',
-    async () => {
-      const metadata = {
-        appVersion: '1.2.3.4',
-        buildVersion: '5.6.7.8',
-        appCopyright: 'Web2Desk Integration Test',
-      };
-      const options: RawOptions = {
-        ...metadata,
-        arch: 'x64',
-        electronVersion: '11.2.3',
-        name: TEST_EXPECTED_NAME,
-        out: getTempDir('integtestWinUpgrade'),
-        platform: 'win32',
-        targetUrl: TEST_TARGET_URL,
-        win32metadata: { CompanyName: 'Web2Desk' },
-      };
-      const appPath = await buildWeb2DeskApp(options);
-      const configPath = path.join(
-        appPath,
-        'resources',
-        'app',
-        'web2desk.json',
-      );
-      const config = parseJson<Web2DeskOptions>(
-        fs.readFileSync(configPath, 'utf8'),
-      );
-      expect(config).toMatchObject({
-        ...metadata,
-        electronVersionUsed: options.electronVersion,
-      });
-      if (!config) throw new Error('Missing app config');
-      delete config.appVersion;
-      delete config.buildVersion;
-      delete config.appCopyright;
-      fs.writeFileSync(configPath, JSON.stringify(config));
+  test('recovers Windows version metadata from the executable during an upgrade', async () => {
+    const metadata = {
+      appVersion: '1.2.3.4',
+      buildVersion: '5.6.7.8',
+      appCopyright: 'Web2Desk Integration Test',
+    };
+    const options: RawOptions = {
+      ...metadata,
+      arch: 'x64',
+      electronVersion: '11.2.3',
+      name: TEST_EXPECTED_NAME,
+      out: getTempDir('integtestWinUpgrade'),
+      platform: 'win32',
+      targetUrl: TEST_TARGET_URL,
+      win32metadata: { CompanyName: 'Web2Desk' },
+    };
+    const appPath = await buildWeb2DeskApp(options);
+    const configPath = path.join(appPath, 'resources', 'app', 'web2desk.json');
+    const config = parseJson<Web2DeskOptions>(
+      fs.readFileSync(configPath, 'utf8'),
+    );
+    expect(config).toMatchObject({
+      ...metadata,
+      electronVersionUsed: options.electronVersion,
+    });
+    if (!config) throw new Error('Missing app config');
+    delete config.appVersion;
+    delete config.buildVersion;
+    delete config.appCopyright;
+    fs.writeFileSync(configPath, JSON.stringify(config));
 
-      const upgradedAppPath = await buildWeb2DeskApp({
-        upgrade: appPath,
-        overwrite: true,
-      });
+    const upgradedAppPath = await buildWeb2DeskApp({
+      upgrade: appPath,
+      overwrite: true,
+    });
 
-      expect(upgradedAppPath).toBe(appPath);
-      expect(
-        parseJson<Web2DeskOptions>(fs.readFileSync(configPath, 'utf8')),
-      ).toMatchObject({
-        ...metadata,
-        arch: options.arch,
-        electronVersionUsed: DEFAULT_ELECTRON_VERSION,
-        isUpgrade: true,
-        name: TEST_EXPECTED_NAME,
-        targetUrl: TEST_TARGET_URL,
-      });
-      const executableMetadata = execFileSync(
-        'powershell.exe',
-        [
-          '-NoProfile',
-          '-NonInteractive',
-          '-Command',
-          '[System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:WEB2DESK_TEST_EXE) | Select-Object ProductVersion,FileVersion,LegalCopyright,CompanyName | ConvertTo-Json -Compress',
-        ],
-        {
-          encoding: 'utf8',
-          env: {
-            ...process.env,
-            WEB2DESK_TEST_EXE: path.join(appPath, `${TEST_EXPECTED_NAME}.exe`),
-          },
-        },
-      );
-      expect(
-        parseJson<Record<string, string>>(executableMetadata),
-      ).toMatchObject({
-        ProductVersion: metadata.appVersion,
-        FileVersion: metadata.buildVersion,
-        LegalCopyright: metadata.appCopyright,
-        CompanyName: 'Web2Desk',
-      });
-    },
-  );
+    expect(upgradedAppPath).toBe(appPath);
+    expect(
+      parseJson<Web2DeskOptions>(fs.readFileSync(configPath, 'utf8')),
+    ).toMatchObject({
+      ...metadata,
+      arch: options.arch,
+      electronVersionUsed: DEFAULT_ELECTRON_VERSION,
+      isUpgrade: true,
+      name: TEST_EXPECTED_NAME,
+      targetUrl: TEST_TARGET_URL,
+    });
+    const exe = NtExecutable.from(
+      fs.readFileSync(path.join(appPath, `${TEST_EXPECTED_NAME}.exe`)),
+    );
+    const [version] = Resource.VersionInfo.fromEntries(
+      NtExecutableResource.from(exe).entries,
+    );
+    const [language] = version.getAllLanguagesForStringValues();
+    expect(version.getStringValues(language)).toMatchObject({
+      ProductVersion: metadata.appVersion,
+      FileVersion: metadata.buildVersion,
+      LegalCopyright: metadata.appCopyright,
+      CompanyName: 'Web2Desk',
+    });
+  });
 });
 
 describe('Browser version retrieval', () => {
