@@ -123,6 +123,47 @@ async function checkApp(
   }
 }
 
+test('the Electron bundle maps startup errors to TypeScript', () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--eval',
+      `
+        const commandLine = { hasSwitch() { throw new Error('startup probe'); } };
+        require.cache[require.resolve('electron')] = { exports: { app: { commandLine } } };
+        require('./app');
+      `,
+    ],
+    { cwd: path.resolve(__dirname, '../../../dist/cli'), encoding: 'utf8' },
+  );
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('Error: startup probe');
+  expect(result.stderr).toMatch(/app\.ts:\d+:\d+/);
+});
+
+test('the CLI loads source maps before running commands', () => {
+  const probe = `
+    import { findSourceMap } from 'node:module';
+    import { resolve } from 'node:path';
+    process.on('exit', () => {
+      const map = findSourceMap(resolve('lib/runCli.js'));
+      if (!map?.payload.sources.some(source => source.endsWith('/runCli.ts'))) {
+        throw new Error('Missing CLI source map');
+      }
+    });
+  `;
+  execFileSync(
+    process.execPath,
+    [
+      '--import',
+      `data:text/javascript,${encodeURIComponent(probe)}`,
+      'lib/cli.js',
+      '--version',
+    ],
+    { cwd: path.resolve(__dirname, '../../../dist/cli') },
+  );
+});
+
 test('the staged package exposes the builder to ESM and CommonJS scripts', () => {
   execFileSync(
     process.execPath,
@@ -131,8 +172,13 @@ test('the staged package exposes the builder to ESM and CommonJS scripts', () =>
       '--eval',
       `
         import assert from 'node:assert/strict';
-        import { createRequire } from 'node:module';
-        import { buildWeb2DeskApp } from 'web2desk';
+        import { createRequire, getSourceMapsSupport } from 'node:module';
+
+        const maps = getSourceMapsSupport();
+        const prepare = Error.prepareStackTrace;
+        const { buildWeb2DeskApp } = await import('web2desk');
+        assert.deepEqual(getSourceMapsSupport(), maps);
+        assert.equal(Error.prepareStackTrace, prepare);
 
         const api = createRequire(import.meta.url)('web2desk');
         assert.equal(api.buildWeb2DeskApp, buildWeb2DeskApp);

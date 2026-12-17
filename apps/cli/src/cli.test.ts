@@ -1,7 +1,7 @@
 import { Writable } from 'node:stream';
 
 import type { RawOptions } from '../shared/lib/options/model';
-import { runCli } from './cli';
+import { runCli } from './runCli';
 
 const url = 'https://example.com';
 
