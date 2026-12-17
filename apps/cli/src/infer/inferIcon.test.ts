@@ -67,17 +67,3 @@ test('falls back to favicon when the manifest is invalid', async () => {
   });
   expect(icon.width).toBe(32);
 });
-
-test('uses the PNG produced from a dynamic SVG favicon', async () => {
-  const renderedIcon = await png(1024);
-  const result = await inferIcon(
-    origin,
-    'darwin',
-    Promise.resolve({
-      html: '<link rel="icon" href="/dynamic">',
-      url: origin,
-      renderedIcon,
-    }),
-  );
-  expect(await readFile(result!)).toEqual(renderedIcon);
-});

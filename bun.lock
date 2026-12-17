@@ -40,7 +40,6 @@
         "hasbin": "^1.2.3",
         "imagescript": "4.3.0",
         "loglevel": "^1.8.1",
-        "playwright-core": "1.58.2",
         "rcedit": "^3.1.0",
         "sanitize-filename": "^1.6.3",
         "source-map-support": "^0.5.21",

@@ -8,7 +8,7 @@ export async function processOptions(options: AppOptions): Promise<AppOptions> {
   const { packager } = options;
   const page =
     !packager.name || (!packager.icon && packager.platform)
-      ? fetchPage(packager.targetUrl, !packager.name)
+      ? fetchPage(packager.targetUrl)
       : undefined;
   const [agent, iconPath, appName] = await Promise.all([
     userAgent(options),

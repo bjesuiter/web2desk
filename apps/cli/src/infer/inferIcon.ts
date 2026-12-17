@@ -155,21 +155,10 @@ export async function inferIcon(
   page?: Promise<PageInfo>,
 ): Promise<string | undefined> {
   log.debug(`Inferring icon for ${targetUrl} on ${platform}`);
-  const source: PageInfo = await (page ?? fetchPage(targetUrl, false)).catch(
-    () => ({
-      html: '',
-      url: targetUrl,
-    }),
-  );
-  if (
-    source.renderedIcon &&
-    source.renderedIcon.length <= MAX_ICON_BYTES &&
-    getIconFormat(source.renderedIcon) === 'png'
-  ) {
-    const iconPath = path.join(getTempDir('iconinfer'), 'icon.png');
-    await writeFile(iconPath, source.renderedIcon);
-    return iconPath;
-  }
+  const source = await (page ?? fetchPage(targetUrl)).catch(() => ({
+    html: '',
+    url: targetUrl,
+  }));
   const signal = AbortSignal.timeout(10_000);
   const [links, store] = await Promise.all([
     pageIcons(source, AbortSignal.timeout(3000)).catch(() => []),
