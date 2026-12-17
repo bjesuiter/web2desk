@@ -43,7 +43,7 @@
     "url": "https://github.com/bjesuiter/web2desk/issues"
   },
   "dependencies": {
-    "@electron/asar": "^3.2.4",
+    "@electron/asar": "^4.3.4",
     "@electron/get": "^5.1.1",
     "@electron/packager": "20.3.1",
     "@shockpkg/icon-encoder": "3.2.3",

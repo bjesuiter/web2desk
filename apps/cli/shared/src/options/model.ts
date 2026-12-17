@@ -1,4 +1,6 @@
-import { CreateOptions } from '@electron/asar';
+import type { CreateOptions } from '@electron/asar' with {
+  'resolution-mode': 'import',
+};
 import { randomUUID } from 'crypto';
 import type {
   Options as PackagerOptions,
