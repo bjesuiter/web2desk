@@ -10,8 +10,7 @@ import { linkIsInternal, nativeTabsSupported, openExternal } from './helpers';
 import * as log from './loggingHelper';
 import { setupWebsiteRendererFeatures } from './websiteRenderer';
 import {
-  createAboutBlankWindow,
-  createNewTab,
+  getDefaultWindowOptions,
   getWebsiteSecurityPreferences,
   injectCSS,
   sendParamsOnDidFinishLoad,
@@ -24,33 +23,23 @@ type NewWindowHandlerResult = ReturnType<
   Parameters<WebContents['setWindowOpenHandler']>[0]
 >;
 
-export function onNewWindow(
-  options: WindowOptions,
-  setupWindow: (options: WindowOptions, window: BrowserWindow) => void,
-  details: HandlerDetails,
-  parent?: BrowserWindow,
-): NewWindowHandlerResult {
-  log.debug('onNewWindow', {
-    details,
-  });
-  return onNewWindowHelper(
-    options,
-    setupWindow,
-    details,
-    nativeTabsSupported() ? undefined : parent,
+function shouldOpenInNativeTab({
+  url,
+  disposition,
+}: Pick<HandlerDetails, 'url' | 'disposition'>): boolean {
+  // A scripted window.open can have the same disposition as a tab gesture.
+  // Use disposition for placement while keeping Chromium's original window.
+  return (
+    nativeTabsSupported() &&
+    url.split('#')[0] !== 'about:blank' &&
+    (disposition === 'foreground-tab' || disposition === 'background-tab')
   );
 }
 
-export function onNewWindowHelper(
+export function onNewWindow(
   options: WindowOptions,
-  setupWindow: (options: WindowOptions, window: BrowserWindow) => void,
   details: HandlerDetails,
-  parent?: BrowserWindow,
 ): NewWindowHandlerResult {
-  log.debug('onNewWindowHelper', {
-    options,
-    details,
-  });
   try {
     if (
       !linkIsInternal(
@@ -64,15 +53,9 @@ export function onNewWindowHelper(
       if (options.blockExternalUrls) {
         showNavigationBlockedMessage(
           `Navigation to external URL blocked by options: ${details.url}`,
-        )
-          .then(() => {
-            // blockExternalURL(details.url).then(resolve).catch((err: unknown) => {
-            //   log.error('blockExternalURL', err);
-            // });
-          })
-          .catch((err: unknown) => {
-            throw err;
-          });
+        ).catch((err: unknown) => {
+          log.error('showNavigationBlockedMessage', err);
+        });
         return { action: 'deny' };
       } else {
         openExternal(details.url).catch((err: unknown) => {
@@ -81,26 +64,12 @@ export function onNewWindowHelper(
         return { action: 'deny' };
       }
     }
-    // Normally the following would be:
-    // if (urlToGo.startsWith('about:blank'))...
-    // But due to a bug we resolved in https://github.com/nativefier/nativefier/issues/1197
-    // Some sites use about:blank#something to use as placeholder windows to fill
-    // with content via JavaScript. So we'll stay specific for now...
-    else if (['about:blank', 'about:blank#blocked'].includes(details.url)) {
-      createAboutBlankWindow(
-        options,
-        setupWindow,
-        nativeTabsSupported() ? undefined : parent,
-      );
-      return { action: 'deny' };
-    } else if (nativeTabsSupported()) {
-      createNewTab(
-        options,
-        setupWindow,
-        details.url,
-        details.disposition === 'foreground-tab',
-      );
-      return { action: 'deny' };
+    if (shouldOpenInNativeTab(details)) {
+      return {
+        action: 'allow',
+        outlivesOpener: true,
+        overrideBrowserWindowOptions: getDefaultWindowOptions(options),
+      };
     }
     return {
       action: 'allow',
@@ -189,12 +158,34 @@ export function setupNativefierWindow(
   injectCSS(window);
 
   setWebsiteNavigationHandler(options, window.webContents);
+  setWebsiteWindowOpenHandler(options, window);
   window.webContents.on('will-prevent-unload', onWillPreventUnload);
 
   sendParamsOnDidFinishLoad(options, window);
 }
 
-export function setWebsiteNavigationHandler(
+function setWebsiteWindowOpenHandler(
+  options: WindowOptions,
+  window: BrowserWindow,
+): void {
+  window.webContents.setWindowOpenHandler((details) =>
+    onNewWindow(options, details),
+  );
+  window.webContents.on('did-create-window', (child, details) => {
+    if (shouldOpenInNativeTab(details)) {
+      setupNativefierWindow(options, child);
+      window.addTabbedWindow(child);
+      if (details.disposition === 'background-tab') {
+        window.focus();
+      }
+    } else {
+      setWebsiteNavigationHandler(options, child.webContents);
+      setWebsiteWindowOpenHandler(options, child);
+    }
+  });
+}
+
+function setWebsiteNavigationHandler(
   options: WindowOptions,
   contents: WebContents,
 ): void {

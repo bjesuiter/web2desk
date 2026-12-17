@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { ipcMain, BrowserWindow, Event, HandlerDetails } from 'electron';
+import { ipcMain, BrowserWindow, Event } from 'electron';
 import windowStateKeeper from 'electron-window-state';
 
 import { initContextMenu } from './contextMenu';
@@ -14,11 +14,7 @@ import {
 } from '../helpers/helpers';
 import * as log from '../helpers/loggingHelper';
 import { IS_PLAYWRIGHT } from '../helpers/playwrightHelpers';
-import {
-  onNewWindow,
-  setWebsiteNavigationHandler,
-  setupNativefierWindow,
-} from '../helpers/windowEvents';
+import { setupNativefierWindow } from '../helpers/windowEvents';
 import {
   clearCache,
   createNewTab,
@@ -102,21 +98,6 @@ export async function createMainWindow(
   createContextMenu(options, mainWindow);
   setupNativefierWindow(windowOptions, mainWindow);
 
-  // Note it is important to add these handlers only to the *main* window,
-  // else we run into weird behavior like opening tabs twice
-  mainWindow.webContents.setWindowOpenHandler((details: HandlerDetails) => {
-    return onNewWindow(
-      windowOptions,
-      setupNativefierWindow,
-      details,
-      mainWindow,
-    );
-  });
-  if (windowOptions.noSandbox === true) {
-    mainWindow.webContents.on('did-create-window', (child) => {
-      setWebsiteNavigationHandler(windowOptions, child.webContents);
-    });
-  }
   mainWindow.on('new-window-for-tab', (event?: Event<{ url?: string }>) => {
     log.debug('mainWindow.new-window-for-tab', { event });
     createNewTab(
