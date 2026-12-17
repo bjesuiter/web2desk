@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
 
 import { decodeIcnsFile } from '../build/buildIcon';
@@ -76,10 +77,7 @@ test('falls back to favicon when the manifest is invalid', async () => {
 
 test('ranks an ICNS icon by its decoded dimensions and preserves its bytes', async () => {
   const icns = await readFile(
-    new URL(
-      '../../../../packages/icns-wasm/fixtures/png.icns',
-      import.meta.url,
-    ),
+    resolve(__dirname, '../../../../packages/icns-wasm/fixtures/png.icns'),
   );
   vi.mocked(decodeIcnsFile).mockImplementationOnce(async (filePath) => {
     expect(await readFile(filePath)).toEqual(icns);
