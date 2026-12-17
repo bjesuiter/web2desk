@@ -54,7 +54,10 @@ describe('bad name parameters', () => {
   const params = { packager: { targetUrl: 'some url', platform: 'whatever' } };
   test('it should call inferTitle when the name is undefined', async () => {
     await name(params);
-    expect(inferTitle).toHaveBeenCalledWith(params.packager.targetUrl);
+    expect(inferTitle).toHaveBeenCalledWith(
+      params.packager.targetUrl,
+      undefined,
+    );
   });
 
   test('it should call inferTitle when the name is an empty string', async () => {
@@ -64,7 +67,10 @@ describe('bad name parameters', () => {
     };
 
     await name(testParams);
-    expect(inferTitle).toHaveBeenCalledWith(params.packager.targetUrl);
+    expect(inferTitle).toHaveBeenCalledWith(
+      params.packager.targetUrl,
+      undefined,
+    );
   });
 
   test('it should call sanitize filename', async () => {
@@ -83,6 +89,7 @@ describe('handling inferTitle results', () => {
     expect(result).toEqual(inferTitleMockedResult);
     expect(inferTitle).toHaveBeenCalledWith(
       NAME_PARAMS_NEEDS_INFER.packager.targetUrl,
+      undefined,
     );
   });
 
@@ -93,6 +100,7 @@ describe('handling inferTitle results', () => {
     expect(result).toEqual('google com');
     expect(inferTitle).toHaveBeenCalledWith(
       NAME_PARAMS_NEEDS_INFER.packager.targetUrl,
+      undefined,
     );
   });
 
@@ -103,6 +111,7 @@ describe('handling inferTitle results', () => {
     expect(result).toEqual('google com');
     expect(inferTitle).toHaveBeenCalledWith(
       NAME_PARAMS_NEEDS_INFER.packager.targetUrl,
+      undefined,
     );
     expect(log.warn).toHaveBeenCalledTimes(1); // oxlint-disable-line typescript/unbound-method
   });

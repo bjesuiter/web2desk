@@ -1,3 +1,4 @@
+import type { PageInfo } from '../../infer/fetchPage';
 import * as log from 'loglevel';
 
 import { inferIcon } from '../../infer/inferIcon';
@@ -10,7 +11,10 @@ type IconParams = {
   };
 };
 
-export async function icon(options: IconParams): Promise<string | undefined> {
+export async function icon(
+  options: IconParams,
+  page?: Promise<PageInfo>,
+): Promise<string | undefined> {
   if (options.packager.icon) {
     log.debug('Got icon from options. Using it, no inferring needed');
     return undefined;
@@ -25,6 +29,7 @@ export async function icon(options: IconParams): Promise<string | undefined> {
     return await inferIcon(
       options.packager.targetUrl,
       options.packager.platform,
+      page,
     );
   } catch (err: unknown) {
     // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unsafe-assignment, typescript/no-unsafe-member-access

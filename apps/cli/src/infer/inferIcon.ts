@@ -5,6 +5,7 @@ import axios from 'axios';
 import { load } from 'cheerio/slim';
 import * as log from 'loglevel';
 
+import { fetchPage, type PageInfo } from './fetchPage';
 import { decodeIcon, getIconFormat } from '../build/iconCodecs';
 import { getTempDir, MAX_ICON_BYTES } from '../helpers/helpers';
 
@@ -43,7 +44,7 @@ async function getDocument(url: string, signal: AbortSignal) {
 }
 
 async function pageIcons(
-  { html, url: finalUrl }: { html: string; url: string },
+  { html, url: finalUrl }: PageInfo,
   signal: AbortSignal,
 ): Promise<Candidate[]> {
   const $ = load(html);
@@ -151,15 +152,13 @@ async function readCandidate({ url, preview }: Candidate, signal: AbortSignal) {
 export async function inferIcon(
   targetUrl: string,
   platform: string,
-  page?: Promise<{ html: string; url: string }>,
+  page?: Promise<PageInfo>,
 ): Promise<string | undefined> {
   log.debug(`Inferring icon for ${targetUrl} on ${platform}`);
-  const source = await (
-    page ??
-    getDocument(targetUrl, AbortSignal.timeout(10_000)).then(
-      ({ data, finalUrl }) => ({ html: data, url: finalUrl }),
-    )
-  ).catch(() => ({ html: '', url: targetUrl }));
+  const source = await (page ?? fetchPage(targetUrl, false)).catch(() => ({
+    html: '',
+    url: targetUrl,
+  }));
   const signal = AbortSignal.timeout(10_000);
   const [links, store] = await Promise.all([
     pageIcons(source, AbortSignal.timeout(3000)).catch(() => []),

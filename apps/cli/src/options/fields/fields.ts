@@ -2,41 +2,21 @@ import { icon } from './icon';
 import { userAgent } from './userAgent';
 import { AppOptions } from '../../../shared/lib/options/model';
 import { name } from './name';
-
-type OptionPostprocessor = {
-  namespace: 'web2desk' | 'packager';
-  option: 'icon' | 'name' | 'userAgent';
-  processor: (options: AppOptions) => Promise<string | undefined>;
-};
-
-const OPTION_POSTPROCESSORS: OptionPostprocessor[] = [
-  { namespace: 'web2desk', option: 'userAgent', processor: userAgent },
-  { namespace: 'packager', option: 'icon', processor: icon },
-  { namespace: 'packager', option: 'name', processor: name },
-];
+import { fetchPage } from '../../infer/fetchPage';
 
 export async function processOptions(options: AppOptions): Promise<AppOptions> {
-  const processedOptions = await Promise.all(
-    OPTION_POSTPROCESSORS.map(async ({ namespace, option, processor }) => {
-      const result = await processor(options);
-      return {
-        namespace,
-        option,
-        result,
-      };
-    }),
-  );
-
-  for (const { namespace, option, result } of processedOptions) {
-    if (
-      result &&
-      namespace in options &&
-      options[namespace] &&
-      option in options[namespace]
-    ) {
-      // @ts-expect-error We're fiddling with objects at the string key level, which TS doesn't support well.
-      options[namespace][option] = result;
-    }
-  }
+  const { packager } = options;
+  const page =
+    !packager.name || (!packager.icon && packager.platform)
+      ? fetchPage(packager.targetUrl, !packager.name)
+      : undefined;
+  const [agent, iconPath, appName] = await Promise.all([
+    userAgent(options),
+    icon(options, page),
+    name(options, page),
+  ]);
+  if (agent) options.web2desk.userAgent = agent;
+  if (iconPath) packager.icon = iconPath;
+  packager.name = appName;
   return options;
 }

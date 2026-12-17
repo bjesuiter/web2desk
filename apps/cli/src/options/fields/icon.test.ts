@@ -39,6 +39,7 @@ describe('when the icon parameter is not passed', () => {
     expect(inferIcon).toHaveBeenCalledWith(
       ICON_PARAMS_NEEDS_INFER.packager.targetUrl,
       ICON_PARAMS_NEEDS_INFER.packager.platform,
+      undefined,
     );
   });
 
@@ -53,6 +54,7 @@ describe('when the icon parameter is not passed', () => {
       expect(inferIcon).toHaveBeenCalledWith(
         ICON_PARAMS_NEEDS_INFER.packager.targetUrl,
         ICON_PARAMS_NEEDS_INFER.packager.platform,
+        undefined,
       );
       expect(log.warn).toHaveBeenCalledTimes(1); // oxlint-disable-line typescript/unbound-method
     });

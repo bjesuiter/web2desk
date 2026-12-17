@@ -1,3 +1,4 @@
+import type { PageInfo } from '../../infer/fetchPage';
 import * as log from 'loglevel';
 import sanitize = require('sanitize-filename');
 
@@ -24,12 +25,17 @@ function isAppTitle(title: string): boolean {
   );
 }
 
-export async function name({ packager }: NameParams): Promise<string> {
+export async function name(
+  { packager }: NameParams,
+  page?: Promise<PageInfo>,
+): Promise<string> {
   const { name, platform, targetUrl } = packager;
   if (name) return sanitizeFilename(platform, name);
 
   try {
-    const title = (await inferTitle(targetUrl)).replace(/\s+/g, ' ').trim();
+    const title = (await inferTitle(targetUrl, page))
+      .replace(/\s+/g, ' ')
+      .trim();
     if (isAppTitle(title)) return sanitizeFilename(platform, title);
   } catch (error: unknown) {
     log.warn('Unable to read the page title. Using the hostname.', error);
