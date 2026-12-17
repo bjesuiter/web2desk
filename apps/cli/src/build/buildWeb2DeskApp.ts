@@ -103,6 +103,7 @@ export async function buildWeb2DeskApp(
   log.info('\nProcessing options...');
 
   let legacyIdentity = false;
+  let migratedResources: string | undefined;
   let finalOutDirectory = rawOptions.out ?? process.cwd();
 
   if (isUpgrade(rawOptions)) {
@@ -117,6 +118,7 @@ export async function buildWeb2DeskApp(
     rawOptions = useOldAppOptions(rawOptions, oldApp);
     if (rawOptions.out === undefined && rawOptions.overwrite) {
       finalOutDirectory = oldApp.appRoot;
+      if (legacyIdentity) migratedResources = oldApp.appResourcesDir;
       rawOptions.out = getTempDir('appUpgrade', 0o755);
     }
   }
@@ -229,6 +231,16 @@ export async function buildWeb2DeskApp(
           }
         }
       }
+    }
+    // The overlay copy leaves the superseded config (possibly containing credentials).
+    if (
+      migratedResources &&
+      (await fs.pathExists(path.join(migratedResources, 'web2desk.json')))
+    ) {
+      const legacyConfig = path.join(migratedResources, 'nativefier.json');
+      await fs.unlink(legacyConfig).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') throw error;
+      });
     }
     await fs.remove(appPath);
     appPath = finalOutDirectory;

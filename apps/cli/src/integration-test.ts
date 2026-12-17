@@ -354,6 +354,11 @@ describe('Web2Desk upgrade', { timeout: 300000 }, () => {
       expect(appPath).not.toBeUndefined();
       await checkApp(appPath, options);
 
+      const resources = path.join(appPath, 'resources', 'app');
+      const legacyConfig = path.join(resources, 'nativefier.json');
+      if (baseAppOptions.platform === 'linux') {
+        fs.renameSync(path.join(resources, 'web2desk.json'), legacyConfig);
+      }
       const upgradeOptions: RawOptions = {
         upgrade: appPath,
         overwrite: true,
@@ -366,6 +371,9 @@ describe('Web2Desk upgrade', { timeout: 300000 }, () => {
       options.noSandbox = noSandboxAfterUpgrade;
       expect(upgradeAppPath).not.toBeUndefined();
       await checkApp(upgradeAppPath, options);
+      if (baseAppOptions.platform === 'linux') {
+        expect(fs.existsSync(legacyConfig)).toBe(false);
+      }
     },
   );
 
