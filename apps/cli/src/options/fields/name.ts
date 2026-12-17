@@ -1,4 +1,5 @@
 import * as log from 'loglevel';
+import sanitize = require('sanitize-filename');
 
 import { sanitizeFilename } from '../../utils/sanitizeFilename';
 import { inferTitle } from '../../infer/inferTitle';
@@ -12,25 +13,28 @@ type NameParams = {
   };
 };
 
-async function tryToInferName(targetUrl: string): Promise<string> {
-  try {
-    log.debug('Inferring name for', targetUrl);
-    const pageTitle = await inferTitle(targetUrl);
-    return pageTitle || DEFAULT_APP_NAME;
-  } catch (err: unknown) {
-    log.warn(
-      `Unable to automatically determine app name, falling back to '${DEFAULT_APP_NAME}'.`,
-      err,
-    );
-    return DEFAULT_APP_NAME;
-  }
+function isAppTitle(title: string): boolean {
+  return (
+    Array.from(title).length <= 40 &&
+    /[\p{L}\p{N}]/u.test(title) &&
+    sanitize(title) === title &&
+    !/^(?:web\s*app|untitled(?: document)?|loading[.…]*|sign in|log ?in|access denied|just a moment[.…]*|(?:4|5)\d\d\b.*)$/i.test(
+      title,
+    )
+  );
 }
 
-export async function name(options: NameParams): Promise<string> {
-  let name: string | undefined = options.packager.name;
-  if (!name) {
-    name = await tryToInferName(options.packager.targetUrl);
+export async function name({ packager }: NameParams): Promise<string> {
+  const { name, platform, targetUrl } = packager;
+  if (name) return sanitizeFilename(platform, name);
+
+  try {
+    const title = (await inferTitle(targetUrl)).replace(/\s+/g, ' ').trim();
+    if (isAppTitle(title)) return sanitizeFilename(platform, title);
+  } catch (error: unknown) {
+    log.warn('Unable to read the page title. Using the hostname.', error);
   }
 
-  return sanitizeFilename(options.packager.platform, name);
+  const host = URL.parse(targetUrl)?.hostname.replaceAll('.', ' ').trim();
+  return sanitizeFilename(undefined, host || DEFAULT_APP_NAME);
 }

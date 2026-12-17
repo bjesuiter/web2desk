@@ -1,7 +1,6 @@
 import * as log from 'loglevel';
 
 import { name } from './name';
-import { DEFAULT_APP_NAME } from '../../constants';
 import { inferTitle } from '../../infer/inferTitle';
 import { sanitizeFilename } from '../../utils/sanitizeFilename';
 
@@ -87,24 +86,49 @@ describe('handling inferTitle results', () => {
     );
   });
 
-  test('it should return the default app name when the returned pageTitle is falsey', async () => {
+  test('it should use the hostname when the returned pageTitle is falsey', async () => {
     vi.mocked(inferTitle).mockResolvedValue('');
     const result = await name(NAME_PARAMS_NEEDS_INFER);
 
-    expect(result).toEqual(DEFAULT_APP_NAME);
+    expect(result).toEqual('google com');
     expect(inferTitle).toHaveBeenCalledWith(
       NAME_PARAMS_NEEDS_INFER.packager.targetUrl,
     );
   });
 
-  test('it should return the default app name when inferTitle rejects', async () => {
+  test('it should use the hostname when inferTitle rejects', async () => {
     vi.mocked(inferTitle).mockRejectedValue('some error');
     const result = await name(NAME_PARAMS_NEEDS_INFER);
 
-    expect(result).toEqual(DEFAULT_APP_NAME);
+    expect(result).toEqual('google com');
     expect(inferTitle).toHaveBeenCalledWith(
       NAME_PARAMS_NEEDS_INFER.packager.targetUrl,
     );
     expect(log.warn).toHaveBeenCalledTimes(1); // oxlint-disable-line typescript/unbound-method
   });
+});
+
+test.each([
+  'Webapp',
+  'Loading…',
+  'Login',
+  '404 Not Found',
+  'A | B',
+  '…',
+  'x'.repeat(41),
+])('uses the hostname for an unsuitable title %s', async (title) => {
+  vi.mocked(inferTitle).mockResolvedValue(title);
+  expect(
+    await name({
+      packager: {
+        targetUrl: 'https://bgf.center:443/path?x=1',
+        platform: 'linux',
+      },
+    }),
+  ).toBe('bgf center');
+});
+
+test('keeps a short title and normalizes whitespace', async () => {
+  vi.mocked(inferTitle).mockResolvedValue('  InfoCenter\n');
+  expect(await name(NAME_PARAMS_NEEDS_INFER)).toBe('InfoCenter');
 });
