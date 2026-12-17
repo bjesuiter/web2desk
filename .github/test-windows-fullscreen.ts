@@ -6,21 +6,24 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
-import { _electron } from 'playwright';
+import { _electron, type ElectronApplication } from 'playwright';
 
 assert.equal(process.platform, 'win32');
 const stage = resolve(process.argv[2]);
 const cli = join(stage, 'node_modules', 'web2desk', 'lib', 'cli.js');
 const { version: defaultElectron } = createRequire(import.meta.url)(
   'electron/package.json',
-);
+) as { version: string };
 const run = promisify(execFile);
-const requestUserAgents = new Map();
+const requestUserAgents = new Map<string | undefined, string | undefined>();
 
-async function eventually(read, expected) {
+async function eventually<T>(
+  read: () => Promise<T>,
+  expected: T,
+): Promise<void> {
   const deadline = Date.now() + 5000;
   let actual;
-  do {
+  for (;;) {
     actual = await read();
     try {
       assert.deepEqual(actual, expected);
@@ -29,10 +32,14 @@ async function eventually(read, expected) {
       if (Date.now() >= deadline) throw error;
       await delay(100);
     }
-  } while (true);
+  }
 }
 
-async function press(app, key, modifier) {
+async function press(
+  app: ElectronApplication,
+  key: number,
+  modifier?: number,
+): Promise<void> {
   const { pid, hwnd } = await app.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0];
     window.focus();
@@ -76,10 +83,10 @@ async function press(app, key, modifier) {
 }
 
 async function verifyMenu(
-  baseUrl,
-  name,
+  baseUrl: string,
+  name: string,
   { showMenu = false, legacy = false, startFullscreen = false } = {},
-) {
+): Promise<void> {
   const fixtureUrl = new URL(name, baseUrl);
   const url = fixtureUrl.href;
   const args = [
@@ -100,14 +107,14 @@ async function verifyMenu(
   if (legacy) args.push('--electron-version', '33.4.11');
   if (showMenu && !legacy) args.push('--conceal');
   if (startFullscreen) args.push('--full-screen');
-  const { stdout, stderr } = await run(
-    process.execPath,
-    [cli, ...args, url, stage],
-    { timeout: 120000 },
-  );
+  const { stdout, stderr } = await run('node', [cli, ...args, url, stage], {
+    timeout: 120000,
+  });
   console.log(stdout, stderr);
 
-  const env = { ...process.env };
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env))
+    if (value !== undefined) env[key] = value;
   delete env.PLAYWRIGHT_TEST;
   delete env.PLAYWRIGHT_CONFIG;
   const app = await _electron.launch({
@@ -138,7 +145,11 @@ async function verifyMenu(
     assert(ua.includes(`Chrome/${identity.chrome}`), `Unexpected UA: ${ua}`);
     assert.equal(httpUa, ua, 'HTTP and renderer user agents differ');
 
-    const state = () =>
+    const state = (): Promise<{
+      fullscreen: boolean;
+      menu: boolean;
+      autoHide: boolean;
+    }> =>
       app.evaluate(({ BrowserWindow }) => {
         const window = BrowserWindow.getAllWindows()[0];
         return {
@@ -147,11 +158,15 @@ async function verifyMenu(
           autoHide: window.isMenuBarAutoHide(),
         };
       });
-    const checkState = async (label, fullscreen, menu) => {
+    const checkState = async (
+      label: string,
+      fullscreen: boolean,
+      menu: boolean,
+    ): Promise<void> => {
       await eventually(state, { fullscreen, menu, autoHide: !showMenu });
       console.log(JSON.stringify({ name, label, ...(await state()) }));
     };
-    const copyUrl = async () => {
+    const copyUrl = async (): Promise<void> => {
       await app.evaluate(({ clipboard }) =>
         clipboard.writeText('before shortcut'),
       );
@@ -204,7 +219,9 @@ const fixture = createServer((request, response) => {
 try {
   fixture.listen(0, '127.0.0.1');
   await once(fixture, 'listening');
-  const url = `http://127.0.0.1:${fixture.address().port}/`;
+  const address = fixture.address();
+  assert(address && typeof address !== 'string');
+  const url = `http://127.0.0.1:${address.port}/`;
   await verifyMenu(url, 'BaselineDefault', { legacy: true });
   await verifyMenu(url, 'BaselineMenu', { legacy: true, showMenu: true });
   await verifyMenu(url, 'DefaultMenu');

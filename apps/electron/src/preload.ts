@@ -19,11 +19,11 @@ function installNotificationHooks(hooks: NotificationHooks | undefined): void {
       target,
       args: ConstructorParameters<typeof Notification>,
       newTarget,
-    ) {
+    ): Notification {
       const notification = construct(target, args, newTarget) as Notification;
       apply(addEventListener, notification, [
         'click',
-        (event: Event) => {
+        (event: Event): void => {
           if (event.isTrusted) {
             hooks.clicked();
           }

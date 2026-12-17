@@ -10,7 +10,9 @@ import { http } from './http';
 import { getLatestFirefoxVersion } from './infer/browsers/inferFirefoxVersion';
 import { fetchPage } from './infer/fetchPage';
 
-async function serve(handler: RequestListener) {
+async function serve(
+  handler: RequestListener,
+): Promise<{ server: import('node:http').Server; origin: string }> {
   const server = createServer(handler);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');

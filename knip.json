@@ -3,8 +3,9 @@
   "rules": { "cycles": "error" },
   "workspaces": {
     ".": {
-      "entry": [".github/test-windows-fullscreen.mjs", "knip.strict.mjs"],
-      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!", "!tools/**/*!"]
+      "entry": [".github/test-windows-fullscreen.ts", "vitest.playwright.config.mjs", "knip.strict.mjs"],
+      "ignoreBinaries": ["tart", "bgproc"],
+      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!", "!tools/**/*!", "!.github/**/*.ts!"]
     },
     "apps/cli": {
       "entry": [
@@ -16,12 +17,12 @@
       "ignoreBinaries": ["fltmc"]
     },
     "apps/electron": {
-      "entry": ["src/main.ts!", "src/preload.ts!", "src/static/login.js!", "src/mocks/electron.ts"]
+      "entry": ["src/main.ts!", "src/static/login.js!", "src/mocks/electron.ts"]
     },
     "packages/icns-wasm": {
-      "entry": ["index.cjs!", "make-fixtures.cjs"],
-      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!", "!build.mjs!", "!verify.cjs!"],
-      "ignoreBinaries": ["wasm-bindgen"],
+      "entry": ["index.cjs!", "make-fixtures.ts"],
+      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!", "!build.ts!", "!verify.ts!"],
+      "ignoreBinaries": ["wasm-bindgen", "opj_compress"],
       "ignoreUnresolved": ["./icns.js"]
     }
   }

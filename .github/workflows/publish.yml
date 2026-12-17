@@ -45,12 +45,12 @@ jobs:
       - run: vp install --frozen-lockfile
       - run: vp run setup:icns-wasm
       - run: vp run test
-      - run: vp run lint
+      - run: vp check
       - name: Verify the release against the prepared commit
         shell: bash
         run: |
           if [[ $RELEASE_CHANNEL == rc ]]; then
-            node_modules/.bin/bumpy status --channel rc --json | node tools/release-plan.mjs next "$WEB2DESK_RELEASE_TAG"
+            node_modules/.bin/bumpy status --channel rc --json | bun tools/release-plan.ts next "$WEB2DESK_RELEASE_TAG"
           else
             [[ $WEB2DESK_RELEASE_TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
             [[ $WEB2DESK_RELEASE_TAG == "v$(node -p "require('./apps/cli/package.json').version")" ]]

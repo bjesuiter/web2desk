@@ -57,7 +57,8 @@ build and reuses the outputs in the repository root's `dist/icns-wasm/`
 while the build inputs are unchanged. Run `vp run clean` to remove those
 outputs. The npm package includes the compiled decoder and runs without Rust.
 
-Vite+ caches the Electron bundle and standalone unit tests locally. TypeScript
+Vite+ builds the Electron app and preload as CommonJS and caches both bundles
+and standalone unit tests locally. TypeScript
 compilation, workspace links, and staging run on each build. Use
 `vp run --no-cache build` for a fresh bundle.
 
@@ -85,8 +86,11 @@ for your platform and architecture. These examples assume x64.
 
 CI pins the Vite+ version in `.github/actions/setup-vite-plus/action.yml`.
 
-- `vp run lint` runs Oxlint with tsrs type-aware rules and checks formatting
-  with Oxfmt.
+- `vp check` (also `vp run lint`) checks formatting, lint rules and types.
+  The root `vite.config.mjs` defines these checks, Vitest projects and build tasks.
+  Use `vp run build` for the whole workspace, including the Electron bundle.
+- Bun runs the repository TypeScript scripts. Use `vp exec tsc -p tsconfig.json`
+  to check those scripts separately. The published CLI still runs on Node.js.
 - `vp run lint:fix` applies safe lint fixes and formats the source.
 - `vp run lint:format` runs only the formatter.
 - `bun run knip` (or `vp run knip`) checks all workspaces for unused files,
@@ -105,7 +109,7 @@ Knip reads package scripts and Vite+/Vitest configs. `knip.json` adds source
 entries for the published CLI, API and shared declarations, the compiled
 Playwright test, Electron runtime assets and test mock, the Windows CI helper,
 and the ICNS wrapper and fixture generator. The binary exceptions cover
-Windows' `fltmc` and the Rust toolchain's `wasm-bindgen`, which generates
+Tart, bgproc, OpenJPEG, Windows' `fltmc` and the Rust toolchain's `wasm-bindgen`, which generates
 `icns.js` alongside the staged wrapper.
 
 Oxlint carries over the previous recommended and project rules where it
@@ -144,7 +148,7 @@ vp run test:playwright:vm
 
 The runner clones the local `web2desk-playwright-v1` image and boots it without
 opening a window on the host. It copies the worktree sources and the host-built
-ICNS WASM files into the guest, installs dependencies with Vite+, runs the
+ICNS WASM files into the guest, installs dependencies with Bun, runs the
 Electron tests in the guest desktop session, then removes the clone. The command
 returns the test exit status.
 
@@ -155,8 +159,7 @@ session. The regular Playwright command skips these two tests.
 To prepare the image on another host, create a Tart macOS guest named
 `web2desk-playwright-v1`. Enable Remote Login and automatic desktop login for
 the guest's `admin` account. Place the ARM64 Node and Bun binaries matching
-`.node-version` and `packageManager` in the guest's `~/.local/bin`. If global
-Vite+ is unavailable, the runner bootstraps the pinned version in the clone.
+`.node-version` and `packageManager` in the guest's `~/.local/bin`. The runner uses the workspace copy of Vite+ after installation.
 Install the matching [Peekaboo app and CLI](https://github.com/openclaw/Peekaboo/releases)
 in the guest. The runner uses `Peekaboo.app`, the `peekaboo` CLI on the guest's
 PATH, and the app's default Bridge socket. Grant Accessibility to the app and
@@ -202,8 +205,8 @@ When a new major [Electron release](https://github.com/electron/electron/release
 The root `bun.lock` records dependencies for the CLI and the Electron app.
 Run `vp outdated --recursive` to check the workspaces. Use `vp update` in the
 package you want to update, then commit changes to the lockfile. Keep the Bun
-image in `Dockerfile` in sync with `packageManager`, and the Vite+ version in the
-Docker bootstrap and CI setup in sync with the root dev dependency.
+images in `Dockerfile` in sync with `packageManager` and the Vite+ version in
+CI setup in sync with the root catalog.
 
 ### Bump files
 

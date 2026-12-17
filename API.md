@@ -172,7 +172,7 @@ Specifies if the source code within the packaged app should be packaged into an 
 
 #### [source-maps]
 
-Use `--source-maps` (API option `sourceMaps: true`) to include an inline source map for the Electron main process when debugging a generated app. This also works with `--conceal`. The map omits original source text.
+Use `--source-maps` (API option `sourceMaps: true`) to include inline source maps for the Electron main process and preload script when debugging a generated app. This also works with `--conceal`. The maps omit original source text.
 
 By default, generated apps omit source maps. Request them again on each upgrade. This setting is independent of CLI diagnostics and `--verbose`.
 

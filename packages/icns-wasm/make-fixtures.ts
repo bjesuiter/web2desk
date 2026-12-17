@@ -1,12 +1,10 @@
-'use strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { PNG } from 'pngjs';
 
-const { execFileSync } = require('node:child_process');
-const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
-const { tmpdir } = require('node:os');
-const { join } = require('node:path');
-const { PNG } = require('pngjs');
-
-function record(type, ...parts) {
+function record(type: string, ...parts: Buffer[]): Buffer {
   const header = Buffer.alloc(8);
   header.write(type, 0, 4, 'ascii');
   header.writeUInt32BE(
@@ -16,14 +14,14 @@ function record(type, ...parts) {
   return Buffer.concat([header, ...parts]);
 }
 
-function save(name, ...elements) {
+function save(name: string, ...elements: Buffer[]): void {
   writeFileSync(
-    join(__dirname, 'fixtures', name + '.icns'),
+    join(import.meta.dirname, 'fixtures', name + '.icns'),
     record('icns', ...elements),
   );
 }
 
-function raster(size) {
+function raster(size: number): PNG {
   const png = new PNG({ width: size, height: size });
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -39,7 +37,7 @@ function raster(size) {
 }
 
 // Both packed formats use planar repeat runs of 3 to 130 bytes.
-function rle(data, channels) {
+function rle(data: Buffer, channels: number[]): Buffer {
   const result = [];
   for (const channel of channels) {
     for (let start = channel; start < data.length;) {
@@ -61,7 +59,11 @@ function rle(data, channels) {
 
 const legacy = raster(16).data;
 const mask = legacy.filter((_, offset) => offset % 4 === 3);
-save('legacy', record('is32', rle(legacy, [0, 1, 2])), record('s8mk', mask));
+save(
+  'legacy',
+  record('is32', rle(legacy, [0, 1, 2])),
+  record('s8mk', Buffer.from(mask)),
+);
 save(
   'argb',
   record('ic05', Buffer.from('ARGB'), rle(raster(32).data, [3, 0, 1, 2])),

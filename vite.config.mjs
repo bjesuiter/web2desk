@@ -1,7 +1,227 @@
-const compile = 'tsc --build apps/cli/shared apps/cli/src apps/electron';
-const link = 'node tools/project-files.mts link-build-dependencies';
+import { resolve } from 'node:path';
 
-export default {
+import { normalizePath, defineConfig } from 'vite-plus';
+
+const compile = 'tsc --build apps/cli/shared apps/cli/src apps/electron';
+const link = 'bun tools/project-files.ts link-build-dependencies';
+
+export default defineConfig({
+  resolve: {
+    alias: [
+      {
+        // TypeScript resolves the shared build with rootDirs. Track the source in Vitest.
+        find: /^(?:\.\.\/)+(?:cli\/)?shared\/lib\//,
+        replacement: `${normalizePath(resolve(import.meta.dirname, 'apps/cli/shared/src'))}/`,
+      },
+    ],
+  },
+  test: {
+    globals: true,
+    setupFiles: ['apps/cli/src/testSetup.ts'],
+    testTimeout: 15000,
+    coverage: {
+      enabled: true,
+      include: [
+        'apps/cli/src/**/*.ts',
+        'apps/cli/shared/src/**/*.ts',
+        'apps/electron/src/**/*.ts',
+      ],
+      exclude: ['**/*test.ts', '**/testSetup.ts', 'apps/electron/src/mocks/**'],
+    },
+    projects: [
+      {
+        extends: true,
+        resolve: {
+          alias: [
+            {
+              find: 'electron',
+              replacement: normalizePath(
+                resolve(
+                  import.meta.dirname,
+                  'apps/electron/src/mocks/electron.ts',
+                ),
+              ),
+            },
+          ],
+        },
+        test: {
+          name: 'unit',
+          include: ['apps/{cli,electron}/src/**/*.test.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'integration',
+          include: ['apps/cli/src/integration-test.ts'],
+        },
+      },
+    ],
+  },
+  fmt: {
+    arrowParens: 'always',
+    singleQuote: true,
+    trailingComma: 'all',
+    endOfLine: 'lf',
+    printWidth: 80,
+    ignorePatterns: [
+      'dist/**',
+      'coverage/**',
+      'built-tests/**',
+      'packages/icns-wasm/target/**',
+      '**/*.md',
+      '**/*.json',
+      '**/*.yml',
+      '**/*.yaml',
+      '**/*.toml',
+    ],
+  },
+  lint: {
+    categories: {
+      correctness: 'off',
+      suspicious: 'off',
+      pedantic: 'off',
+      perf: 'off',
+      style: 'off',
+      restriction: 'off',
+      nursery: 'off',
+    },
+    rules: {
+      'eslint/for-direction': 'error',
+      'eslint/no-array-constructor': 'error',
+      'eslint/no-async-promise-executor': 'error',
+      'eslint/no-case-declarations': 'error',
+      'eslint/no-class-assign': 'error',
+      'eslint/no-compare-neg-zero': 'error',
+      'eslint/no-cond-assign': 'error',
+      'eslint/no-console': 'error',
+      'eslint/no-constant-condition': 'error',
+      'eslint/no-control-regex': 'error',
+      'eslint/no-debugger': 'error',
+      'eslint/no-delete-var': 'error',
+      'eslint/no-dupe-else-if': 'error',
+      'eslint/no-duplicate-case': 'error',
+      'eslint/no-empty': 'error',
+      'eslint/no-empty-character-class': 'error',
+      'eslint/no-empty-pattern': 'error',
+      'eslint/no-ex-assign': 'error',
+      'eslint/no-extra-boolean-cast': 'error',
+      'eslint/no-fallthrough': 'error',
+      'eslint/no-global-assign': 'error',
+      'eslint/no-inner-declarations': 'error',
+      'eslint/no-invalid-regexp': 'error',
+      'eslint/no-irregular-whitespace': 'error',
+      'eslint/no-loss-of-precision': 'error',
+      'eslint/no-misleading-character-class': 'error',
+      'eslint/no-nonoctal-decimal-escape': 'error',
+      'eslint/no-prototype-builtins': 'error',
+      'eslint/no-regex-spaces': 'error',
+      'eslint/no-self-assign': 'error',
+      'eslint/no-shadow-restricted-names': 'error',
+      'eslint/no-sparse-arrays': 'error',
+      'eslint/no-unsafe-finally': 'error',
+      'eslint/no-unsafe-optional-chaining': 'error',
+      'eslint/no-unused-labels': 'error',
+      'eslint/no-unused-vars': ['error', { caughtErrors: 'none' }],
+      'eslint/no-useless-backreference': 'error',
+      'eslint/no-useless-catch': 'error',
+      'eslint/no-useless-escape': 'error',
+      'eslint/no-var': 'error',
+      'eslint/no-with': 'error',
+      'eslint/prefer-const': 'error',
+      'eslint/prefer-rest-params': 'error',
+      'eslint/prefer-spread': 'error',
+      'eslint/require-yield': 'error',
+      'eslint/use-isnan': 'error',
+      'eslint/valid-typeof': 'error',
+      'typescript/await-thenable': 'error',
+      'typescript/ban-ts-comment': 'error',
+      'typescript/ban-types': 'error',
+      'typescript/explicit-function-return-type': 'error',
+      'typescript/no-base-to-string': 'error',
+      'typescript/no-confusing-non-null-assertion': 'error',
+      'typescript/no-duplicate-enum-values': 'error',
+      'typescript/no-duplicate-type-constituents': 'error',
+      'typescript/no-explicit-any': 'error',
+      'typescript/no-extra-non-null-assertion': 'error',
+      'typescript/no-extraneous-class': 'error',
+      'typescript/no-floating-promises': 'error',
+      'typescript/no-for-in-array': 'error',
+      'typescript/no-implied-eval': 'error',
+      'typescript/no-invalid-void-type': 'error',
+      'typescript/no-misused-new': 'error',
+      'typescript/no-misused-promises': 'error',
+      'typescript/no-namespace': 'error',
+      'typescript/no-non-null-asserted-optional-chain': 'error',
+      'typescript/no-redundant-type-constituents': 'error',
+      'typescript/no-this-alias': 'error',
+      'typescript/no-unnecessary-type-assertion': 'error',
+      'typescript/no-unnecessary-type-constraint': 'error',
+      'typescript/no-unsafe-argument': 'error',
+      'typescript/no-unsafe-assignment': 'error',
+      'typescript/no-unsafe-call': 'error',
+      'typescript/no-unsafe-declaration-merging': 'error',
+      'typescript/no-unsafe-enum-comparison': 'error',
+      'typescript/no-unsafe-member-access': 'error',
+      'typescript/no-unsafe-return': 'error',
+      'typescript/no-var-requires': 'error',
+      'typescript/prefer-as-const': 'error',
+      'typescript/prefer-ts-expect-error': 'error',
+      'typescript/require-await': 'error',
+      'typescript/restrict-plus-operands': 'error',
+      'typescript/restrict-template-expressions': 'error',
+      'typescript/triple-slash-reference': 'error',
+      'typescript/unbound-method': 'error',
+      'typescript/unified-signatures': 'error',
+    },
+    ignorePatterns: [
+      'dist/**',
+      'coverage/**',
+      'built-tests/**',
+      'packages/icns-wasm/target/**',
+      'packages/icns-wasm/index.cjs',
+    ],
+    env: { builtin: true, node: true },
+    overrides: [
+      {
+        files: ['**/*.js', '**/*.mjs'],
+        rules: {
+          'eslint/constructor-super': 'error',
+          'eslint/getter-return': 'error',
+          'eslint/no-const-assign': 'error',
+          'eslint/no-dupe-class-members': 'error',
+          'eslint/no-dupe-keys': 'error',
+          'eslint/no-func-assign': 'error',
+          'eslint/no-import-assign': 'error',
+          'eslint/no-new-native-nonconstructor': 'error',
+          'eslint/no-obj-calls': 'error',
+          'eslint/no-redeclare': 'error',
+          'eslint/no-setter-return': 'error',
+          'eslint/no-this-before-super': 'error',
+          'eslint/no-undef': 'error',
+          'eslint/no-unreachable': 'error',
+          'eslint/no-unsafe-negation': 'error',
+        },
+      },
+      {
+        files: ['apps/electron/src/static/login.js'],
+        env: { browser: true },
+        rules: {
+          'typescript/no-unsafe-assignment': 'off',
+          'typescript/no-var-requires': 'off',
+        },
+      },
+      {
+        files: ['tools/**/*.ts', '.github/**/*.ts', 'packages/**/*.ts'],
+        rules: { 'eslint/no-console': 'off' },
+      },
+      {
+        files: ['apps/electron/src/preload.ts'],
+        rules: { 'eslint/no-console': 'off' },
+      },
+    ],
+    options: { typeAware: true, typeCheck: true },
+  },
   run: {
     tasks: {
       compile: {
@@ -9,7 +229,7 @@ export default {
         cache: false,
       },
       'build:clean': {
-        command: 'node tools/project-files.mts clean:build',
+        command: 'bun tools/project-files.ts clean:build',
         cache: false,
       },
       'build:compile': {
@@ -34,21 +254,21 @@ export default {
         },
       },
       'build:icns': {
-        command: 'node packages/icns-wasm/build.mjs',
+        command: 'bun packages/icns-wasm/build.ts',
         cache: false,
       },
       build: {
-        command: 'node tools/project-files.mts stage-package-assets',
+        command: 'bun tools/project-files.ts stage-package-assets',
         dependsOn: ['build-app', 'build:icns'],
         cache: false,
       },
       test: {
-        command: 'vitest run',
+        command: 'vp test run',
         dependsOn: ['build'],
         cache: false,
       },
       'test:unit': {
-        command: 'vitest run --project unit --no-cache --no-fsModuleCache',
+        command: 'vp test run --project unit --no-cache --no-fsModuleCache',
         cache: {
           input: [
             { auto: true },
@@ -63,22 +283,22 @@ export default {
         },
       },
       'test:integration': {
-        command: 'vitest run --project integration',
+        command: 'vp test run --project integration',
         dependsOn: ['build'],
         cache: false,
       },
       'test:playwright': {
-        command: 'vitest run --config vitest.playwright.config.mjs',
+        command: 'vp test run --config vitest.playwright.config.mjs',
         dependsOn: ['build'],
         cache: false,
       },
       'test:manual': {
-        command: 'bash .github/manual-test',
+        command: 'bun .github/manual-test.ts',
         dependsOn: ['build'],
         cache: false,
       },
       'watch:tests-after-build': {
-        command: 'vitest --watch --coverage.enabled=false',
+        command: 'vp test --watch --coverage.enabled=false',
         dependsOn: ['build'],
         cache: false,
       },
@@ -89,10 +309,10 @@ export default {
       },
       watch: {
         // Vite Task starts both watchers once their shared build completes.
-        command: 'node -e ""',
+        command: 'bun -e ""',
         dependsOn: ['watch:compile-after-build', 'watch:tests-after-build'],
         cache: false,
       },
     },
   },
-};
+});

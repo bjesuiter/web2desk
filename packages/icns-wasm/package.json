@@ -3,9 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "build": "node build.mjs",
-    "setup": "node build.mjs --install-toolchain",
-    "test": "node verify.cjs fixtures ../../dist/cli/lib/icns-wasm/index.cjs"
+    "build": "bun build.ts",
+    "setup": "bun build.ts --install-toolchain",
+    "test": "bun verify.ts fixtures ../../dist/cli/lib/icns-wasm/index.cjs"
   },
   "devDependencies": {
     "pngjs": "7.0.0"

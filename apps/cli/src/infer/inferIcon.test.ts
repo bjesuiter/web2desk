@@ -11,7 +11,7 @@ afterEach(() => {
 vi.mock('../build/buildIcon', () => ({ decodeIcnsFile: vi.fn() }));
 
 const origin = 'https://example.com';
-async function png(width: number, height = width) {
+async function png(width: number, height = width): Promise<Buffer> {
   return await encodePng({
     width,
     height,
@@ -19,12 +19,17 @@ async function png(width: number, height = width) {
   });
 }
 
-async function inferFile(html: string, files: Record<string, Buffer | string>) {
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async (request) => {
+async function inferFile(
+  html: string,
+  files: Record<string, Buffer | string>,
+): Promise<string> {
+  vi.spyOn(globalThis, 'fetch').mockImplementation((request) => {
     const url = new Request(request).url;
-    if (!(url in files)) throw new Error('Unavailable');
+    if (!(url in files)) return Promise.reject(new Error('Unavailable'));
     const response = new Response(new Uint8Array(Buffer.from(files[url])));
-    return Object.defineProperty(response, 'url', { value: url });
+    return Promise.resolve(
+      Object.defineProperty(response, 'url', { value: url }),
+    );
   });
   const result = await inferIcon(
     origin,
@@ -35,7 +40,10 @@ async function inferFile(html: string, files: Record<string, Buffer | string>) {
   return result!;
 }
 
-async function infer(html: string, files: Record<string, Buffer | string>) {
+async function infer(
+  html: string,
+  files: Record<string, Buffer | string>,
+): ReturnType<typeof decodeIcon> {
   return await decodeIcon(await readFile(await inferFile(html, files)));
 }
 

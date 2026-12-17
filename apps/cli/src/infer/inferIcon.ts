@@ -7,7 +7,12 @@ import * as log from 'loglevel';
 
 import { fetchPage, type PageInfo } from './fetchPage';
 import { decodeIcnsFile } from '../build/buildIcon';
-import { decodeIcon, getIconFormat } from '../build/iconCodecs';
+import {
+  decodeIcon,
+  getIconFormat,
+  type IconPixels,
+  type IconFormat,
+} from '../build/iconCodecs';
 import { getTempDir, MAX_ICON_BYTES } from '../helpers/helpers';
 
 const STORE_URL = 'https://nativefier.github.io/nativefier-icons/';
@@ -32,7 +37,10 @@ function declaredSize(sizes: unknown): number {
   return largest;
 }
 
-async function getDocument(url: string, signal: AbortSignal) {
+async function getDocument(
+  url: string,
+  signal: AbortSignal,
+): Promise<{ data: string; finalUrl: string }> {
   const response = await http.get(url, {
     maxResponseSize: MAX_DOCUMENT_BYTES,
     signal,
@@ -48,7 +56,11 @@ async function pageIcons(
   const base =
     resolveUrl($('base[href]').first().attr('href'), finalUrl) ?? finalUrl;
   const candidates: Candidate[] = [];
-  function add(url: string | undefined, sizes?: unknown, preview = false) {
+  function add(
+    url: string | undefined,
+    sizes?: unknown,
+    preview = false,
+  ): void {
     if (!url || /\.svg$/i.test(new URL(url).pathname)) return;
     const size = declaredSize(sizes);
     // Some sites, including Google, only advertise their standard-density asset.
@@ -108,7 +120,10 @@ async function pageIcons(
 
 // The icon store offers each design as PNG, ICO and ICNS. Compare the PNG
 // against the site's artwork before converting the winner for the target OS.
-async function storeIcon(targetUrl: string, signal: AbortSignal) {
+async function storeIcon(
+  targetUrl: string,
+  signal: AbortSignal,
+): Promise<string | undefined> {
   const { data, finalUrl } = await getDocument(STORE_URL, signal);
   const $ = load(data);
   const target = new URL(targetUrl);
@@ -127,13 +142,19 @@ async function storeIcon(targetUrl: string, signal: AbortSignal) {
   return best;
 }
 
-async function decodeCandidateIcns(data: Buffer) {
+async function decodeCandidateIcns(data: Buffer): Promise<IconPixels> {
   const filePath = path.join(getTempDir('iconinfer'), 'candidate.icns');
   await writeFile(filePath, data);
   return decodeIcnsFile(filePath);
 }
 
-async function readCandidate({ url, preview }: Candidate, signal: AbortSignal) {
+async function readCandidate(
+  { url, preview }: Candidate,
+  signal: AbortSignal,
+): Promise<
+  | { data: Buffer; format: IconFormat; size: number; preview: boolean }
+  | undefined
+> {
   try {
     const response = await http.get(url, {
       maxResponseSize: MAX_ICON_BYTES,
