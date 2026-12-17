@@ -93,3 +93,18 @@ test('ranks an ICNS icon by its decoded dimensions and preserves its bytes', asy
   expect(iconPath).toMatch(/\.icns$/);
   expect(await readFile(iconPath)).toEqual(icns);
 });
+
+test('reserves candidate slots for dedicated icons ahead of social previews', async () => {
+  const previews = Array.from(
+    { length: 5 },
+    (_, i) => `<meta property="og:image" content="/preview-${i}.png">`,
+  ).join('');
+  const icon = await infer(
+    previews + '<meta name="msapplication-TileImage" content="/tile.png">',
+    {
+      [origin + '/tile.png']: await png(128),
+      [origin + '/preview-0.png']: await png(512),
+    },
+  );
+  expect(icon.width).toBe(128);
+});

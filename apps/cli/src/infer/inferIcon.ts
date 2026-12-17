@@ -175,7 +175,9 @@ export async function inferIcon(
     storeIcon(targetUrl, AbortSignal.timeout(3000)).catch(() => undefined),
   ]);
   const candidates = new Map<string, Candidate>();
-  for (const item of links.sort((a, b) => b.size - a.size)) {
+  for (const item of links.sort(
+    (a, b) => Number(a.preview) - Number(b.preview) || b.size - a.size,
+  )) {
     if (!candidates.has(item.url)) candidates.set(item.url, item);
     if (candidates.size === MAX_CANDIDATES - 3) break;
   }
