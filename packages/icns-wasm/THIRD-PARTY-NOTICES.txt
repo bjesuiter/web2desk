@@ -1,4 +1,4 @@
-Third-party notices for the Web2desk ICNS WebAssembly decoder
+Third-party notices for the Web2Desk ICNS WebAssembly decoder
 
 -------------------------------------------------------------------------------
 

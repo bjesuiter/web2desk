@@ -14,90 +14,90 @@ import { parseJson } from '../utils/parseUtils';
 import { DEFAULT_APP_NAME } from '../constants';
 
 /**
- * Only picks certain app args to pass to nativefier.json
+ * Only picks certain app args to pass to web2desk.json
  */
 function pickElectronAppArgs(options: AppOptions): OutputOptions {
   return {
-    accessibilityPrompt: options.nativefier.accessibilityPrompt,
-    alwaysOnTop: options.nativefier.alwaysOnTop,
+    accessibilityPrompt: options.web2desk.accessibilityPrompt,
+    alwaysOnTop: options.web2desk.alwaysOnTop,
     appBundleId: options.packager.appBundleId,
     appCategoryType: options.packager.appCategoryType,
     appCopyright: options.packager.appCopyright,
     appVersion: options.packager.appVersion,
     arch: options.packager.arch,
     asar: options.packager.asar,
-    backgroundColor: options.nativefier.backgroundColor,
-    basicAuthPassword: options.nativefier.basicAuthPassword,
-    basicAuthUsername: options.nativefier.basicAuthUsername,
-    blockExternalUrls: options.nativefier.blockExternalUrls,
-    bounce: options.nativefier.bounce,
-    browserwindowOptions: options.nativefier.browserwindowOptions,
+    backgroundColor: options.web2desk.backgroundColor,
+    basicAuthPassword: options.web2desk.basicAuthPassword,
+    basicAuthUsername: options.web2desk.basicAuthUsername,
+    blockExternalUrls: options.web2desk.blockExternalUrls,
+    bounce: options.web2desk.bounce,
+    browserwindowOptions: options.web2desk.browserwindowOptions,
     buildDate: new Date().getTime(),
     buildVersion: options.packager.buildVersion,
-    clearCache: options.nativefier.clearCache,
-    counter: options.nativefier.counter,
-    crashReporter: options.nativefier.crashReporter,
+    clearCache: options.web2desk.clearCache,
+    counter: options.web2desk.counter,
+    crashReporter: options.web2desk.crashReporter,
     darwinDarkModeSupport: options.packager.darwinDarkModeSupport,
     derefSymlinks: options.packager.derefSymlinks,
-    disableContextMenu: options.nativefier.disableContextMenu,
-    disableDevTools: options.nativefier.disableDevTools,
-    disableGpu: options.nativefier.disableGpu,
-    disableOldBuildWarning: options.nativefier.disableOldBuildWarning,
-    diskCacheSize: options.nativefier.diskCacheSize,
+    disableContextMenu: options.web2desk.disableContextMenu,
+    disableDevTools: options.web2desk.disableDevTools,
+    disableGpu: options.web2desk.disableGpu,
+    disableOldBuildWarning: options.web2desk.disableOldBuildWarning,
+    diskCacheSize: options.web2desk.diskCacheSize,
     download: options.packager.download,
     electronVersionUsed: options.packager.electronVersion,
-    enableEs3Apis: options.nativefier.enableEs3Apis,
+    enableEs3Apis: options.web2desk.enableEs3Apis,
     executableName: options.packager.executableName,
-    fastQuit: options.nativefier.fastQuit,
-    fileDownloadOptions: options.nativefier.fileDownloadOptions,
-    flashPluginDir: options.nativefier.flashPluginDir,
-    fullScreen: options.nativefier.fullScreen,
-    globalShortcuts: options.nativefier.globalShortcuts,
-    height: options.nativefier.height,
+    fastQuit: options.web2desk.fastQuit,
+    fileDownloadOptions: options.web2desk.fileDownloadOptions,
+    flashPluginDir: options.web2desk.flashPluginDir,
+    fullScreen: options.web2desk.fullScreen,
+    globalShortcuts: options.web2desk.globalShortcuts,
+    height: options.web2desk.height,
     helperBundleId: options.packager.helperBundleId,
-    hideWindowFrame: options.nativefier.hideWindowFrame,
-    ignoreCertificate: options.nativefier.ignoreCertificate,
-    ignoreGpuBlacklist: options.nativefier.ignoreGpuBlacklist,
-    insecure: options.nativefier.insecure,
-    internalUrls: options.nativefier.internalUrls,
+    hideWindowFrame: options.web2desk.hideWindowFrame,
+    ignoreCertificate: options.web2desk.ignoreCertificate,
+    ignoreGpuBlacklist: options.web2desk.ignoreGpuBlacklist,
+    insecure: options.web2desk.insecure,
+    internalUrls: options.web2desk.internalUrls,
     isUpgrade: options.packager.upgrade,
     junk: options.packager.junk,
-    lang: options.nativefier.lang,
-    maximize: options.nativefier.maximize,
-    maxHeight: options.nativefier.maxHeight,
-    maxWidth: options.nativefier.maxWidth,
-    minHeight: options.nativefier.minHeight,
-    minWidth: options.nativefier.minWidth,
+    lang: options.web2desk.lang,
+    maximize: options.web2desk.maximize,
+    maxHeight: options.web2desk.maxHeight,
+    maxWidth: options.web2desk.maxWidth,
+    minHeight: options.web2desk.minHeight,
+    minWidth: options.web2desk.minWidth,
     name: options.packager.name ?? DEFAULT_APP_NAME,
-    nativefierVersion: options.nativefier.nativefierVersion,
-    noSandbox: options.nativefier.noSandbox,
+    web2deskVersion: options.web2desk.web2deskVersion,
+    noSandbox: options.web2desk.noSandbox,
     osxNotarize: options.packager.osxNotarize,
     osxSign: options.packager.osxSign,
     portable: options.packager.portable,
-    processEnvs: options.nativefier.processEnvs,
+    processEnvs: options.web2desk.processEnvs,
     protocols: options.packager.protocols,
-    proxyRules: options.nativefier.proxyRules,
+    proxyRules: options.web2desk.proxyRules,
     prune: options.packager.prune,
     quiet: options.packager.quiet,
-    showMenuBar: options.nativefier.showMenuBar,
-    singleInstance: options.nativefier.singleInstance,
-    strictInternalUrls: options.nativefier.strictInternalUrls,
+    showMenuBar: options.web2desk.showMenuBar,
+    singleInstance: options.web2desk.singleInstance,
+    strictInternalUrls: options.web2desk.strictInternalUrls,
     targetUrl: options.packager.targetUrl,
-    titleBarStyle: options.nativefier.titleBarStyle,
-    tray: options.nativefier.tray,
+    titleBarStyle: options.web2desk.titleBarStyle,
+    tray: options.web2desk.tray,
     usageDescription: options.packager.usageDescription,
-    userAgent: options.nativefier.userAgent,
-    userAgentHonest: options.nativefier.userAgentHonest,
-    versionString: options.nativefier.versionString,
-    width: options.nativefier.width,
-    widevine: options.nativefier.widevine,
+    userAgent: options.web2desk.userAgent,
+    userAgentHonest: options.web2desk.userAgentHonest,
+    versionString: options.web2desk.versionString,
+    width: options.web2desk.width,
+    widevine: options.web2desk.widevine,
     win32metadata: options.packager.win32metadata,
-    x: options.nativefier.x,
-    y: options.nativefier.y,
-    zoom: options.nativefier.zoom,
+    x: options.web2desk.x,
+    y: options.web2desk.y,
+    zoom: options.web2desk.zoom,
     // OLD_BUILD_WARNING_TEXT is an undocumented env. var to let *packagers*
     // tweak the message shown on warning about an old build, to something
-    // more tailored to their audience (who might not even know Nativefier).
+    // more tailored to their audience (who might not even know Web2Desk).
     // See https://github.com/kelyvin/Google-Messages-For-Desktop/issues/34#issuecomment-812731144
     // and https://github.com/nativefier/nativefier/issues/1131#issuecomment-812646988
     oldBuildWarningText: process.env.OLD_BUILD_WARNING_TEXT || '',
@@ -119,7 +119,7 @@ async function maybeCopyScripts(
   for (const src of srcs) {
     if (!fs.existsSync(src)) {
       throw new Error(
-        `File ${src} not found. Note that Nativefier expects *local* files, not URLs.`,
+        `File ${src} not found. Note that Web2Desk expects *local* files, not URLs.`,
       );
     }
 
@@ -142,7 +142,11 @@ async function maybeCopyScripts(
  * Warning! Changing this normalizing & hashing will change the way appNames are generated,
  *          changing appData folder, and users will get logged out of their apps after an upgrade.
  */
-export function normalizeAppName(appName: string, url: string): string {
+export function normalizeAppName(
+  appName: string,
+  url: string,
+  namespace = 'web2desk',
+): string {
   const hash = crypto.createHash('md5');
   hash.update(url);
   const postFixHash = hash.digest('hex').substring(0, 6);
@@ -150,13 +154,14 @@ export function normalizeAppName(appName: string, url: string): string {
     .toLowerCase()
     .replace(/[,:.]/g, '')
     .replace(/[\s_]/g, '-');
-  return `${normalized}-nativefier-${postFixHash}`;
+  return `${normalized}-${namespace}-${postFixHash}`;
 }
 
 function changeAppPackageJsonName(
   appPath: string,
   name: string,
   url: string,
+  namespace: string,
 ): string {
   const packageJsonPath = path.join(appPath, '/package.json');
   const packageJson = parseJson<PackageJSON>(
@@ -165,7 +170,7 @@ function changeAppPackageJsonName(
   if (!packageJson) {
     throw new Error(`Could not load package.json from ${packageJsonPath}`);
   }
-  const normalizedAppName = normalizeAppName(name, url);
+  const normalizedAppName = normalizeAppName(name, url, namespace);
   packageJson.name = normalizedAppName;
   log.debug(`Updating ${packageJsonPath} 'name' field to ${normalizedAppName}`);
 
@@ -182,6 +187,7 @@ export async function prepareElectronApp(
   src: string,
   dest: string,
   options: AppOptions,
+  legacyIdentity = false,
 ): Promise<void> {
   log.debug(`Copying electron app from ${src} to ${dest}`);
   try {
@@ -192,29 +198,33 @@ export async function prepareElectronApp(
     }`;
   }
 
-  const appJsonPath = path.join(dest, '/nativefier.json');
+  // Preserve the profile directory and bundle ID on every subsequent upgrade.
+  const namespace = legacyIdentity ? 'nativefier' : 'web2desk';
+  const normalizedAppName = changeAppPackageJsonName(
+    dest,
+    options.packager.name as string,
+    options.packager.targetUrl,
+    namespace,
+  );
+  options.packager.appBundleId = `com.electron.${namespace}.${normalizedAppName}`;
+
+  const appJsonPath = path.join(dest, '/web2desk.json');
   const pickedOptions = pickElectronAppArgs(options);
   log.debug(`Writing app config to ${appJsonPath}`, pickedOptions);
   await fs.writeFile(appJsonPath, JSON.stringify(pickedOptions));
 
-  if (options.nativefier.bookmarksMenu) {
+  if (options.web2desk.bookmarksMenu) {
     const bookmarksJsonPath = path.join(dest, '/bookmarks.json');
     try {
-      await fs.copy(options.nativefier.bookmarksMenu, bookmarksJsonPath);
+      await fs.copy(options.web2desk.bookmarksMenu, bookmarksJsonPath);
     } catch (err: unknown) {
       log.error('Error copying bookmarks menu config file.', err);
     }
   }
 
   try {
-    await maybeCopyScripts(options.nativefier.inject, dest);
+    await maybeCopyScripts(options.web2desk.inject, dest);
   } catch (err: unknown) {
     log.error('Error copying injection files.', err);
   }
-  const normalizedAppName = changeAppPackageJsonName(
-    dest,
-    options.packager.name as string,
-    options.packager.targetUrl,
-  );
-  options.packager.appBundleId = `com.electron.nativefier.${normalizedAppName}`;
 }

@@ -3,10 +3,7 @@ import * as path from 'path';
 
 import * as log from 'loglevel';
 
-import {
-  NativefierOptions,
-  RawOptions,
-} from '../../../shared/lib/options/model';
+import { Web2DeskOptions, RawOptions } from '../../../shared/lib/options/model';
 import { dirExists, fileExists } from '../fsHelpers';
 import { extractBoolean, extractString } from './plistInfoXMLHelpers';
 import { getOptionsFromExecutable } from './executableHelpers';
@@ -15,36 +12,25 @@ import { parseJson } from '../../utils/parseUtils';
 export type UpgradeAppInfo = {
   appResourcesDir: string;
   appRoot: string;
-  options: NativefierOptions;
+  legacyIdentity: boolean;
+  options: Web2DeskOptions;
 };
 
-function findUpgradeAppResourcesDir(searchDir: string): string | null {
-  searchDir = dirExists(searchDir) ? searchDir : path.dirname(searchDir);
-  log.debug(`Searching for nativfier.json in ${searchDir}`);
-  const children = fs.readdirSync(searchDir, { withFileTypes: true });
-  if (fileExists(path.join(searchDir, 'nativefier.json'))) {
-    // Found 'nativefier.json', so this must be it!
-    return path.resolve(searchDir);
+function findUpgradeConfig(searchDir: string): string | null {
+  // Existing installations may still have the original configuration filename.
+  for (const name of ['web2desk.json', 'nativefier.json']) {
+    const config = path.resolve(searchDir, name);
+    if (fileExists(config)) return config;
   }
-  const childDirectories = children.filter((c) => c.isDirectory());
-  for (const childDir of childDirectories) {
-    // We must go deeper!
-    const result = findUpgradeAppResourcesDir(
-      path.join(searchDir, childDir.name, 'nativefier.json'),
-    );
-    if (result !== null) {
-      return path.resolve(result);
-    }
+  for (const child of fs.readdirSync(searchDir, { withFileTypes: true })) {
+    if (!child.isDirectory()) continue;
+    const result = findUpgradeConfig(path.join(searchDir, child.name));
+    if (result) return result;
   }
-
-  // Didn't find it down here
   return null;
 }
 
-function getAppRoot(
-  appResourcesDir: string,
-  options: NativefierOptions,
-): string {
+function getAppRoot(appResourcesDir: string, options: Web2DeskOptions): string {
   switch (options.platform) {
     case 'darwin':
       return path.resolve(path.join(appResourcesDir, '..', '..', '..', '..'));
@@ -81,8 +67,8 @@ function getIconPath(appResourcesDir: string): string | undefined {
 
 function getInfoPListOptions(
   appResourcesDir: string,
-  priorOptions: NativefierOptions,
-): NativefierOptions {
+  priorOptions: Web2DeskOptions,
+): Web2DeskOptions {
   if (!fileExists(path.join(appResourcesDir, '..', '..', 'Info.plist'))) {
     // Not a darwin/mas app, so this is irrelevant
     return priorOptions;
@@ -168,23 +154,19 @@ export function findUpgradeApp(upgradeFrom: string): UpgradeAppInfo | null {
     ? upgradeFrom
     : path.dirname(upgradeFrom);
   log.debug(`Looking for old options file in ${searchDir}`);
-  const appResourcesDir = findUpgradeAppResourcesDir(searchDir);
-  if (appResourcesDir === null) {
-    log.debug(`No nativefier.json file found in ${searchDir}`);
+  const configPath = findUpgradeConfig(searchDir);
+  if (configPath === null) {
+    log.debug(`No web2desk.json file found in ${searchDir}`);
     return null;
   }
 
-  const nativefierJSONPath = path.join(appResourcesDir, 'nativefier.json');
+  const appResourcesDir = path.dirname(configPath);
 
-  log.debug(`Loading ${nativefierJSONPath}`);
-  let options = parseJson<NativefierOptions>(
-    fs.readFileSync(nativefierJSONPath, 'utf8'),
-  );
+  log.debug(`Loading ${configPath}`);
+  let options = parseJson<Web2DeskOptions>(fs.readFileSync(configPath, 'utf8'));
 
   if (!options) {
-    throw new Error(
-      `Could not read Nativefier options from ${nativefierJSONPath}`,
-    );
+    throw new Error(`Could not read Web2Desk options from ${configPath}`);
   }
 
   options.electronVersion = undefined;
@@ -199,6 +181,9 @@ export function findUpgradeApp(upgradeFrom: string): UpgradeAppInfo | null {
   return {
     appResourcesDir,
     appRoot,
+    legacyIdentity:
+      path.basename(configPath) === 'nativefier.json' ||
+      options.appBundleId?.startsWith('com.electron.nativefier.') === true,
     options: {
       ...options,
       ...getInfoPListOptions(appResourcesDir, options),

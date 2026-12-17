@@ -1,7 +1,7 @@
 # Development Guide
 
 Welcome, soon-to-be contributor 🙂! This document sums up
-what you need to know to get started hacking on Nativefier.
+what you need to know to get started hacking on Web2Desk.
 
 ## Guidelines
 
@@ -10,10 +10,10 @@ what you need to know to get started hacking on Nativefier.
    create a **[RFC](https://en.wikipedia.org/wiki/Request_for_Comments)**
    issue to enable a good peer review.
 
-2. Do your best to **avoid adding new Nativefier command-line options**.
+2. Do your best to **avoid adding new Web2Desk command-line options**.
    If a new option is inevitable for what you want to do, sure,
    but as much as possible try to see if you change works without.
-   Nativefier already has a ton of them, making it hard to use.
+   Web2Desk already has a ton of them, making it hard to use.
 
 3. Do your best to **limit breaking changes**.
    Only introduce breaking changes when necessary, when required by deps, or when
@@ -31,8 +31,8 @@ what you need to know to get started hacking on Nativefier.
 4. **Avoid adding npm dependencies**. Each new dep is a complexity & security liability.
    You might be thinking your extra dep is _"just a little extra dep"_, and maybe
    you found one that is high-quality & dependency-less. Still, it's an extra dep,
-   and over the life of Nativefier we requested changes to _dozens_ of PRs to avoid
-   "just a little extra dep". Without this constant attention, Nativefier would be
+   and over the life of Web2Desk we requested changes to _dozens_ of PRs to avoid
+   "just a little extra dep". Without this constant attention, Web2Desk would be
    more bloated, less stable for users, more annoying to maintainers. Now, don't go
    rewriting zlib if you need a zlib dep, for sure use a dep. But if you can write a
    little helper function saving us a dep for a mundane task, go for the helper :) .
@@ -102,7 +102,7 @@ To run the local CLI from a built checkout:
 vp exec node dist/cli/lib/cli.js --your-awesome-new-flag 'https://your-test-site.com'
 ```
 
-Then run your nativefier app _through the command line too_ (to see logs & errors):
+Then run your Web2Desk app _through the command line too_ (to see logs & errors):
 
 ```bash
 # Under Linux
@@ -198,7 +198,7 @@ the key type and the public key. Shut down the guest before running the tests.
 
 When a new major [Electron release](https://github.com/electron/electron/releases) occurs,
 
-1. Wait a few weeks to let it stabilize. Never upgrade Nativefier to a `.0.0`.
+1. Wait a few weeks to let it stabilize. Never upgrade Web2Desk to a `.0.0`.
 2. Thoroughly digest the new version's [breaking changes](https://www.electronjs.org/docs/breaking-changes)
    (also via the [Releases page](https://github.com/electron/electron/releases) and [the blog](https://www.electronjs.org/blog/), the content is different),
    grepping our codebase for every changed API.
@@ -268,7 +268,7 @@ publishes the staged package in `dist/cli/`.
 
 ### Triage
 
-These are the guidelines we (try to) follow when triaging [issues](https://github.com/nativefier/nativefier/issues):
+These are the guidelines we (try to) follow when triaging [issues](https://github.com/bjesuiter/web2desk/issues):
 
 1. Do your best to conciliate **empathy & efficiency, and keep your cool**.
    It’s not always easy 😄😬😭🤬. Get away from triaging if you feel grouchy.

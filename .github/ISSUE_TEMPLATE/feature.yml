@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an idea for Nativefier
+description: Suggest an idea for Web2Desk
 labels: ["feature-request"]
 body:
   - type: markdown
@@ -13,13 +13,13 @@ body:
       options:
         - label: I took the time to write a good, descriptive issue title
           required: true
-        - label: I read `web2desk --help` and [API.md](https://github.com/nativefier/nativefier/blob/master/API.md), no existing option fits my needs.
+        - label: I read `web2desk --help` and [API.md](https://github.com/bjesuiter/web2desk/blob/main/API.md), no existing option fits my needs.
           required: true
-        - label: I checked [CATALOG.md](https://github.com/nativefier/nativefier/blob/master/CATALOG.md) for community suggestions & workarounds.
+        - label: I checked [CATALOG.md](https://github.com/bjesuiter/web2desk/blob/main/CATALOG.md) for community suggestions & workarounds.
           required: true
-        - label: I searched [existing issues, open & closed](https://github.com/nativefier/nativefier/issues?q=is%3Aissue). Yes, my feature request is new.
+        - label: I searched [existing issues, open & closed](https://github.com/bjesuiter/web2desk/issues?q=is%3Aissue). Yes, my feature request is new.
           required: true
-        - label: I'm running the [latest version](https://github.com/nativefier/nativefier/releases). Yes, the feature I'm requesting isn't in it.
+        - label: I'm running the [latest version](https://github.com/bjesuiter/web2desk/releases). Yes, the feature I'm requesting isn't in it.
           required: true
     validations:
       required: true
@@ -30,7 +30,7 @@ body:
       description: A clear and concise description of what your feature would be.
       placeholder: |
         For example:
-        Nativefier should XYZ, ... details details details...
+        Web2Desk should XYZ, ... details details details...
         Existing option --something is not what I want, because ...
     validations:
       required: true

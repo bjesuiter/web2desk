@@ -144,7 +144,7 @@ export function onWillPreventUnload(
   }
 }
 
-export function setupNativefierWindow(
+export function setupWeb2DeskWindow(
   options: WindowOptions,
   window: BrowserWindow,
 ): void {
@@ -173,7 +173,7 @@ function setWebsiteWindowOpenHandler(
   );
   window.webContents.on('did-create-window', (child, details) => {
     if (shouldOpenInNativeTab(details)) {
-      setupNativefierWindow(options, child);
+      setupWeb2DeskWindow(options, child);
       window.addTabbedWindow(child);
       if (details.disposition === 'background-tab') {
         window.focus();

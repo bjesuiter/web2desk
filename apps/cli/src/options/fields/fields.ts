@@ -4,13 +4,13 @@ import { AppOptions } from '../../../shared/lib/options/model';
 import { name } from './name';
 
 type OptionPostprocessor = {
-  namespace: 'nativefier' | 'packager';
+  namespace: 'web2desk' | 'packager';
   option: 'icon' | 'name' | 'userAgent';
   processor: (options: AppOptions) => Promise<string | undefined>;
 };
 
 const OPTION_POSTPROCESSORS: OptionPostprocessor[] = [
-  { namespace: 'nativefier', option: 'userAgent', processor: userAgent },
+  { namespace: 'web2desk', option: 'userAgent', processor: userAgent },
   { namespace: 'packager', option: 'icon', processor: icon },
   { namespace: 'packager', option: 'name', processor: name },
 ];

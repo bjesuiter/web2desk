@@ -133,7 +133,7 @@ if (urlArgv.length > 0) {
   }
 }
 
-// Nativefier is a browser, and an old browser is an insecure / badly-performant one.
+// Web2Desk is a browser, and an old browser is an insecure / badly-performant one.
 // Given our builder/app design, we currently don't have an easy way to offer
 // upgrades from the app themselves (like browsers do).
 // As a workaround, we ask for a manual upgrade & re-build if the build is old.
@@ -470,7 +470,7 @@ async function onReady(): Promise<void> {
   ) {
     const oldBuildWarningText =
       appArgs.oldBuildWarningText ||
-      'This app was built a long time ago. Nativefier uses the Chrome browser (through Electron), and it is insecure to keep using an old version of it. Please upgrade Nativefier and rebuild this app.';
+      'This app was built a long time ago. Web2Desk uses the Chrome browser (through Electron), and it is insecure to keep using an old version of it. Please upgrade Web2Desk and rebuild this app.';
     dialog
       .showMessageBox(mainWindow, {
         type: 'warning',

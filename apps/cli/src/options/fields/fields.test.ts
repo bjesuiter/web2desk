@@ -5,7 +5,7 @@ describe('fields', () => {
 
   beforeEach(() => {
     options = {
-      nativefier: {
+      web2desk: {
         accessibilityPrompt: false,
         alwaysOnTop: false,
         backgroundColor: undefined,
@@ -41,7 +41,7 @@ describe('fields', () => {
         minWidth: undefined,
         minHeight: undefined,
         maxWidth: undefined,
-        nativefierVersion: '1.0.0',
+        web2deskVersion: '1.0.0',
         noSandbox: false,
         processEnvs: undefined,
         proxyRules: undefined,
@@ -75,12 +75,12 @@ describe('fields', () => {
     options.packager.icon = '/my/icon.png';
     options.packager.name = 'my beautiful app ';
     options.packager.platform = 'darwin';
-    options.nativefier.userAgent = 'random user agent';
+    options.web2desk.userAgent = 'random user agent';
     await processOptions(options);
 
     expect(options.packager.icon).toEqual('/my/icon.png');
     expect(options.packager.name).toEqual('my beautiful app');
-    expect(options.nativefier.userAgent).toEqual('random user agent');
+    expect(options.web2desk.userAgent).toEqual('random user agent');
   });
 
   test('name has spaces stripped in linux', async () => {
@@ -94,13 +94,13 @@ describe('fields', () => {
   test('user agent is ignored if not provided', async () => {
     await processOptions(options);
 
-    expect(options.nativefier.userAgent).toBeUndefined();
+    expect(options.web2desk.userAgent).toBeUndefined();
   });
 
   test('user agent short code is populated', async () => {
-    options.nativefier.userAgent = 'edge';
+    options.web2desk.userAgent = 'edge';
     await processOptions(options);
 
-    expect(options.nativefier.userAgent).not.toBe('edge');
+    expect(options.web2desk.userAgent).not.toBe('edge');
   });
 });

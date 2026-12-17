@@ -6,6 +6,9 @@ describe('normalizeAppName', () => {
     // at each app regen, thus a different appData folder, which would cause
     // losing user state, including login state through cookies.
     const normalizedTrello = normalizeAppName('Trello', 'https://trello.com');
-    expect(normalizedTrello).toBe('trello-nativefier-679e8e');
+    expect(normalizedTrello).toBe('trello-web2desk-679e8e');
+    expect(normalizeAppName('Trello', 'https://trello.com', 'nativefier')).toBe(
+      'trello-nativefier-679e8e',
+    );
   });
 });

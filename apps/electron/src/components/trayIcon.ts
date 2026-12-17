@@ -5,10 +5,10 @@ import * as log from '../helpers/loggingHelper';
 import { OutputOptions } from '../../../cli/shared/lib/options/model';
 
 export function createTrayIcon(
-  nativefierOptions: OutputOptions,
+  web2deskOptions: OutputOptions,
   mainWindow: BrowserWindow,
 ): Tray | undefined {
-  const options = { ...nativefierOptions };
+  const options = { ...web2deskOptions };
 
   if (options.tray && options.tray !== 'false') {
     const iconPath = getAppIcon();
@@ -47,7 +47,7 @@ export function createTrayIcon(
         const counterValue = getCounterValue(title);
         if (counterValue) {
           appIcon.setToolTip(
-            `(${counterValue})  ${options.name ?? 'Nativefier'}`,
+            `(${counterValue})  ${options.name ?? 'Web2Desk'}`,
           );
         } else {
           appIcon.setToolTip(options.name ?? '');

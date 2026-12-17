@@ -262,8 +262,8 @@ test.each(testLoginPages)(
 // Ensure that we don't over-match service pages
 const testNonLoginPages = [
   'https://www.amazon.com/Node-Cookbook-techniques-server-side-development-ebook',
-  'https://github.com/nativefier/nativefier',
-  'https://github.com/org/nativefier',
+  'https://github.com/bjesuiter/web2desk',
+  'https://github.com/org/web2desk',
   'https://microsoft.com',
   'https://office.microsoftonline.com',
   'https://twitter.com/marcoroth_/status/1325938620906287104',
@@ -302,12 +302,12 @@ test('getCounterValue should return a string for hour counter numbers in the tit
 
 describe('removeUserAgentSpecifics', () => {
   const userAgentFallback =
-    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) app-nativefier-804458/1.0.0 Chrome/89.0.4389.128 Electron/12.0.7 Safari/537.36';
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) app-web2desk-804458/1.0.0 Chrome/89.0.4389.128 Electron/12.0.7 Safari/537.36';
   test('removes Electron and App specific info', () => {
     expect(
       removeUserAgentSpecifics(
         userAgentFallback,
-        'app-nativefier-804458',
+        'app-web2desk-804458',
         '1.0.0',
       ),
     ).not.toBe(
@@ -319,7 +319,7 @@ describe('removeUserAgentSpecifics', () => {
     expect(
       removeUserAgentSpecifics(
         userAgentFallback,
-        'app-nativefier-804458',
+        'app-web2desk-804458',
         '1.0.0',
       ),
     ).toEqual(expect.not.stringMatching(/\s{2,}/));

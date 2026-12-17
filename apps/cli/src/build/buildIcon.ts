@@ -167,7 +167,7 @@ export async function prepareIcon(
   options: AppOptions,
 ): Promise<Buffer | undefined> {
   const inputPath = options.packager.icon;
-  const wantsTray = isMacTarget(options) && options.nativefier.tray !== 'false';
+  const wantsTray = isMacTarget(options) && options.web2desk.tray !== 'false';
   options.packager.icon = undefined;
 
   let tray: Buffer | undefined;
@@ -181,7 +181,7 @@ export async function prepareIcon(
 
   if (wantsTray && !tray) {
     log.warn('No macOS tray PNG available. Disabling the tray.');
-    options.nativefier.tray = 'false';
+    options.web2desk.tray = 'false';
   }
   return tray;
 }

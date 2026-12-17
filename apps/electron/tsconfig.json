@@ -6,7 +6,7 @@
     "tsBuildInfoFile": "../../dist/intermediate/electron.tsbuildinfo",
     // Here we want to set the `target` and `lib` keys to
     // the "best" values for the version of Node **coming with the chosen Electron**.
-    // Careful: we're *not* talking about Nativefier's (CLI) required Node version,
+    // Careful: we're *not* talking about Web2Desk's (CLI) required Node version,
     // we're talking about the version of the Node runtime **bundled with Electron**.
     //
     // Like in our main tsconfig.json, we want to be as conservative as possible,

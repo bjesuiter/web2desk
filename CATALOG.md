@@ -1,6 +1,6 @@
 # Build Commands Catalog
 
-Below you'll find a list of build commands contributed by the Nativefier community. They are here as examples, to help you nativefy "complicated" apps that need a bit of elbow grease to work. We need your help to enrich it, as long as you follow these two guidelines:
+Below you'll find a list of build commands contributed by the Web2Desk community. They are here as examples, to help you package "complicated" apps that need a bit of elbow grease to work. We need your help to enrich it, as long as you follow these two guidelines:
 
 1. Only add sites that require something special! No need to document here that `simplesite.com` works with a simple `web2desk simplesite.com` 🙂.
 2. Please add commands with the _strict necessary_ to make an app work. For example,
@@ -22,7 +22,7 @@ For those, try passing the [`--widevine`](API.md#widevine) option.
 You might be surprised to see settings persist after rebuilding your app.
 This occurs because the app cache lives separately from the app.
 
-Try deleting your app's cache, found at `<your_app_name_lower_case>-nativefier-<random_id>` in your OS’s "App Data" directory (Linux: `$XDG_CONFIG_HOME` or `~/.config` , MacOS: `~/Library/Application Support/` , Windows: `%APPDATA%` or `C:\Users\yourprofile\AppData\Roaming`)
+Try deleting your app's cache, found at `<your_app_name_lower_case>-web2desk-<random_id>` in your OS’s "App Data" directory (Linux: `$XDG_CONFIG_HOME` or `~/.config` , MacOS: `~/Library/Application Support/` , Windows: `%APPDATA%` or `C:\Users\yourprofile\AppData\Roaming`)
 
 ### Window size and position
 
@@ -34,7 +34,7 @@ web2desk 'https://open.google.com/'
   --inject window.js
 ```
 
-Note: [Inject](https://github.com/nativefier/nativefier/blob/master/API.md#inject)
+Note: [Inject](https://github.com/bjesuiter/web2desk/blob/main/API.md#inject)
 the following javascript as `windows.js` to prevent the window size and position to reset.
 ```javascript
 function storeWindowPos() {
@@ -149,7 +149,7 @@ web2desk 'https://open.spotify.com/'
 Notes:
 
 - You might have to pass `--user-agent firefox` to circumvent Spotify's detection that your browser isn't a real Chrome. But [maybe not](https://github.com/nativefier/nativefier/issues/1195#issuecomment-855003776).
-- [Inject](https://github.com/nativefier/nativefier/blob/master/API.md#inject) the following javascript as `spotify.js` to prevent "Unsupported Browser" messages.
+- [Inject](https://github.com/bjesuiter/web2desk/blob/main/API.md#inject) the following javascript as `spotify.js` to prevent "Unsupported Browser" messages.
 
 ```javascript
 function dontShowBrowserNoticePage() {
@@ -202,8 +202,8 @@ if (document.readyState === 'interactive') {
 }
 ```
 
-- It is also required to [sign the app](https://github.com/nativefier/nativefier/blob/master/API.md#widevine), or many songs will not play.
-- To hide all download links (as if you were in the actual app), [inject](https://github.com/nativefier/nativefier/blob/master/API.md#inject) the following CSS as `spotify.css`:
+- It is also required to [sign the app](https://github.com/bjesuiter/web2desk/blob/main/API.md#widevine), or many songs will not play.
+- To hide all download links (as if you were in the actual app), [inject](https://github.com/bjesuiter/web2desk/blob/main/API.md#inject) the following CSS as `spotify.css`:
 
 ```css
 a[href='/download'] {
@@ -214,9 +214,9 @@ a[href='/download'] {
 
 ### Notion
 
-You can use Notion pages with Nativefier without much hassle, but Notion itself does not present an easy way to use HTML buttons. As such, if you want to use Notion Pages as a quick way to make dashboards and interactive panels, you will be restricted to only plain links and standard components. 
+You can use Notion pages with Web2Desk without much hassle, but Notion itself does not present an easy way to use HTML buttons. As such, if you want to use Notion Pages as a quick way to make dashboards and interactive panels, you will be restricted to only plain links and standard components.
 
-With Nativefier you can now extend Notion's functionality and possibilities by adding HTML buttons that can call other javascript functions, since it enables you to inject custom Javascript and CSS.
+With Web2Desk you can now extend Notion's functionality and possibilities by adding HTML buttons that can call other javascript functions, since it enables you to inject custom Javascript and CSS.
 
 ```sh
 web2desk 'YOUR_NOTION_PAGE_SHARE_URL'
@@ -226,7 +226,7 @@ web2desk 'YOUR_NOTION_PAGE_SHARE_URL'
 
 Notes:
 
-- You can inject the notion.js and notion.css files by copying them to the resources/app/inject folder of your nativefier app.
+- You can inject the notion.js and notion.css files by copying them to the resources/app/inject folder of your Web2Desk app.
 - In your Notion page, use [notionbutton]BUTTON_TEXT|BUTTON_ACTION[/notionbutton], where BUTTON_TEXT is the text contained in your button and BUTTON_ACTION is the action which will be called in your JS function.
 ```javascript
 /* notion.js */

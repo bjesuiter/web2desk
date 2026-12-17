@@ -9,11 +9,11 @@ import { getChromeVersionForElectronVersion } from './infer/browsers/inferChrome
 import { getLatestFirefoxVersion } from './infer/browsers/inferFirefoxVersion';
 import { getLatestSafariVersion } from './infer/browsers/inferSafariVersion';
 import { inferArch } from './infer/inferOs';
-import { buildNativefierApp } from './main';
+import { buildWeb2DeskApp } from './main';
 import { userAgent } from './options/fields/userAgent';
 import {
   GlobalShortcut,
-  NativefierOptions,
+  Web2DeskOptions,
   RawOptions,
 } from '../shared/lib/options/model';
 import { parseJson } from './utils/parseUtils';
@@ -55,15 +55,15 @@ async function checkApp(
 
   const appPath = path.join(appRoot, relativeResourcesDir, 'app');
 
-  const configPath = path.join(appPath, 'nativefier.json');
-  const nativefierConfig: NativefierOptions | undefined =
-    parseJson<NativefierOptions>(fs.readFileSync(configPath).toString());
-  expect(nativefierConfig).not.toBeUndefined();
+  const configPath = path.join(appPath, 'web2desk.json');
+  const web2deskConfig: Web2DeskOptions | undefined =
+    parseJson<Web2DeskOptions>(fs.readFileSync(configPath).toString());
+  expect(web2deskConfig).not.toBeUndefined();
 
-  expect(inputOptions.targetUrl).toBe(nativefierConfig?.targetUrl);
+  expect(inputOptions.targetUrl).toBe(web2deskConfig?.targetUrl);
 
   // Test name inferring
-  expect(nativefierConfig?.name).toBe(expectedName);
+  expect(web2deskConfig?.name).toBe(expectedName);
 
   // Test icon writing
   const iconFile =
@@ -78,16 +78,16 @@ async function checkApp(
 
   // Test arch
   if (inputOptions.arch !== undefined) {
-    expect(inputOptions.arch).toEqual(nativefierConfig?.arch);
+    expect(inputOptions.arch).toEqual(web2deskConfig?.arch);
   } else {
-    expect(os.arch()).toEqual(nativefierConfig?.arch);
+    expect(os.arch()).toEqual(web2deskConfig?.arch);
   }
 
   // Test electron version
-  expect(nativefierConfig?.electronVersionUsed).toBe(
+  expect(web2deskConfig?.electronVersionUsed).toBe(
     inputOptions.electronVersion || DEFAULT_ELECTRON_VERSION,
   );
-  expect(nativefierConfig?.noSandbox).toBe(inputOptions.noSandbox ?? false);
+  expect(web2deskConfig?.noSandbox).toBe(inputOptions.noSandbox ?? false);
 
   // Test user agent
   if (inputOptions.userAgent) {
@@ -97,15 +97,15 @@ async function checkApp(
         electronVersion:
           inputOptions.electronVersion || DEFAULT_ELECTRON_VERSION,
       },
-      nativefier: { userAgent: inputOptions.userAgent },
+      web2desk: { userAgent: inputOptions.userAgent },
     });
     inputOptions.userAgent = translatedUserAgent || inputOptions.userAgent;
   }
 
-  expect(nativefierConfig?.userAgent).toEqual(inputOptions.userAgent);
+  expect(web2deskConfig?.userAgent).toEqual(inputOptions.userAgent);
 
   // Test lang
-  expect(nativefierConfig?.lang).toEqual(inputOptions.lang);
+  expect(web2deskConfig?.lang).toEqual(inputOptions.lang);
 
   // Test global shortcuts
   if (inputOptions.globalShortcuts) {
@@ -119,13 +119,13 @@ async function checkApp(
       shortcutData = inputOptions.globalShortcuts;
     }
 
-    expect(nativefierConfig?.globalShortcuts).toStrictEqual(shortcutData);
+    expect(web2deskConfig?.globalShortcuts).toStrictEqual(shortcutData);
   }
 }
 
-describe('Nativefier', { timeout: 300000 }, () => {
+describe('Web2Desk', { timeout: 300000 }, () => {
   test.each(['darwin', 'linux'])(
-    'builds a Nativefier app for platform %s',
+    'builds a Web2Desk app for platform %s',
     async (platform) => {
       const tempDirectory = getTempDir('integtest');
       const options: RawOptions = {
@@ -135,7 +135,7 @@ describe('Nativefier', { timeout: 300000 }, () => {
         platform,
         targetUrl: TEST_TARGET_URL,
       };
-      const appPath = await buildNativefierApp(options);
+      const appPath = await buildWeb2DeskApp(options);
       expect(appPath).not.toBeUndefined();
       await checkApp(appPath, options);
     },
@@ -154,7 +154,7 @@ macTrayTest(
     const artwork = new Image(32, 16).fill(0xc0402080);
     fs.writeFileSync(icon, await artwork.encodeJXL({ quality: 100 }));
 
-    const appRoot = await buildNativefierApp({
+    const appRoot = await buildWeb2DeskApp({
       name: 'Portable Icon',
       platform: 'darwin',
       targetUrl: 'https://example.com/',
@@ -201,7 +201,7 @@ macTrayTest(
 
 test('packages a legacy ICNS as Linux PNG at native resolution with alpha', async () => {
   const root = getTempDir('linux-icns');
-  const appRoot = await buildNativefierApp({
+  const appRoot = await buildWeb2DeskApp({
     name: 'Legacy Icon',
     platform: 'linux',
     targetUrl: 'https://example.com/',
@@ -236,7 +236,7 @@ macTrayTest.each([
         );
     fs.writeFileSync(icon, input, { mode: 0o444 });
 
-    const appRoot = await buildNativefierApp({
+    const appRoot = await buildWeb2DeskApp({
       name: 'Tray Test',
       platform: 'darwin',
       targetUrl: 'https://example.com/',
@@ -250,8 +250,8 @@ macTrayTest.each([
       'Contents',
       'Resources',
     );
-    const config = parseJson<NativefierOptions>(
-      fs.readFileSync(path.join(resources, 'app/nativefier.json'), 'utf8'),
+    const config = parseJson<Web2DeskOptions>(
+      fs.readFileSync(path.join(resources, 'app/web2desk.json'), 'utf8'),
     );
     expect(config?.tray).toBe(expectedTray);
     expect(fs.readFileSync(icon)).toEqual(input);
@@ -300,7 +300,7 @@ function generateShortcutsFile(dir: string): string {
   return filename;
 }
 
-describe('Nativefier upgrade', { timeout: 300000 }, () => {
+describe('Web2Desk upgrade', { timeout: 300000 }, () => {
   test.each([
     { platform: 'darwin', arch: 'x64', noSandboxAfterUpgrade: true },
     {
@@ -315,7 +315,7 @@ describe('Nativefier upgrade', { timeout: 300000 }, () => {
     // { platform: 'linux', arch: 'x64' },
     // { platform: 'linux', arch: 'armv7l' },
   ])(
-    'can upgrade a Nativefier app for platform/arch: %s',
+    'can upgrade a Web2Desk app for platform/arch: %s',
     async ({ noSandboxAfterUpgrade, ...baseAppOptions }) => {
       const tempDirectory = getTempDir('integtestUpgrade1');
       const shortcuts = generateShortcutsFile(tempDirectory);
@@ -328,7 +328,7 @@ describe('Nativefier upgrade', { timeout: 300000 }, () => {
         targetUrl: TEST_TARGET_URL,
         ...baseAppOptions,
       };
-      const appPath = await buildNativefierApp(options);
+      const appPath = await buildWeb2DeskApp(options);
       expect(appPath).not.toBeUndefined();
       await checkApp(appPath, options);
 
@@ -338,7 +338,7 @@ describe('Nativefier upgrade', { timeout: 300000 }, () => {
         noSandbox: noSandboxAfterUpgrade ? undefined : false,
       };
 
-      const upgradeAppPath = await buildNativefierApp(upgradeOptions);
+      const upgradeAppPath = await buildWeb2DeskApp(upgradeOptions);
       options.electronVersion = DEFAULT_ELECTRON_VERSION;
       options.userAgent = baseAppOptions.userAgent;
       options.noSandbox = noSandboxAfterUpgrade;
@@ -365,14 +365,14 @@ describe('Nativefier upgrade', { timeout: 300000 }, () => {
         targetUrl: TEST_TARGET_URL,
         win32metadata: { CompanyName: 'Web2Desk' },
       };
-      const appPath = await buildNativefierApp(options);
+      const appPath = await buildWeb2DeskApp(options);
       const configPath = path.join(
         appPath,
         'resources',
         'app',
-        'nativefier.json',
+        'web2desk.json',
       );
-      const config = parseJson<NativefierOptions>(
+      const config = parseJson<Web2DeskOptions>(
         fs.readFileSync(configPath, 'utf8'),
       );
       expect(config).toMatchObject({
@@ -385,14 +385,14 @@ describe('Nativefier upgrade', { timeout: 300000 }, () => {
       delete config.appCopyright;
       fs.writeFileSync(configPath, JSON.stringify(config));
 
-      const upgradedAppPath = await buildNativefierApp({
+      const upgradedAppPath = await buildWeb2DeskApp({
         upgrade: appPath,
         overwrite: true,
       });
 
       expect(upgradedAppPath).toBe(appPath);
       expect(
-        parseJson<NativefierOptions>(fs.readFileSync(configPath, 'utf8')),
+        parseJson<Web2DeskOptions>(fs.readFileSync(configPath, 'utf8')),
       ).toMatchObject({
         ...metadata,
         arch: options.arch,

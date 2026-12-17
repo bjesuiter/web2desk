@@ -15,9 +15,10 @@ src/
 *.test.d.ts
 *.test.js
 *.test.js.map
+!app/
 app/*
 !app/lib/
 !app/inject/
-!app/nativefier.json
+!app/web2desk.json
 !app/package.json
 .vscode/

@@ -93,7 +93,7 @@
 
 ## Packaging Squirrel-based installers
 
-See [PR #744 - Support packaging nativefier applications into Squirrel-based installers](https://github.com/nativefier/nativefier/pull/744)
+See [PR #744 - Support packaging Web2Desk applications into Squirrel-based installers](https://github.com/nativefier/nativefier/pull/744)
 
 ## Command Line
 
@@ -115,10 +115,9 @@ The url to point the application at.
 #### [dest]
 
 Specifies the destination directory to build the app to.
-If no parameter is passed, defaults to the current working directory,
-or _[New in 46.0.5]_ the `NATIVEFIER_APPS_DIR` environment variable if set.
+If you omit this directory, the CLI uses `WEB2DESK_APPS_DIR` when set and otherwise uses the current working directory.
 
-**Tip:** Add `export NATIVEFIER_APPS_DIR=~/Applications/` to your
+**Tip:** Add `export WEB2DESK_APPS_DIR=~/Applications/` to your
 `~/.bashrc` (or `~/.zshrc` or similar) to set the default app destination
 if none is passed. This lets you simply run `web2desk example.com` and
 have the app automatically built in your Applications folder.
@@ -176,7 +175,7 @@ Note: careful to not conflate _platform_ with _architecture_. If you want for ex
 -c, --conceal
 ```
 
-Specifies if the source code within the nativefied app should be packaged into an archive, defaults to false, [read more](https://www.electronjs.org/docs/latest/glossary#asar).
+Specifies if the source code within the packaged app should be packaged into an archive, defaults to false, [read more](https://www.electronjs.org/docs/latest/glossary#asar).
 
 #### [electron-version]
 
@@ -298,11 +297,11 @@ _IMPORTANT SECURITY NOTICE_: when creating a portable app, all data accumulated 
 --upgrade <pathToExistingApp>
 ```
 
-_[New in 43.1.0]_ This option will attempt to extract all existing options from the old app, and upgrade it using the current Nativefier CLI.
+_[New in 43.1.0]_ This option will attempt to extract all existing options from the old app, and upgrade it using the current Web2Desk CLI.
 
 _Important data safety note_: This action is an in-place upgrade, and will REPLACE the current application. In case this feature does not work as intended or as the user may wish, it is advised to make a backup of the app to be upgraded before using, or specify an alternate directory as you would when creating a new file.\*\*
 
-The provided path must be the "executable" of an application packaged with a previous version of Nativefier, and to be upgraded to the latest version of Nativefier. "Executable" means: the `.exe` file on Windows, the executable on Linux, or the `.app` on macOS. The executable must be living in the original context where it was generated (i.e., on Windows and Linux, the exe file must still be in the folder containing the generated `resources` directory).
+Pass the executable of an existing app. Web2Desk also reads legacy `nativefier.json` files during upgrades and keeps the original profile directory and bundle ID. New apps use `web2desk.json` and a new profile directory. "Executable" means: the `.exe` file on Windows, the executable on Linux, or the `.app` on macOS. The executable must be living in the original context where it was generated (i.e., on Windows and Linux, the exe file must still be in the folder containing the generated `resources` directory).
 
 #### [widevine]
 
@@ -314,7 +313,7 @@ _[New in 11.0.2]_ Use a Widevine-enabled version of Electron for DRM playback, s
 
 `--widevine` uses the project's CastLabs Electron pin when `--electron-version` is omitted. Pass `--electron-version` to select an exact CastLabs release for your platform and architecture.
 
-Note: some sites using Widevine (like Udemy or HBO Max) may still refuse to load videos, and require EVS-signing your Nativefier app to work. Try signing your app using CastLabs tools. See https://github.com/castlabs/electron-releases/wiki/EVS and [#1147](https://github.com/nativefier/nativefier/issues/1147#issuecomment-828750362). TL;DR:
+Note: some sites using Widevine (like Udemy or HBO Max) may still refuse to load videos, and require EVS-signing your Web2Desk app to work. Try signing your app using CastLabs tools. See https://github.com/castlabs/electron-releases/wiki/EVS and [#1147](https://github.com/nativefier/nativefier/issues/1147#issuecomment-828750362). TL;DR:
 
 ```bash
 # Install CastLabs tools:
@@ -767,7 +766,7 @@ _[New in 44.0.0]_ The following short codes are also supported to generate a use
 --user-agent-honest, --honest
 ```
 
-By default, Nativefier uses a preset user agent string for your OS and masquerades as a regular Google Chrome browser, so that for some sites, it will not say that the current browser is unsupported.
+By default, Web2Desk uses a preset user agent string for your OS and masquerades as a regular Google Chrome browser, so that for some sites, it will not say that the current browser is unsupported.
 
 If this flag is passed, it will not override the user agent, and use Electron's default generated one for your app.
 
@@ -814,7 +813,7 @@ Blocks navigation to any URLs except Google and its subdomains.
 ```
 
 Regular expression of URLs to consider "internal" while following a hyperlink.
-Internal URLs will open in Nativefier, other URLs will open in your preferred browser.
+Internal URLs will open in Web2Desk, other URLs will open in your preferred browser.
 
 Defaults to view as "internal" two URLs that share the same base domain,
 once stripped of `www.`. For example, by default,
@@ -828,7 +827,7 @@ Example of `--internal-urls` causing all links to Google to be considered intern
 web2desk https://google.com --internal-urls ".*?\.google\.*?"
 ```
 
-To turn off base domain matching, use [`--strict-internal-urls`](#strict-internal-urls).  Or, if you never expect Nativefier to open an "external" page in your OS browser,
+To turn off base domain matching, use [`--strict-internal-urls`](#strict-internal-urls).  Or, if you never expect Web2Desk to open an "external" page in your OS browser,
 
 ```bash
 web2desk https://google.com --internal-urls ".*?"
@@ -860,7 +859,7 @@ Current known internal login pages:
 Note: While .com is specified, for most of these we try to match even on non-US
 based domains such as `.co.uk` as well
 
-If you think this list is missing a login page that you think should be internal, feel free to submit an [issue](https://github.com/nativefier/nativefier/issues/new?assignees=&labels=bug&template=bug_report.md&title=[New%20internal%20login%20page%20request]%20Your%20login%20page%20here) or even better a pull request!
+If you think this list is missing a login page that you think should be internal, feel free to submit an [issue](https://github.com/bjesuiter/web2desk/issues/new?assignees=&labels=bug&template=bug_report.md&title=[New%20internal%20login%20page%20request]%20Your%20login%20page%20here) or even better a pull request!
 
 #### [strict-internal-urls]
 
@@ -942,11 +941,11 @@ _[New in 7.4.1]_ Passes the ignore-gpu-blacklist flag to the Chrome engine, to a
 
 #### [disable-old-build-warning-yesiknowitisinsecure]
 
-Disables the warning shown when opening a Nativefier app made a long time ago, using an old and probably insecure Electron. Nativefier uses the Chrome browser (through Electron), and remaining on an old version is A. performance sub-optimal and B. dangerous.
+Disables the warning shown when opening a Web2Desk app made a long time ago, using an old and probably insecure Electron. Web2Desk uses the Chrome browser (through Electron), and remaining on an old version is A. performance sub-optimal and B. dangerous.
 
-However, there are legitimate use cases to disable such a warning. For example, if you are using Nativefier to ship a kiosk app exposing an internal site (over which you have control). Under those circumstances, it is reasonable to disable this warning that you definitely don't want end-users to see.
+However, there are legitimate use cases to disable such a warning. For example, if you are using Web2Desk to ship a kiosk app exposing an internal site (over which you have control). Under those circumstances, it is reasonable to disable this warning that you definitely don't want end-users to see.
 
-More description about the options for `nativefier` can be found at the above [section](#command-line).
+More description about the options for `web2desk` can be found at the above [section](#command-line).
 
 #### [ignore-certificate]
 
@@ -1106,9 +1105,9 @@ web2desk <your-geolocation-enabled-website> --win32metadata '{"ProductName": "Yo
 
 #### [flash] and [flash-path] (DEPRECATED)
 
-_DEPRECATED as of 2021-03-10, will be removed at some point_: There's nothing Nativefier can do to stop this treadmill, so here it goes.
+_DEPRECATED as of 2021-03-10, will be removed at some point_: There's nothing Web2Desk can do to stop this treadmill, so here it goes.
 Flash is triply dead upstream: at Adobe, in Chrome, and now in Electron.
-Nativefier 43.0.0 was just released, and defaults to Electron 12, which
+Web2Desk 43.0.0 was just released, and defaults to Electron 12, which
 [removes support for Flash](https://www.electronjs.org/blog/electron-12-0#breaking-changes):
 
 > Removed Flash support: Chromium has removed support for Flash, which was also
@@ -1119,7 +1118,7 @@ It's usable to play `.swf`s, and that's [what Archive.org does](https://blog.arc
 It's an emulator, so it's not the real perfect deal, but it already works well
 for many swfs, and will get better with time.
 
-You _might_ still be able to use Nativefier's existing Flash flags while they work,
+You _might_ still be able to use Web2Desk's existing Flash flags while they work,
 by adding a `--electron-version 11.3.0` to your flags, but it's only downhill
 from here and our Flash flags will be removed at some point in the future,
 when maintaining compatibility with old Electrons becomes impossible.
@@ -1128,10 +1127,10 @@ when maintaining compatibility with old Electrons becomes impossible.
 --flash
 ```
 
-If `--flash` is specified, Nativefier will automatically try to determine the
+If `--flash` is specified, Web2Desk will automatically try to determine the
 location of your Google Chrome flash binary. Take note that the version of Chrome
 on your computer should be the same as the version used by the version of Electron
-for the Nativefied package.
+for the packaged package.
 
 Note that if this flag is specified, the `--insecure` flag will be added automatically,
 to prevent Mixed Content errors on sites such as [Twitch.tv](https://www.twitch.tv/).
@@ -1146,7 +1145,7 @@ The path can be found at [chrome://plugins](chrome://plugins), under
 
 ## Programmatic API
 
-In addition to CLI flags, Nativefier offers a programmatic Node.js API.
+In addition to CLI flags, Web2Desk offers a programmatic Node.js API.
 
 ```bash
 # install and save to package.json
@@ -1156,7 +1155,7 @@ npm install --save web2desk
 In your `.js` file:
 
 ```javascript
-var nativefier = require('web2desk').default;
+var web2desk = require('web2desk').default;
 
 // possible options, defaults unless specified otherwise
 var options = {
@@ -1194,12 +1193,12 @@ var options = {
   },
 };
 
-nativefier(options, function (error, appPath) {
+web2desk(options, function (error, appPath) {
   if (error) {
     console.error(error);
     return;
   }
-  console.log('App has been nativefied to', appPath);
+  console.log('App has been packaged to', appPath);
 });
 ```
 

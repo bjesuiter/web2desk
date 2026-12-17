@@ -28,7 +28,7 @@ export interface ElectronPackagerOptions extends Omit<
 
 export interface AppOptions {
   packager: ElectronPackagerOptions;
-  nativefier: {
+  web2desk: {
     accessibilityPrompt: boolean;
     alwaysOnTop: boolean;
     backgroundColor?: string;
@@ -61,7 +61,7 @@ export interface AppOptions {
     internalUrls?: string;
     lang?: string;
     maximize: boolean;
-    nativefierVersion: string;
+    web2deskVersion: string;
     noSandbox: boolean;
     processEnvs?: string;
     proxyRules?: string;
@@ -110,11 +110,11 @@ export type GlobalShortcut = {
   }[];
 };
 
-export type NativefierOptions = Partial<
-  AppOptions['packager'] & AppOptions['nativefier']
+export type Web2DeskOptions = Partial<
+  AppOptions['packager'] & AppOptions['web2desk']
 >;
 
-export type OutputOptions = NativefierOptions & {
+export type OutputOptions = Web2DeskOptions & {
   blockExternalUrls: boolean;
   browserwindowOptions?: BrowserWindowOptions;
   buildDate: number;
@@ -124,7 +124,7 @@ export type OutputOptions = NativefierOptions & {
   internalUrls: string | RegExp | undefined;
   isUpgrade: boolean;
   name: string;
-  nativefierVersion: string;
+  web2deskVersion: string;
   oldBuildWarningText: string;
   strictInternalUrls: boolean;
   tabbingIdentifier?: string;
@@ -187,7 +187,7 @@ export type RawOptions = {
   minHeight?: number;
   minWidth?: number;
   name?: string;
-  nativefierVersion?: string;
+  web2deskVersion?: string;
   noSandbox?: boolean;
   out?: string;
   overwrite?: boolean;

@@ -49,7 +49,7 @@
       },
     },
     "apps/electron": {
-      "name": "nativefier-placeholder",
+      "name": "web2desk-placeholder",
       "version": "1.0.0",
       "dependencies": {
         "electron-context-menu": "^3.6.1",
@@ -674,7 +674,7 @@
 
     "napi-windows-process-start-time": ["napi-windows-process-start-time@0.1.0", "", { "os": "win32", "cpu": [ "x64", "arm64", ] }, "sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw=="],
 
-    "nativefier-placeholder": ["nativefier-placeholder@workspace:apps/electron"],
+    "web2desk-placeholder": ["web2desk-placeholder@workspace:apps/electron"],
 
     "nth-check": ["nth-check@2.1.1", "", { "dependencies": { "boolbase": "^1.0.0" } }, "sha512-lqjrjmaOoAnWfMmBPL+XNnynZh2+swxiX3WUE0s4yEHI6m+AwrK2UZOimIRl3X/4QctVqS8AiZjFqyOGrMXb/w=="],
 

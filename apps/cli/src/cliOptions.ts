@@ -73,7 +73,7 @@ export const flags = {
     String,
   ),
   globalShortcuts: value(
-    'define global keyboard shortcuts via a JSON file; See https://github.com/nativefier/nativefier/blob/master/API.md#global-shortcuts',
+    'define global keyboard shortcuts via a JSON file; See https://github.com/bjesuiter/web2desk/blob/main/API.md#global-shortcuts',
     normalize,
   ),
   icon: value(
@@ -93,10 +93,10 @@ export const flags = {
     supportedPlatforms,
   ),
   portable: toggle(
-    'make the app store its user data in the app folder; WARNING: see https://github.com/nativefier/nativefier/blob/master/API.md#portable for security risks',
+    'make the app store its user data in the app folder; WARNING: see https://github.com/bjesuiter/web2desk/blob/main/API.md#portable for security risks',
   ),
   upgrade: value(
-    'upgrade an app built by an older version of Nativefier using the path to its executable',
+    'upgrade an app built by an older version of Web2Desk using the path to its executable',
     normalize,
   ),
   widevine: toggle(
@@ -109,11 +109,11 @@ export const flags = {
     String,
   ),
   bookmarksMenu: value(
-    'create a bookmarks menu (via JSON file); See https://github.com/nativefier/nativefier/blob/master/API.md#bookmarks-menu',
+    'create a bookmarks menu (via JSON file); See https://github.com/bjesuiter/web2desk/blob/main/API.md#bookmarks-menu',
     normalize,
   ),
   browserwindowOptions: value(
-    'override Electron BrowserWindow options (via JSON string); see https://github.com/nativefier/nativefier/blob/master/API.md#browserwindow-options',
+    'override Electron BrowserWindow options (via JSON string); see https://github.com/bjesuiter/web2desk/blob/main/API.md#browserwindow-options',
     parseJsonOption<BrowserWindowOptions>,
   ),
   disableContextMenu: toggle('disable the context menu (right click)'),
@@ -204,7 +204,7 @@ export const flags = {
   ignoreGpuBlacklist: toggle('force WebGL apps to work on unsupported GPUs'),
   // (In)Security Options
   disableOldBuildWarningYesiknowitisinsecure: toggle(
-    'disable warning shown when opening an app made too long ago; Nativefier uses the Chrome browser (through Electron), and it is dangerous to keep using an old version of it',
+    'disable warning shown when opening an app made too long ago; Web2Desk uses the Chrome browser (through Electron), and it is dangerous to keep using an old version of it',
   ),
   ignoreCertificate: toggle('ignore certificate-related errors'),
   insecure: toggle('enable loading of insecure content'),

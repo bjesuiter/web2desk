@@ -3,7 +3,7 @@ import contextMenu from 'electron-context-menu';
 
 import { nativeTabsSupported, openExternal } from '../helpers/helpers';
 import * as log from '../helpers/loggingHelper';
-import { setupNativefierWindow } from '../helpers/windowEvents';
+import { setupWeb2DeskWindow } from '../helpers/windowEvents';
 import { createNewWindow } from '../helpers/windowHelpers';
 import {
   OutputOptions,
@@ -34,7 +34,7 @@ export function initContextMenu(
           click: () =>
             createNewWindow(
               outputOptionsToWindowOptions(options, nativeTabsSupported()),
-              setupNativefierWindow,
+              setupWeb2DeskWindow,
               params.linkURL,
               // window,
             ),

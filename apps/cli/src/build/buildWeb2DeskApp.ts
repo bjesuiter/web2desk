@@ -78,14 +78,14 @@ function getOSRunHelp(platform?: string): string {
   if (platform === 'win32') {
     return `the contained .exe file.`;
   } else if (platform === 'linux') {
-    return `the contained executable file (prefixing with ./ if necessary)\nMenu/desktop shortcuts are up to you, because Nativefier cannot know where you're going to move the app. Search for "linux .desktop file" for help, or see https://wiki.archlinux.org/index.php/Desktop_entries`;
+    return `the contained executable file (prefixing with ./ if necessary)\nMenu/desktop shortcuts are up to you, because Web2Desk cannot know where you're going to move the app. Search for "linux .desktop file" for help, or see https://wiki.archlinux.org/index.php/Desktop_entries`;
   } else if (platform === 'darwin') {
     return `the app bundle.`;
   }
   return '';
 }
 
-export async function buildNativefierApp(
+export async function buildWeb2DeskApp(
   rawOptions: RawOptions,
 ): Promise<string> {
   // early-suppress potential logging before full options handling
@@ -93,14 +93,9 @@ export async function buildNativefierApp(
     log.setLevel('silent');
   }
 
-  log.warn(
-    '\n\n    Hi! Nativefier is minimally maintained these days, and needs more hands.\n' +
-      '    If you have the time & motivation, help with bugfixes and maintenance is VERY welcome.\n' +
-      '    Please go to https://github.com/nativefier/nativefier and help how you can. Thanks.\n\n',
-  );
-
   log.info('\nProcessing options...');
 
+  let legacyIdentity = false;
   let finalOutDirectory = rawOptions.out ?? process.cwd();
 
   if (isUpgrade(rawOptions)) {
@@ -108,9 +103,10 @@ export async function buildNativefierApp(
     const oldApp = findUpgradeApp(rawOptions.upgradeFrom as string);
     if (!oldApp) {
       throw new Error(
-        `Could not find an old Nativfier app in "${rawOptions.upgradeFrom as string}"`,
+        `Could not find an existing Web2Desk app in "${rawOptions.upgradeFrom as string}"`,
       );
     }
+    legacyIdentity = oldApp.legacyIdentity;
     rawOptions = useOldAppOptions(rawOptions, oldApp);
     if (rawOptions.out === undefined && rawOptions.overwrite) {
       finalOutDirectory = oldApp.appRoot;
@@ -143,7 +139,12 @@ export async function buildNativefierApp(
 
   log.info('\nPreparing Electron app...');
   const tmpPath = getTempDir('app', 0o755);
-  await prepareElectronApp(options.packager.dir, tmpPath, options);
+  await prepareElectronApp(
+    options.packager.dir,
+    tmpPath,
+    options,
+    legacyIdentity,
+  );
 
   options.packager.dir = tmpPath;
   await copyIconsIfNecessary(options, tmpPath, trayIcon);

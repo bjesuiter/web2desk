@@ -66,7 +66,7 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
         FileDescription: rawOptions.name,
       },
     },
-    nativefier: {
+    web2desk: {
       accessibilityPrompt: true,
       alwaysOnTop: rawOptions.alwaysOnTop ?? false,
       backgroundColor: rawOptions.backgroundColor,
@@ -99,7 +99,7 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
       internalUrls: rawOptions.internalUrls,
       lang: rawOptions.lang,
       maximize: rawOptions.maximize ?? false,
-      nativefierVersion: packageJson.version,
+      web2deskVersion: packageJson.version,
       noSandbox: rawOptions.noSandbox === true,
       quiet: rawOptions.quiet ?? false,
       processEnvs: rawOptions.processEnvs,
@@ -126,7 +126,7 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
     },
   };
 
-  if (options.nativefier.verbose) {
+  if (options.web2desk.verbose) {
     log.setLevel('trace');
     try {
       debug.enable('electron-packager');
@@ -142,7 +142,7 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
       'Running in verbose mode! This will produce a mountain of logs and',
       'is recommended only for troubleshooting or if you like Shakespeare.',
     );
-  } else if (options.nativefier.quiet) {
+  } else if (options.web2desk.quiet) {
     log.setLevel('silent');
   } else {
     log.setLevel('info');
@@ -188,7 +188,7 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
     }
   }
 
-  if (options.nativefier.widevine) {
+  if (options.web2desk.widevine) {
     const widevineSuffix = requestedElectronBefore16 ? '-wvvmp' : '+wvcus';
     log.debug(`Using widevine release suffix "${widevineSuffix}"`);
     const castLabsVersion =
@@ -215,31 +215,31 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
     );
   }
 
-  if (options.nativefier.flashPluginDir) {
-    options.nativefier.insecure = true;
+  if (options.web2desk.flashPluginDir) {
+    options.web2desk.insecure = true;
   }
 
-  if (options.nativefier.userAgentHonest && options.nativefier.userAgent) {
-    options.nativefier.userAgent = undefined;
+  if (options.web2desk.userAgentHonest && options.web2desk.userAgent) {
+    options.web2desk.userAgent = undefined;
     log.warn(
       `\nATTENTION: user-agent AND user-agent-honest/honest were provided. In this case, honesty wins. user-agent will be ignored`,
     );
   }
 
   if (
-    options.nativefier.maxWidth &&
-    options.nativefier.width &&
-    options.nativefier.width > options.nativefier.maxWidth
+    options.web2desk.maxWidth &&
+    options.web2desk.width &&
+    options.web2desk.width > options.web2desk.maxWidth
   ) {
-    options.nativefier.width = options.nativefier.maxWidth;
+    options.web2desk.width = options.web2desk.maxWidth;
   }
 
   if (
-    options.nativefier.maxHeight &&
-    options.nativefier.height &&
-    options.nativefier.height > options.nativefier.maxHeight
+    options.web2desk.maxHeight &&
+    options.web2desk.height &&
+    options.web2desk.height > options.web2desk.maxHeight
   ) {
-    options.nativefier.height = options.nativefier.maxHeight;
+    options.web2desk.height = options.web2desk.maxHeight;
   }
 
   if (options.packager.portable) {
@@ -260,11 +260,11 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
       const globalShortcuts = parseJson<GlobalShortcut[]>(
         fs.readFileSync(rawOptions.globalShortcuts).toString(),
       );
-      options.nativefier.globalShortcuts = globalShortcuts;
+      options.web2desk.globalShortcuts = globalShortcuts;
     } else {
       // This is an object we got from an existing config in an upgrade
       log.debug('Using global shortcuts object', rawOptions.globalShortcuts);
-      options.nativefier.globalShortcuts = rawOptions.globalShortcuts;
+      options.web2desk.globalShortcuts = rawOptions.globalShortcuts;
     }
   }
 

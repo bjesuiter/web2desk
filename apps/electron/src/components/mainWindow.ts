@@ -14,7 +14,7 @@ import {
 } from '../helpers/helpers';
 import * as log from '../helpers/loggingHelper';
 import { IS_PLAYWRIGHT } from '../helpers/playwrightHelpers';
-import { setupNativefierWindow } from '../helpers/windowEvents';
+import { setupWeb2DeskWindow } from '../helpers/windowEvents';
 import {
   clearCache,
   createNewTab,
@@ -26,17 +26,17 @@ import {
   outputOptionsToWindowOptions,
 } from '../../../cli/shared/lib/options/model';
 
-export const APP_ARGS_FILE_PATH = path.join(__dirname, '..', 'nativefier.json');
+export const APP_ARGS_FILE_PATH = path.join(__dirname, '..', 'web2desk.json');
 
 /**
- * @param {{}} nativefierOptions AppArgs from nativefier.json
+ * @param {{}} web2deskOptions AppArgs from web2desk.json
  * @param {function} setDockBadge
  */
 export async function createMainWindow(
-  nativefierOptions: OutputOptions,
+  web2deskOptions: OutputOptions,
   setDockBadge: (value: number | string, bounce?: boolean) => void,
 ): Promise<BrowserWindow> {
-  const options = { ...nativefierOptions };
+  const options = { ...web2deskOptions };
 
   const mainWindowState = windowStateKeeper({
     defaultWidth: options.width || 1280,
@@ -96,13 +96,13 @@ export async function createMainWindow(
   );
   createMenu(options, mainWindow);
   createContextMenu(options, mainWindow);
-  setupNativefierWindow(windowOptions, mainWindow);
+  setupWeb2DeskWindow(windowOptions, mainWindow);
 
   mainWindow.on('new-window-for-tab', (event?: Event<{ url?: string }>) => {
     log.debug('mainWindow.new-window-for-tab', { event });
     createNewTab(
       windowOptions,
-      setupNativefierWindow,
+      setupWeb2DeskWindow,
       event?.url ?? options.targetUrl,
       true,
       // mainWindow,
@@ -151,7 +151,7 @@ export function saveAppArgs(newAppArgs: OutputOptions): void {
     fs.writeFileSync(APP_ARGS_FILE_PATH, JSON.stringify(newAppArgs, null, 2));
   } catch (err: unknown) {
     log.warn(
-      `WARNING: Ignored nativefier.json rewrital (${(err as Error).message})`,
+      `WARNING: Ignored web2desk.json rewrital (${(err as Error).message})`,
     );
   }
 }

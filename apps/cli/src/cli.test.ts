@@ -49,6 +49,7 @@ describe('Web2Desk CLI', () => {
       expect(result.stderr).toBe('');
       expect(result.stdout).toContain('web2desk <targetUrl> [outputDirectory]');
       expect(result.stdout).toContain('web2desk --upgrade <pathToExistingApp>');
+      expect(result.stdout).toContain('WEB2DESK_APPS_DIR');
       expect(result.stdout).toContain('--no-overwrite');
       expect(result.stdout).toContain('--no-sandbox');
       expect(result.stdout).not.toContain('--flash');
@@ -128,7 +129,7 @@ describe('Web2Desk CLI', () => {
     ['-n', 'Google', 'name', 'Google'],
     ['-p', 'mac', 'platform', 'mac'],
     ['-u', 'FIREFOX', 'userAgent', 'FIREFOX'],
-    ['--app-copyright', '(c) Nativefier', 'appCopyright', '(c) Nativefier'],
+    ['--app-copyright', '(c) Web2Desk', 'appCopyright', '(c) Web2Desk'],
     ['--app-version', '2.0.0', 'appVersion', '2.0.0'],
     ['--background-color', '#FFAA88', 'backgroundColor', '#FFAA88'],
     ['--basic-auth-username', 'user', 'basicAuthUsername', 'user'],

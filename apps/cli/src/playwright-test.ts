@@ -14,7 +14,7 @@ import {
 } from 'playwright';
 
 import { getTempDir, isLinux } from './helpers/helpers';
-import { NativefierOptions } from '../shared/lib/options/model';
+import { Web2DeskOptions } from '../shared/lib/options/model';
 
 const INJECT_DIR = path.join(__dirname, '..', 'app', 'inject');
 
@@ -145,7 +145,7 @@ describe('Application launch', () => {
   }
 
   const spawnApp = async (
-    playwrightConfig: NativefierOptions = { targetUrl: fixtureUrl },
+    playwrightConfig: Web2DeskOptions = { targetUrl: fixtureUrl },
     awaitFirstWindow = true,
   ): Promise<Page | undefined> => {
     const consoleListener = (consoleMessage: ConsoleMessage): void => {

@@ -3,7 +3,7 @@ import * as path from 'path';
 
 import * as log from 'loglevel';
 
-import { NativefierOptions } from '../../../shared/lib/options/model';
+import { Web2DeskOptions } from '../../../shared/lib/options/model';
 import { getVersionString } from './rceditGet';
 import { fileExists } from '../fsHelpers';
 type ExecutableInfo = {
@@ -77,9 +77,9 @@ function getExecutableInfo(
 
 export function getOptionsFromExecutable(
   appResourcesDir: string,
-  priorOptions: NativefierOptions,
-): NativefierOptions {
-  const newOptions: NativefierOptions = { ...priorOptions };
+  priorOptions: Web2DeskOptions,
+): Web2DeskOptions {
+  const newOptions: Web2DeskOptions = { ...priorOptions };
   if (!newOptions.name) {
     throw new Error(
       'Can not extract options from executable with no name specified.',

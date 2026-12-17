@@ -7,7 +7,7 @@ import { AppOptions, RawOptions } from '../../shared/lib/options/model';
 
 let asyncConfigMock: MockInstance<typeof asyncConfig.asyncConfig>;
 const mockedAsyncConfig: AppOptions = {
-  nativefier: {
+  web2desk: {
     accessibilityPrompt: false,
     alwaysOnTop: false,
     backgroundColor: undefined,
@@ -43,7 +43,7 @@ const mockedAsyncConfig: AppOptions = {
     minWidth: undefined,
     minHeight: undefined,
     maxWidth: undefined,
-    nativefierVersion: '1.0.0',
+    web2deskVersion: '1.0.0',
     noSandbox: false,
     processEnvs: undefined,
     proxyRules: undefined,
@@ -87,7 +87,7 @@ test('it should call the async config', async () => {
   expect(asyncConfigMock).toHaveBeenCalledWith(
     expect.objectContaining({
       packager: expect.anything() as AppOptions['packager'],
-      nativefier: expect.anything() as AppOptions['nativefier'],
+      web2desk: expect.anything() as AppOptions['web2desk'],
     }),
   );
   expect(result.packager.targetUrl).toEqual(params.targetUrl);
@@ -101,12 +101,12 @@ test('it should set the accessibility prompt option to true by default', async (
   const result = await getOptions(params);
   expect(asyncConfigMock).toHaveBeenCalledWith(
     expect.objectContaining({
-      nativefier: expect.objectContaining({
+      web2desk: expect.objectContaining({
         accessibilityPrompt: true,
-      }) as AppOptions['nativefier'],
+      }) as AppOptions['web2desk'],
     }),
   );
-  expect(result.nativefier.accessibilityPrompt).toEqual(true);
+  expect(result.web2desk.accessibilityPrompt).toEqual(true);
 });
 
 test('Widevine selects a published CastLabs patch independently of the official default', async () => {

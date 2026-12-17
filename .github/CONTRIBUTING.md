@@ -1,13 +1,13 @@
-# Contributing to Nativefier
+# Contributing to Web2Desk
 
 ## Issues
 
 Please include the following in your new issue:
 
-- Version of Nativefier (run `$ web2desk --version`)
+- Version of Web2Desk (run `$ web2desk --version`)
 - Version of Node.js (run `$ node --version`)
 - Command line parameters
-- OS and architecture you are running Nativefier from
+- OS and architecture you are running Web2Desk from
 - Stack trace from the error message (if any)
 - Instructions to reproduce the issue
 

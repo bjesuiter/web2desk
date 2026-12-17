@@ -20,7 +20,7 @@ import { URL } from 'node:url';
 import type { RawOptions } from '../shared/lib/options/model';
 import { aliases, flags, normalizeArgv, type CliFlags } from './cliOptions';
 import { checkInternet } from './helpers/helpers';
-import { buildNativefierApp } from './main';
+import { buildWeb2DeskApp } from './main';
 
 interface CliContext {
   process: StricliProcess;
@@ -37,12 +37,12 @@ function resolvePositionals(
       return { out: targetUrl };
     }
     throw new Error(
-      'Nativefier must be called with either a targetUrl or the --upgrade option, not both.',
+      'Web2Desk must be called with either a targetUrl or the --upgrade option, not both.',
     );
   }
   if (!targetUrl && !upgrade) {
     throw new Error(
-      'Nativefier must be called with either a targetUrl or the --upgrade option.',
+      'Web2Desk must be called with either a targetUrl or the --upgrade option.',
     );
   }
   return { targetUrl, out };
@@ -65,7 +65,7 @@ const command = buildCommand<CliFlags, Positionals, CliContext>({
         },
         {
           brief:
-            'where to generate the app (defaults to NATIVEFIER_APPS_DIR or the current directory)',
+            'where to generate the app (defaults to WEB2DESK_APPS_DIR or the current directory)',
           placeholder: 'outputDirectory',
           parse: String,
           optional: true,
@@ -85,7 +85,7 @@ const command = buildCommand<CliFlags, Positionals, CliContext>({
       },
     ],
     fullDescription:
-      'For more examples, see https://github.com/nativefier/nativefier/blob/master/CATALOG.md',
+      'For more examples, see https://github.com/bjesuiter/web2desk/blob/main/CATALOG.md',
   },
   async func(
     this: CliContext,
@@ -181,15 +181,11 @@ async function build(options: RawOptions): Promise<void> {
 
   checkInternet();
 
-  if (!options.out && process.env.NATIVEFIER_APPS_DIR) {
-    options.out = process.env.NATIVEFIER_APPS_DIR;
+  if (!options.out && process.env.WEB2DESK_APPS_DIR) {
+    options.out = process.env.WEB2DESK_APPS_DIR;
   }
 
-  try {
-    await buildNativefierApp(options);
-  } catch (error: unknown) {
-    log.error('Error during build. Run with --verbose for details.', error);
-  }
+  await buildWeb2DeskApp(options);
 }
 
 if (require.main === module) {

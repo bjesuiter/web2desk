@@ -1,21 +1,21 @@
 import 'source-map-support/register';
 
-import { buildNativefierApp } from './build/buildNativefierApp';
+import { buildWeb2DeskApp } from './build/buildWeb2DeskApp';
 import { RawOptions } from '../shared/lib/options/model';
 
-export { buildNativefierApp };
+export { buildWeb2DeskApp };
 
 /**
- * Only for compatibility with Nativefier <= 7.7.1 !
- * Use the better, modern async `buildNativefierApp` instead if you can!
+ * Legacy callback API.
+ * Use the better, modern async `buildWeb2DeskApp` instead if you can!
  */
-function buildNativefierAppOldCallbackStyle(
+function buildWeb2DeskAppOldCallbackStyle(
   options: RawOptions,
   callback: (err?: Error, result?: string) => void,
 ): void {
-  buildNativefierApp(options)
+  buildWeb2DeskApp(options)
     .then((result) => callback(undefined, result))
     .catch((err: Error) => callback(err));
 }
 
-export default buildNativefierAppOldCallbackStyle;
+export default buildWeb2DeskAppOldCallbackStyle;

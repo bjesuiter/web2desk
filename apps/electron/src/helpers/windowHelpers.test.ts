@@ -125,11 +125,11 @@ describe('createNewTab', () => {
     blockExternalUrls: false,
     insecure: false,
     name: 'Test App',
-    targetUrl: 'https://github.com/nativefier/natifefier',
+    targetUrl: 'https://github.com/bjesuiter/web2desk/issues',
     zoom: 1.0,
   };
   const setupWindow = vi.fn();
-  const url = 'https://github.com/nativefier/nativefier';
+  const url = 'https://github.com/bjesuiter/web2desk';
   const mockAddTabbedWindow = vi.spyOn(
     BrowserWindow.prototype,
     'addTabbedWindow',

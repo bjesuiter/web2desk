@@ -75,12 +75,12 @@ export function createMenu(
 export function generateMenu(
   options: {
     disableDevTools: boolean;
-    nativefierVersion: string;
+    web2deskVersion: string;
     zoom?: number;
   },
   mainWindow: BrowserWindow,
 ): MenuItemConstructorOptions[] {
-  const { nativefierVersion, zoom, disableDevTools } = options;
+  const { web2deskVersion, zoom, disableDevTools } = options;
   const zoomResetLabel =
     !zoom || zoom === 1.0
       ? 'Reset Zoom'
@@ -178,7 +178,7 @@ export function generateMenu(
         label: 'BackAdditionalShortcut',
         visible: false,
         acceleratorWorksWhenHidden: true,
-        accelerator: 'CmdOrCtrl+[', // What old versions of Nativefier used, kept for backwards compat
+        accelerator: 'CmdOrCtrl+[', // What old versions of Web2Desk used, kept for backwards compat
         click: goBack,
       },
       {
@@ -190,7 +190,7 @@ export function generateMenu(
         label: 'ForwardAdditionalShortcut',
         visible: false,
         acceleratorWorksWhenHidden: true,
-        accelerator: 'CmdOrCtrl+]', // What old versions of Nativefier used, kept for backwards compat
+        accelerator: 'CmdOrCtrl+]', // What old versions of Web2Desk used, kept for backwards compat
         click: goForward,
       },
       {
@@ -299,12 +299,12 @@ export function generateMenu(
     role: 'help',
     submenu: [
       {
-        label: `Built with Nativefier v${nativefierVersion}`,
+        label: `Built with Web2Desk v${web2deskVersion}`,
         click: (): void => {
-          openExternal('https://github.com/nativefier/nativefier').catch(
+          openExternal('https://github.com/bjesuiter/web2desk').catch(
             (err: unknown): void =>
               log.error(
-                'Built with Nativefier v${nativefierVersion}.click ERROR',
+                'Built with Web2Desk v${web2deskVersion}.click ERROR',
                 err,
               ),
           );
@@ -313,7 +313,7 @@ export function generateMenu(
       {
         label: 'Report an Issue',
         click: (): void => {
-          openExternal('https://github.com/nativefier/nativefier/issues').catch(
+          openExternal('https://github.com/bjesuiter/web2desk/issues').catch(
             (err: unknown): void =>
               log.error('Report an Issue.click ERROR', err),
           );

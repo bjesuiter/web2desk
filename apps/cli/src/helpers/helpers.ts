@@ -51,7 +51,7 @@ export function getTempDir(prefix: string, mode?: number): string {
   return tmp.dirSync({
     mode,
     unsafeCleanup: true, // recursively remove tmp dir on exit, even if not empty.
-    prefix: `nativefier-${TMP_TIME}-${prefix}-`,
+    prefix: `web2desk-${TMP_TIME}-${prefix}-`,
   }).name;
 }
 

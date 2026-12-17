@@ -127,7 +127,7 @@ switch (action) {
         resolve(electronOutput, 'lib', file),
       );
     }
-    for (const asset of ['inject', 'nativefier.json', 'package.json']) {
+    for (const asset of ['inject', 'web2desk.json', 'package.json']) {
       cpSync(
         resolve(electron, asset),
         resolve(electronOutput, asset),

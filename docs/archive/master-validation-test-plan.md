@@ -2,7 +2,7 @@
 
 **Status:** ✅ Done (completed)
 
-This repo is Nativefier: a Node/TypeScript CLI plus an Electron app wrapper.
+This repo is Web2Desk: a Node/TypeScript CLI plus an Electron app wrapper.
 
 ## Goal
 

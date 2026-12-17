@@ -1,7 +1,7 @@
 {
-  "name": "nativefier-placeholder",
+  "name": "web2desk-placeholder",
   "version": "1.0.0",
-  "description": "Placeholder for the nativefier cli to override with a target url",
+  "description": "Placeholder for the web2desk cli to override with a target url",
   "main": "lib/main.js",
   "author": "Jia Hao",
   "license": "MIT",

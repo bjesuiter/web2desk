@@ -13,19 +13,19 @@ body:
       options:
         - label: I took the time to write a good, descriptive issue title
           required: true
-        - label: I read `web2desk --help` and [API.md](https://github.com/nativefier/nativefier/blob/master/API.md).
+        - label: I read `web2desk --help` and [API.md](https://github.com/bjesuiter/web2desk/blob/main/API.md).
           required: true
-        - label: I checked [CATALOG.md](https://github.com/nativefier/nativefier/blob/master/CATALOG.md) for community suggestions & workarounds.
+        - label: I checked [CATALOG.md](https://github.com/bjesuiter/web2desk/blob/main/CATALOG.md) for community suggestions & workarounds.
           required: true
-        - label: I searched [existing issues, open & closed](https://github.com/nativefier/nativefier/issues?q=is%3Aissue). Yes, my bug is new.
+        - label: I searched [existing issues, open & closed](https://github.com/bjesuiter/web2desk/issues?q=is%3Aissue). Yes, my bug is new.
           required: true
-        - label: I'm running the [latest version](https://github.com/nativefier/nativefier/releases).
+        - label: I'm running the [latest version](https://github.com/bjesuiter/web2desk/releases).
           required: true
   - type: input
-    id: nativefier-command
+    id: web2desk-command
     attributes:
-      label: Nativefier command
-      description: "Your ***full*** nativefier command, on a ***public*** site."
+      label: Web2Desk command
+      description: "Your ***full*** web2desk command, on a ***public*** site."
       placeholder: web2desk --verbose --some-option https://mysite.com
     validations:
       required: true
@@ -64,9 +64,9 @@ body:
     validations:
       required: false
   - type: input
-    id: nativefier-version
+    id: web2desk-version
     attributes:
-      label: Nativefier version
+      label: Web2Desk version
       placeholder: "web2desk --version"
     validations:
       required: true
