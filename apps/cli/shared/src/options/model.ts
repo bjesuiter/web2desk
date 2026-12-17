@@ -5,7 +5,7 @@ import { randomUUID } from 'crypto';
 import type {
   Options as PackagerOptions,
   Win32MetadataOptions,
-} from '@electron/packager' assert { 'resolution-mode': 'import' };
+} from '@electron/packager' with { 'resolution-mode': 'import' };
 
 export type TitleBarValue =
   | 'default'
