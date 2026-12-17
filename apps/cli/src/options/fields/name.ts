@@ -9,6 +9,7 @@ import { DEFAULT_APP_NAME } from '../../constants';
 type NameParams = {
   packager: {
     name?: string;
+    upgrade?: boolean;
     platform?: string;
     targetUrl: string;
   };
@@ -30,7 +31,8 @@ export async function name(
   page?: Promise<PageInfo>,
 ): Promise<string> {
   const { name, platform, targetUrl } = packager;
-  if (name) return sanitizeFilename(platform, name);
+  if (name)
+    return sanitizeFilename(packager.upgrade ? undefined : platform, name);
 
   try {
     const title = (await inferTitle(targetUrl, page))

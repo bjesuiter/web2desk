@@ -83,6 +83,15 @@ describe('fields', () => {
     expect(options.web2desk.userAgent).toEqual('random user agent');
   });
 
+  test('keeps spaces in a saved Linux app name during upgrades', async () => {
+    options.packager.name = 'bgf center';
+    options.packager.platform = 'linux';
+    options.packager.upgrade = true;
+    options.packager.icon = '/my/icon.png';
+    await processOptions(options);
+    expect(options.packager.name).toBe('bgf center');
+  });
+
   test('name has spaces stripped in linux', async () => {
     options.packager.name = 'my beautiful app ';
     options.packager.platform = 'linux';
