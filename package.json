@@ -27,16 +27,16 @@
     "test:since-last-run": "vp test run --since-last-run --coverage.enabled=false"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.1.0",
-    "@types/debug": "^4.1.8",
+    "@changesets/cli": "^3.2.0",
+    "@types/debug": "^4.1.13",
     "@types/fs-extra": "^11.0.1",
     "@types/hasbin": "^1.2.0",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "@types/tmp": "^0.2.3",
     "@vitest/coverage-v8": "catalog:",
-    "electron": "45.7.0",
-    "playwright": "^1.36.2",
-    "typescript": "~5.9.3",
+    "electron": "45.8.1",
+    "playwright": "^1.66.0",
+    "typescript": "~7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
@@ -53,7 +53,7 @@
     "@vitest/coverage-v8": "5.1.2"
   },
   "patchedDependencies": {
-    "electron-context-menu@3.6.1": "patches/electron-context-menu@3.6.1.patch"
+    "electron-context-menu@5.1.0": "patches/electron-context-menu@5.1.0.patch"
   },
   "trustedDependencies": [
     "electron"

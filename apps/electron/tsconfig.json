@@ -1,6 +1,9 @@
 {
   "extends": "../../tsconfig-base.json",
   "compilerOptions": {
+    // Vite bundles ESM dependencies into the CommonJS main process.
+    "module": "preserve",
+    "moduleResolution": "bundler",
     "outDir": "../../dist/intermediate/electron",
     "rootDir": "./src",
     "tsBuildInfoFile": "../../dist/intermediate/electron.tsbuildinfo",

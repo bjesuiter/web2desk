@@ -183,12 +183,12 @@ Specifies if the source code within the packaged app should be packaged into an 
 -e, --electron-version <value>
 ```
 
-Electron version without the `v`. The default, Electron 45.7.0, requires
+Electron version without the `v`. The default, Electron 45.8.1, requires
 macOS 13 (Ventura) or later on Intel and Apple Silicon to run a generated
 app. You can select an older Electron release when building a new app if
 its target binary is available. See the
 [Electron releases](https://github.com/electron/electron/releases)
-and [Electron 45 breaking changes](https://github.com/electron/electron/blob/v45.7.0/docs/breaking-changes.md#breaking-changes-in-450).
+and [Electron 45 breaking changes](https://github.com/electron/electron/blob/v45.8.1/docs/breaking-changes.md#breaking-changes-in-450).
 
 Electron 32 deletes the WebSQL `databases` directory from the app's profile
 on first launch. If the site uses WebSQL, export its data with a runtime
