@@ -108,3 +108,14 @@ test('reserves candidate slots for dedicated icons ahead of social previews', as
   );
   expect(icon.width).toBe(128);
 });
+
+test('recognizes the touch icon even when also listed as a social preview', async () => {
+  const icon = await infer(
+    '<meta property="og:image" content="/apple-touch-icon.png"><meta property="og:image" content="/preview.png">',
+    {
+      [origin + '/apple-touch-icon.png']: await png(128),
+      [origin + '/preview.png']: await png(512),
+    },
+  );
+  expect(icon.width).toBe(128);
+});

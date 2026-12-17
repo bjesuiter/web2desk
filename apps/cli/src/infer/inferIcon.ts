@@ -186,8 +186,7 @@ export async function inferIcon(
     resolveUrl('/apple-touch-icon.png', source.url),
     resolveUrl('/favicon.ico', source.url),
   ]) {
-    if (url && !candidates.has(url))
-      candidates.set(url, { url, size: 0, preview: false });
+    if (url) candidates.set(url, { url, size: 0, preview: false });
   }
   let best: Awaited<ReturnType<typeof readCandidate>>;
   const queue = [...candidates.values()];
