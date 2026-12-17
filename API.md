@@ -1156,7 +1156,7 @@ The path can be found at [chrome://plugins](chrome://plugins), under
 
 ## Programmatic API
 
-Install with `npm install web2desk@rc`. The named export `buildWeb2DeskApp` returns
+Install with `npm install web2desk`. The named export `buildWeb2DeskApp` returns
 a promise that resolves to the output directory or rejects on failure. Use
 camelCase option names and pass the URL and destination as `targetUrl` and `out`.
 

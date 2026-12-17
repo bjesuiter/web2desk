@@ -8,22 +8,21 @@ and icon from the site when possible, and supports custom JavaScript and CSS.
 
 ## Use the CLI
 
-Run the Web2Desk prerelease on demand with Vite+, pnpm, or npm. Each command
-fetches the package without adding it to your project. Use the `@rc` tag to
-select the prerelease.
+Run Web2Desk on demand with Vite+, pnpm, or npm. Each command fetches the
+latest stable version without adding it to your project.
 
 ```bash
 # Vite+
-vpx web2desk@rc --version
-vpx web2desk@rc https://web.whatsapp.com/
+vpx web2desk@latest --version
+vpx web2desk@latest https://web.whatsapp.com/
 
 # pnpm
-pnpm dlx web2desk@rc --version
-pnpm dlx web2desk@rc https://web.whatsapp.com/
+pnpm dlx web2desk@latest --version
+pnpm dlx web2desk@latest https://web.whatsapp.com/
 
 # npm
-npx --yes web2desk@rc --version
-npx --yes web2desk@rc https://web.whatsapp.com/
+npx --yes web2desk@latest --version
+npx --yes web2desk@latest https://web.whatsapp.com/
 ```
 
 The CLI requires [Node.js](https://nodejs.org/) 24.24.0 or later and npm
@@ -42,8 +41,8 @@ on all supported hosts.
 
 ## Script builds with Node.js or Bun
 
-Install the prerelease in your project with `npm install web2desk@rc` or
-`bun add web2desk@rc`.
+Install Web2Desk in your project with `npm install web2desk` or
+`bun add web2desk`.
 
 ```js
 import { buildWeb2DeskApp } from 'web2desk';

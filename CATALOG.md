@@ -5,7 +5,7 @@ Site behavior changes over time. When contributing a recipe, include only
 the options needed to reproduce the workaround.
 
 Run the commands in a POSIX shell with `web2desk` on your path, or replace
-`web2desk` with `npx --yes web2desk@rc`. Save any referenced scripts and
+`web2desk` with `npx --yes web2desk@latest`. Save any referenced scripts and
 stylesheets in your working directory before building.
 
 ## General recipes
