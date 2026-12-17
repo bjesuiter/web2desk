@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { http } from '../../http';
 import * as log from 'loglevel';
 import { DEFAULT_FIREFOX_VERSION } from '../../constants';
 
@@ -28,11 +28,12 @@ export async function getLatestFirefoxVersion(
 ): Promise<string> {
   try {
     log.debug('Grabbing Firefox version data from', url);
-    const response = await axios.get<FirefoxVersions>(url, { timeout: 5000 });
+    const response = await http.get(url, { signal: AbortSignal.timeout(5000) });
     if (response.status !== 200) {
+      await response.body?.cancel();
       throw new Error(`Bad request: Status code ${response.status}`);
     }
-    const firefoxVersions: FirefoxVersions = response.data;
+    const firefoxVersions = await response.json<FirefoxVersions>();
 
     log.debug(
       `Got latest Firefox version ${firefoxVersions.LATEST_FIREFOX_VERSION}`,

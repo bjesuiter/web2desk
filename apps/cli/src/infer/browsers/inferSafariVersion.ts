@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { http } from '../../http';
 import * as log from 'loglevel';
 import { DEFAULT_SAFARI_VERSION } from '../../constants';
 
@@ -16,13 +16,14 @@ export async function getLatestSafariVersion(
 ): Promise<SafariVersion> {
   try {
     log.debug('Grabbing apple version data from', url);
-    const response = await axios.get<string>(url, { timeout: 5000 });
+    const response = await http.get(url, { signal: AbortSignal.timeout(5000) });
     if (response.status !== 200) {
+      await response.body?.cancel();
       throw new Error(`Bad request: Status code ${response.status}`);
     }
 
     // This would be easier with an HTML parser, but we're not going to include an extra dependency for something that dumb
-    const rawData: string = response.data;
+    const rawData: string = await response.text();
 
     const majorVersions = [
       ...rawData.matchAll(

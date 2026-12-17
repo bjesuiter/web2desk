@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { http } from '../../http';
 import * as log from 'loglevel';
 import {
   DEFAULT_CHROME_VERSION,
@@ -31,11 +31,12 @@ export async function getChromeVersionForElectronVersion(
 
   try {
     log.debug('Grabbing electron<->chrome versions file from', url);
-    const response = await axios.get<ElectronRelease[]>(url, { timeout: 5000 });
+    const response = await http.get(url, { signal: AbortSignal.timeout(5000) });
     if (response.status !== 200) {
+      await response.body?.cancel();
       throw new Error(`Bad request: Status code ${response.status}`);
     }
-    const electronReleases: ElectronRelease[] = response.data;
+    const electronReleases = await response.json<ElectronRelease[]>();
     const electronVersionToChromeVersion: { [key: string]: string } = {};
     for (const release of electronReleases) {
       electronVersionToChromeVersion[release.version] = release.chrome;

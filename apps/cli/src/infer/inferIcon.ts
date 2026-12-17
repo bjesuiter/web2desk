@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 
-import axios from 'axios';
+import { http, MAX_DOCUMENT_BYTES } from '../http';
 import { load } from 'cheerio/slim';
 import * as log from 'loglevel';
 
@@ -33,15 +33,11 @@ function declaredSize(sizes: unknown): number {
 }
 
 async function getDocument(url: string, signal: AbortSignal) {
-  const { data, request } = await axios.get<string>(url, {
-    responseType: 'text',
-    maxContentLength: 4 * 1024 * 1024,
+  const response = await http.get(url, {
+    maxResponseSize: MAX_DOCUMENT_BYTES,
     signal,
   });
-  const finalUrl =
-    (request as { res?: { responseUrl?: string } } | undefined)?.res
-      ?.responseUrl ?? url;
-  return { data, finalUrl };
+  return { data: await response.text(), finalUrl: response.url };
 }
 
 async function pageIcons(
@@ -113,7 +109,7 @@ async function pageIcons(
 // The icon store offers each design as PNG, ICO and ICNS. Compare the PNG
 // against the site's artwork before converting the winner for the target OS.
 async function storeIcon(targetUrl: string, signal: AbortSignal) {
-  const { data } = await getDocument(STORE_URL, signal);
+  const { data, finalUrl } = await getDocument(STORE_URL, signal);
   const $ = load(data);
   const target = new URL(targetUrl);
   const words = new Set(
@@ -124,7 +120,7 @@ async function storeIcon(targetUrl: string, signal: AbortSignal) {
   $('#file-index a[href$=".png"]').each((_, el) => {
     const parts = $(el).text().trim().split('-');
     if (parts.length > score && parts.every((word) => words.has(word))) {
-      best = resolveUrl($(el).attr('href'), STORE_URL);
+      best = resolveUrl($(el).attr('href'), finalUrl);
       score = parts.length;
     }
   });
@@ -139,11 +135,11 @@ async function decodeCandidateIcns(data: Buffer) {
 
 async function readCandidate({ url, preview }: Candidate, signal: AbortSignal) {
   try {
-    const { data } = await axios.get<Buffer>(url, {
-      responseType: 'arraybuffer',
-      maxContentLength: MAX_ICON_BYTES,
+    const response = await http.get(url, {
+      maxResponseSize: MAX_ICON_BYTES,
       signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
     });
+    const data = Buffer.from(await response.arrayBuffer());
     const format = getIconFormat(data);
     if (!format) return;
     const { width, height } =
