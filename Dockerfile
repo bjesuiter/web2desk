@@ -28,6 +28,7 @@ COPY --chown=node:node . .
 COPY --from=icns-wasm --chown=node:node /build/dist/icns-wasm ./dist/icns-wasm
 
 # Install, build, and test before caching the Electron distributables.
+ARG WEB2DESK_RELEASE_TAG
 RUN --mount=type=bind,from=bun,source=/usr/local/bin/bun,target=/usr/local/bin/bun \
     mkdir /tmp/web2desk-tests \
     && export TMPDIR=/tmp/web2desk-tests \
