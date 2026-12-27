@@ -158,6 +158,7 @@ export type RawOptions = {
   clearCache?: boolean;
   conceal?: boolean;
   sourceMaps?: boolean;
+  electronLocales?: string;
   counter?: boolean;
   crashReporter?: string;
   darwinDarkModeSupport?: boolean;

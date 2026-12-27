@@ -11,6 +11,7 @@
   - [App Creation Options](#app-creation-options)
     - [[arch]](#arch)
     - [[conceal]](#conceal)
+    - [[electron-locales]](#electron-locales)
     - [[source-maps]](#source-maps)
     - [[electron-version]](#electron-version)
       - [Upgrading very old cookie profiles](#upgrading-very-old-cookie-profiles)
@@ -169,6 +170,14 @@ Note: careful to not conflate _platform_ with _architecture_. If you want for ex
 ```
 
 Specifies if the source code within the packaged app should be packaged into an archive, defaults to false, [read more](https://www.electronjs.org/docs/latest/glossary#asar).
+
+#### [electron-locales]
+
+Use `--electron-locales de-DE,fr` (API option `electronLocales: 'de-DE,fr'`) to package only the requested Electron UI languages and English as a fallback. All regional and grammatical variants of each language are kept. Invalid tags and languages missing from the target Electron distribution fail the build.
+
+By default all languages ship so the app can follow the user's OS language. This build option is independent of [lang](#lang), which sets the website language. For example, combine `--lang de-DE --electron-locales de-DE` for a German deployment. Repeat the filter on upgrades. Use a fresh output directory for size measurements because in-place upgrades can leave old locale files behind.
+
+See the [macOS arm64 measurements](docs/electron-size.md).
 
 #### [source-maps]
 

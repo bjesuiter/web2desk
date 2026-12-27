@@ -70,6 +70,15 @@ describe('Web2Desk CLI', () => {
     expect(result.build).not.toHaveBeenCalled();
   });
 
+  test('filters Electron languages only on request', async () => {
+    expect(
+      (await parse(url, '--lang', 'de-DE')).electronLocales,
+    ).toBeUndefined();
+    expect(
+      (await parse(url, '--electron-locales', 'de-DE,fr')).electronLocales,
+    ).toBe('de-DE,fr');
+  });
+
   test('includes app source maps only on request', async () => {
     expect((await parse(url, '--verbose')).sourceMaps).toBe(false);
     expect((await parse(url, '--source-maps')).sourceMaps).toBe(true);

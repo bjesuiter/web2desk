@@ -12,6 +12,7 @@ import { AppOptions, RawOptions } from '../../shared/lib/options/model';
 import { getOptions } from '../options/optionsMain';
 import { prepareElectronApp } from './prepareElectronApp';
 import { getElectronDownloadOptions } from './electronChecksums';
+import { electronLocaleHook } from './electronLocales';
 
 /**
  * For Windows & Linux, we have to copy over the icon to the resources/app
@@ -191,6 +192,10 @@ export async function buildWeb2DeskApp(
   const { arch, platform } = options.packager;
   const appPathArray = await packager({
     ...options.packager,
+    afterExtract:
+      rawOptions.electronLocales === undefined
+        ? []
+        : [electronLocaleHook(rawOptions.electronLocales)],
     arch: arch as PackagerOptions['arch'],
     platform: platform as PackagerOptions['platform'],
     download: await getElectronDownloadOptions(options.packager),

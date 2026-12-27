@@ -90,6 +90,10 @@ export const flags = {
     supportedArchs,
   ),
   conceal: toggle('package the app source code into an asar archive'),
+  electronLocales: value(
+    'keep Electron languages from comma-separated locale tags plus English (default: all)',
+    String,
+  ),
   sourceMaps: toggle(
     'include Electron main process and preload source maps for this build',
   ),
